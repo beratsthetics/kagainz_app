@@ -223,7 +223,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const uid = session?.user.id;
       if (!uid) return null;
       // Fotoğraflar önce silinir; hesap gidince klasöre erişim kalmaz.
-      for (const bucket of ['avatars', 'checkins']) {
+      for (const bucket of ['avatars', 'checkins', 'form-checks']) {
         const { data } = await supabase.storage.from(bucket).list(uid, { limit: 1000 });
         if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${uid}/${f.name}`));
       }

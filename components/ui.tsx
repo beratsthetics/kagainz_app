@@ -681,7 +681,7 @@ export function Sheet({
             sheetStyle,
           ]}>
           {/* Tutamaç ve başlık sürüklenebilir alan. */}
-          <View {...pan.panHandlers} style={{ paddingTop: spacing.sm, gap: spacing.md, cursor: 'grab', userSelect: 'none' } as ViewStyle}>
+          <View {...pan.panHandlers} style={{ paddingTop: spacing.sm, gap: spacing.md, cursor: 'grab', userSelect: 'none' } as unknown as ViewStyle}>
             <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong }} />
             {title ? <Heading>{title}</Heading> : <View style={{ height: 4 }} />}
           </View>

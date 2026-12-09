@@ -4,6 +4,7 @@ import { ActivityIndicator, Switch, View } from 'react-native';
 import { Text } from '@/components/T';
 import { AvatarRing, BadgeMedal, LevelMedals } from '@/components/BadgeMedal';
 import { LevelBadge, LevelProgress } from '@/components/Level';
+import { LegalLinks } from '@/components/LegalLinks';
 import { shownXp } from '@/lib/levels';
 
 import {
@@ -198,6 +199,7 @@ export default function ProfileScreen() {
           <Text style={styles.signOutText}>{tx('Çıkış yap')}</Text>
         </PressScale>
         <DeleteAccount />
+        <LegalLinks />
       </Reveal>
     </Screen>
   );

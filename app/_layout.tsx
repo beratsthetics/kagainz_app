@@ -1,6 +1,7 @@
 import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
+import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -17,6 +18,7 @@ import { DailyProvider } from '@/lib/daily';
 import { useLeaderboardSync } from '@/lib/leaderboard';
 import { useNotificationRouting } from '@/lib/notifications';
 import { ProgressProvider } from '@/lib/progress';
+import { identify } from '@/lib/purchases';
 import { ThemeModeProvider, useTheme } from '@/lib/theme';
 import { useReminderSync } from '@/lib/reminders';
 import { useWidgetSync } from '@/lib/widget';
@@ -34,13 +36,17 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
+// Çökme ve hata raporları. DSN yoksa (yerel geliştirme) Sentry kapalı kalır.
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
+Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii: false });
+
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin kayıt ekranına döner.
 const MEMBERS_ONLY = new Set([
   'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'food', 'form-check', 'friends', 'goals', 'invite',
   'meal-plan', 'my-program', 'progress', 'reminders', 'share', 'u', 'week', 'workout',
 ]);
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded, error] = useFonts({
     Oswald_600SemiBold,
     Oswald_700Bold,
@@ -76,6 +82,8 @@ export default function RootLayout() {
   );
 }
 
+export default Sentry.wrap(RootLayout);
+
 function Navigation() {
   const { mode, colors } = useTheme();
   const { loading, session } = useAuth();
@@ -87,6 +95,10 @@ function Navigation() {
   useReminderSync();
   useNotificationRouting((route) => router.push(route as Href));
   const guestBlocked = !loading && !session && MEMBERS_ONLY.has(segments[0] ?? '');
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!loading) identify(userId).catch(() => undefined);
+  }, [loading, userId]);
   useEffect(() => {
     if (guestBlocked) router.replace('/auth?reason=account');
   }, [guestBlocked]);
