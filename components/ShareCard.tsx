@@ -6,6 +6,7 @@ import Svg, { Defs, Line, Pattern, RadialGradient, Rect, Stop } from 'react-nati
 
 import { LOGO_BLUE, LogoMark } from '@/components/Logo';
 import { fonts } from '@/constants/theme';
+import { DIVISION_COLORS, DIVISIONS } from '@/lib/league';
 import { type Macros } from '@/lib/macros';
 import { type WeekSummary } from '@/lib/week';
 import { type WorkoutMeta } from '@/lib/workouts';
@@ -23,7 +24,8 @@ export type CardData =
   | { kind: 'day'; date: Date; totals: Macros; goals: Macros; water: number; waterGoal: number; streak: number; username?: string | null }
   | { kind: 'workout'; date: Date; meta: WorkoutMeta; streak: number; username?: string | null }
   | { kind: 'week'; week: WeekSummary; username?: string | null }
-  | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null };
+  | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null }
+  | { kind: 'league'; date: Date; division: number; rank: number; points: number; result: 'up' | 'down' | 'stay'; username?: string | null };
 
 const PALETTE = {
   dark: { bg: '#08090B', text: '#F4F4F5', muted: '#8B8D98', line: 'rgba(255,255,255,0.10)', tile: 'rgba(255,255,255,0.05)', logo: '#F4F4F5' },
@@ -56,6 +58,7 @@ export function ShareCard({ data, variant, ref }: { data: CardData; variant: Car
         {data.kind === 'workout' && <WorkoutBody data={data} p={p} />}
         {data.kind === 'week' && <WeekBody data={data} p={p} />}
         {data.kind === 'badge' && <BadgeBody data={data} p={p} />}
+        {data.kind === 'league' && <LeagueBody data={data} p={p} />}
       </View>
 
       <View style={[styles.footer, { borderTopColor: p.line }]}>
@@ -207,6 +210,22 @@ function BadgeBody({ data, p }: { data: Extract<CardData, { kind: 'badge' }>; p:
       </Text>
       <Text style={[styles.listName, { color: p.muted, textAlign: 'center' }]}>{data.description}</Text>
       <Text style={[styles.mono, { color: p.muted }]}>{tx('KOLEKSİYON {0}/{1}', [data.earned, data.total])}</Text>
+    </View>
+  );
+}
+
+function LeagueBody({ data, p }: { data: Extract<CardData, { kind: 'league' }>; p: P }) {
+  const color = DIVISION_COLORS[data.division] ?? LOGO_BLUE;
+  const name = tx(DIVISIONS[data.division] ?? DIVISIONS[0]).toLocaleUpperCase(locale());
+  const head = data.result === 'up' ? tx('YÜKSELDİM') : tx('HAFTALIK LİG');
+  return (
+    <View style={{ alignItems: 'center', gap: 16 }}>
+      <Text style={[styles.tileLabel, { color: p.muted }]}>{head}</Text>
+      <View style={[styles.badgeRing, { borderColor: color, backgroundColor: p.tile }]}>
+        <Text style={[styles.big, { color: p.text }]}>#{data.rank}</Text>
+      </View>
+      <Text style={[styles.title, { color, textAlign: 'center' }]}>{tx('{0} LİGİ', [name])}</Text>
+      <Text style={[styles.mono, { color: p.muted }]}>{tx('{0} PUAN', [data.points])}</Text>
     </View>
   );
 }

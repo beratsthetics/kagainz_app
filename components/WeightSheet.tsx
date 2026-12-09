@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { Body, Button, Row, Sheet, Stepper, tap } from '@/components/ui';
 import { spacing } from '@/constants/theme';
+import { submitWeight } from '@/lib/competition';
 import { useDaily } from '@/lib/daily';
 import type { WeightLog } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
@@ -19,6 +20,7 @@ export function useWeights() {
   const today = last?.day === dayKey() ? last : undefined;
   function save(kg: number) {
     setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg }].slice(-365));
+    submitWeight(kg);
     tap();
   }
   // Önce son tartı, yoksa hesaplayıcıdaki kilo.

@@ -67,6 +67,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
     tagline: 'Başlamak için her şey',
     perks: [
       'Otomatik makro hesaplama ve kişisel hedef',
+      'Haftalık lig ve haftada 1 düello',
       'Günde 3 barkod tarama',
       'Serbest antrenman kaydı (son 7 gün)',
       '10 hareketlik kas animasyonlu kütüphane',
@@ -79,6 +80,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
     tagline: 'Programla ilerle',
     perks: [
       'Kişiye özel antrenman programı',
+      'Sınırsız düello',
       'Haftalık yemek planı ve alışveriş listesi',
       'Kilo trendine göre her hafta güncellenen kalori hedefi',
       'Sınırsız barkod tarama',
@@ -92,6 +94,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
     tagline: 'Koç gözüyle gelişim',
     perks: [
       "Pro'daki her şey",
+      'Ayda 1 lig kalkanı: ligden düşmeni engeller',
       'Plus üyelere özel chat',
     ],
   },

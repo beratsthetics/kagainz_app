@@ -1,0 +1,50 @@
+// Lig ve düello için saf hesaplar. Sunucudaki kurallarla aynı (0031_competition.sql); ekranda bölge ve süre göstermek için.
+
+export const DIVISIONS = ['Bronz', 'Gümüş', 'Altın', 'Elmas'] as const;
+export const DIVISION_COLORS = ['#C27C4E', '#A9B1BC', '#E2B33C', '#5CC8F2'] as const;
+export const LEAGUE_SIZE = 25;
+export const ZONE = 5;
+
+export type Zone = 'up' | 'down' | 'stay';
+
+// SQL league_zone ile aynı: ilk 5 ve puanı > 0 ise yükselir (Elmas hariç);
+// Bronz dışında puanı 0 olan ya da 10+ kişilik ligde son 5'te olan düşer.
+export function zoneFor(rank: number, size: number, points: number, division: number): Zone {
+  if (division < 3 && rank <= ZONE && points > 0) return 'up';
+  if (division > 0 && (points === 0 || (size >= 10 && rank > size - ZONE))) return 'down';
+  return 'stay';
+}
+
+// Antrenman puanı önizlemesi (sunucu: en az 15 dk ve 6 set ise 10 + set başına 1, en fazla 25 set).
+export function workoutPoints(minutes: number, sets: number) {
+  return minutes >= 15 && sets >= 6 ? 10 + Math.min(sets, 25) : 0;
+}
+
+// Türkiye saati UTC+3 (yaz saati yok). Bir sonraki pazartesi 00:00 TR.
+const TR_OFFSET_MS = 3 * 3600_000;
+export function nextWeekReset(now: Date) {
+  const tr = new Date(now.getTime() + TR_OFFSET_MS);
+  const dow = (tr.getUTCDay() + 6) % 7; // pazartesi 0
+  const monday = Date.UTC(tr.getUTCFullYear(), tr.getUTCMonth(), tr.getUTCDate() + 7 - dow);
+  return new Date(monday - TR_OFFSET_MS);
+}
+
+// Kalan süre: gün ve saat (saat yukarı yuvarlanmaz; 0 gün 0 saat ise dakika).
+export function timeLeft(ms: number) {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  return { d: Math.floor(m / 1440), h: Math.floor((m % 1440) / 60), m: m % 60 };
+}
+
+export type DuelState = 'open' | 'live' | 'won' | 'lost' | 'draw';
+export function duelState(d: { starts_at: string | null; ends_at: string | null; my_points: number; their_points: number }, now: Date): DuelState {
+  if (!d.starts_at || !d.ends_at) return 'open';
+  if (now.getTime() < new Date(d.ends_at).getTime()) return 'live';
+  if (d.my_points === d.their_points) return 'draw';
+  return d.my_points > d.their_points ? 'won' : 'lost';
+}
+
+// Bir üst sıradakini geçmek için gereken puan (ilk sıradaysa null).
+export function pointsToPass(points: number[], myIndex: number) {
+  if (myIndex <= 0) return null;
+  return points[myIndex - 1] - points[myIndex] + 1;
+}
