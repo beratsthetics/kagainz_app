@@ -1,5 +1,14 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "Herkese açık profilim": "My public profile",
+  "Yolculuğun": "Your journey",
+  "Kagainz'da {0} gün": "{0} days on Kagainz",
+  "{0} kg → {1} kg": "{0} kg → {1} kg",
+  "Kilonu birkaç gün girince değişimin burada görünür.": "Log your weight for a few days and your change shows here.",
+  "Vitrin": "Showcase",
+  "Tüm rozetler": "All badges",
+  "Hedefler ve hatırlatmalar": "Targets and reminders",
+  "Tercihler": "Preferences",
   "Profil ve ayarlar": "Profile and settings",
   "Kilo gir": "Log weight",
   "Yemek ekle": "Add food",

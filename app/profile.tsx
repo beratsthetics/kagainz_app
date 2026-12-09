@@ -2,7 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Switch, View } from 'react-native';
 import { Text } from '@/components/T';
-import { AvatarRing } from '@/components/BadgeMedal';
+import { AvatarRing, BadgeMedal } from '@/components/BadgeMedal';
+import { useWeights } from '@/components/WeightSheet';
+import { exerciseById } from '@/lib/exercises';
+import { weightTrend } from '@/lib/weight';
+import { useWorkouts } from '@/lib/workouts';
 import { LevelBadge, LevelProgress } from '@/components/Level';
 import { LegalLinks } from '@/components/LegalLinks';
 import { Group, LinkRow } from '@/components/LinkList';
@@ -93,13 +97,34 @@ export default function ProfileScreen() {
             {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
           </Mono>
           <LevelProgress xp={shownXp(profile?.xp, profile?.role)} />
+          {profile?.username && (
+            <PressScale
+              onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })}
+              style={styles.publicBtn}>
+              <Icon name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} size={16} color={colors.accentBright} />
+              <Text style={styles.publicText}>Herkese açık profilim</Text>
+            </PressScale>
+          )}
         </View>
-        {/* Üstte tek bakışta özet: seri, rekor, rozet */}
+        {/* Tek bakışta özet: seri, antrenman, rekor, rozet */}
         <Row gap={spacing.sm}>
-          <Summary value={tx('{0} gün', [stats.streak])} label="Seri" emoji="🔥" />
-          <Summary value={`${stats.prs}`} label="Rekor" emoji="🏆" />
+          <Summary value={tx('{0} gün', [stats.streak])} label="Seri" emoji="🔥" onPress={() => router.push('/progress')} />
+          <Summary value={`${stats.workouts}`} label="Antrenman" emoji="💪" onPress={() => router.push('/training')} />
+          <Summary value={`${stats.prs}`} label="Rekor" emoji="🏆" onPress={() => router.push('/progress')} />
           <Summary value={`${Object.keys(unlocked).length}/${BADGES.length}`} label="Rozet" emoji="🏅" onPress={() => router.push('/badges')} />
         </Row>
+      </Reveal>
+
+      <Reveal index={1}>
+        <Journey since={session.user.created_at} />
+      </Reveal>
+
+      <Reveal index={2}>
+        <Showcase />
+      </Reveal>
+
+      <Reveal index={3}>
+        <MembershipCard />
       </Reveal>
 
       {!profile?.username && (
@@ -118,7 +143,7 @@ export default function ProfileScreen() {
 
       {/* İlerleme, topluluk ve koçluk kendi sekmelerinde; burada hesap ve ayarlar. */}
       <Reveal index={5}>
-        <Group title="Ayarlar">
+        <Group title="Hedefler ve hatırlatmalar">
           <LinkRow
             icon={{ ios: 'target', android: 'target', web: 'target' }}
             label="Hedeflerim"
@@ -127,12 +152,13 @@ export default function ProfileScreen() {
           />
           <HealthRow />
           <LinkRow icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }} label="Hatırlatmalar" href="/reminders" last />
-          <Settings />
         </Group>
       </Reveal>
 
       <Reveal index={6}>
-        <MembershipCard />
+        <Group title="Tercihler">
+          <Settings />
+        </Group>
       </Reveal>
 
       <Reveal index={7}>
@@ -281,7 +307,7 @@ function Settings() {
   const [leaderboardVisible, setLeaderboardVisible] = useLeaderboardVisible();
   const [lang, setLang] = useLangPref();
   return (
-    <View style={{ gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
+    <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}>
       <Label>Dil / Language</Label>
       <Segmented options={LANGS} value={lang} onChange={setLang} />
       <Label>Görünüm</Label>
@@ -355,6 +381,11 @@ const useStyles = makeStyles((colors) => ({
   summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   summaryValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
   username: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
+  publicBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: spacing.md },
+  publicText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
+  journeyBig: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
+  prRow: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  prName: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   signOut: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -364,3 +395,82 @@ const useStyles = makeStyles((colors) => ({
   },
   signOutText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.danger },
 }));
+
+// Yolculuk: ilk tartıdan bugünkü 7 günlük ortalamaya değişim ve üyelik süresi.
+function Journey({ since }: { since?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { weights } = useWeights();
+  const trend = weightTrend(weights);
+  const first = weights[0];
+  const now = trend[trend.length - 1];
+  const days = since ? Math.max(1, Math.round((Date.now() - new Date(since).getTime()) / 86400000)) : null;
+  const n1 = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
+  const delta = first && now != null ? Math.round((now - first.kg) * 10) / 10 : null;
+  return (
+    <PressScale onPress={() => router.push('/progress')}>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Label>Yolculuğun</Label>
+          {days != null && <Mono style={{ color: colors.textMuted }}>{tx("Kagainz'da {0} gün", [days])}</Mono>}
+        </Row>
+        {delta != null && weights.length > 1 ? (
+          <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <View>
+              <Text raw style={styles.journeyBig}>{`${delta > 0 ? '+' : delta < 0 ? '−' : ''}${n1(Math.abs(delta))} kg`}</Text>
+              <Body muted raw style={{ fontSize: 13 }}>
+                {tx('{0} kg → {1} kg', [n1(first!.kg), n1(now!)])}
+              </Body>
+            </View>
+            <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} color={colors.textDim} />
+          </Row>
+        ) : (
+          <Body muted style={{ fontSize: 13.5 }}>
+            Kilonu birkaç gün girince değişimin burada görünür.
+          </Body>
+        )}
+      </Card>
+    </PressScale>
+  );
+}
+
+// Vitrin: son kazanılan rozetler ve en yeni rekorlar.
+function Showcase() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { unlocked } = useProgress();
+  const { records } = useWorkouts();
+  const badges = BADGES.filter((b) => unlocked[b.id])
+    .sort((a, b) => unlocked[b.id].localeCompare(unlocked[a.id]))
+    .slice(0, 4);
+  const prs = Object.entries(records)
+    .sort((a, b) => b[1].at.localeCompare(a[1].at))
+    .slice(0, 3);
+  if (!badges.length && !prs.length) return null;
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Label>Vitrin</Label>
+        <PressScale onPress={() => router.push('/badges')}>
+          <Text style={styles.publicText}>Tüm rozetler</Text>
+        </PressScale>
+      </Row>
+      {badges.length > 0 && (
+        <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+          {badges.map((b, i) => (
+            <BadgeMedal key={b.id} badge={b} earned size={52} delay={i * 200} />
+          ))}
+        </Row>
+      )}
+      {prs.map(([id, r]) => (
+        <Row key={id} style={styles.prRow}>
+          <Text style={{ fontSize: 15 }}>🏆</Text>
+          <Text raw numberOfLines={1} style={[styles.prName, { flex: 1 }]}>
+            {exerciseById(id)?.trName ?? id}
+          </Text>
+          <Mono style={{ color: colors.text }}>{`${r.kg.toLocaleString(locale())} kg × ${r.reps}`}</Mono>
+        </Row>
+      ))}
+    </Card>
+  );
+}
