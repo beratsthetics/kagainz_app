@@ -11,7 +11,7 @@ import { attachUser } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
 
-export type Role = 'member' | 'coach';
+export type Role = 'member' | 'coach' | 'moderator';
 export type Profile = {
   id: string;
   username: string | null;
