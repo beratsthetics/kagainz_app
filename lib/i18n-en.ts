@@ -1,5 +1,17 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "Benimle 7 gün düello": "Duel me for 7 days",
+  "Benimle yarış": "Race me",
+  "Günün özeti": "Today's summary",
+  "Günümü kapattım": "Day closed",
+  "/ {0} kcal": "/ {0} kcal",
+  "Karbonhidrat": "Carbs",
+  "Antrenman tamam": "Workout done",
+  "kg kaldırdım": "kg lifted",
+  "antrenman": "workouts",
+  "Yükseldim": "Promoted",
+  "Geri döneceğim": "I'll be back",
+  "Ligde kaldım": "Held my league",
   "7 GÜNLÜK DÜELLO DAVETİ": "7-DAY DUEL INVITE",
   "Düello kodum: {0}": "My duel code: {0}",
   "Düello oluşturulamadı.": "Couldn't create the duel.",
