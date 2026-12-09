@@ -20,7 +20,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "xyz.tanvogue.kagainz",
-      "permissions": ["android.permission.health.READ_STEPS", "android.permission.health.READ_WEIGHT"]
+      "permissions": [
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_WEIGHT"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -110,7 +113,8 @@
             "minSdkVersion": 26
           }
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true

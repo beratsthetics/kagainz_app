@@ -6,6 +6,7 @@ import { Text } from '@/components/T';
 import { AuthShell } from '@/components/AuthShell';
 import { GoogleLogo, useGoogleSignIn } from '@/components/GoogleSignIn';
 import { Body, Button, Card, Eyebrow, Hero, Icon, Input, Label, PressScale, Reveal, Row } from '@/components/ui';
+import { LegalLinks } from '@/components/LegalLinks';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { leaveAuth, sendPasswordReset, useAuth } from '@/lib/auth';
 import { rememberRef } from '@/lib/refcode';
@@ -210,6 +211,7 @@ export default function EmailScreen() {
           <Icon name={{ ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' }} size={14} color={colors.success} />
           <Text style={styles.switchText}>E-postan sadece giriş için kullanılır, kimseyle paylaşılmaz.</Text>
         </Row>
+        <LegalLinks />
       </Reveal>
     </AuthShell>
   );

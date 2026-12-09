@@ -22,7 +22,9 @@ import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { buy, purchasesEnabled, restore } from '@/lib/purchases';
 import { hasFeature, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
+import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
@@ -48,8 +50,23 @@ const money = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits:
 export default function PlansScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { tier } = useAuth();
+  const { tier, refreshProfile } = useAuth();
   const [period, setPeriod] = useState<'month' | 'year'>('month');
+  const [busy, setBusy] = useState<Tier | 'restore' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Paketi mağaza onayından sonra sunucu (RevenueCat webhook) açar; profil birkaç saniye sonra yenilenir.
+  async function run(target: Tier | 'restore') {
+    if (busy) return;
+    setBusy(target);
+    setNotice(null);
+    const err = target === 'restore' ? await restore() : await buy(target as Exclude<Tier, 'free'>, period);
+    setBusy(null);
+    if (err === 'cancelled') return;
+    if (err) return setNotice(tx(err));
+    setNotice(tx('Teşekkürler! Paketin birkaç saniye içinde açılır.'));
+    setTimeout(() => refreshProfile(), 4000);
+  }
 
   return (
     <Screen
@@ -107,11 +124,21 @@ export default function PlansScreen() {
             </View>
             {t !== 'free' && !current && (
               <View style={{ marginTop: spacing.sm }}>
-                <Button
-                  title={tx('{0}\'a geç · çok yakında', [TIER_INFO[t].name])}
-                  disabled
-                  variant={t === POPULAR ? 'primary' : 'outline'}
-                />
+                {purchasesEnabled ? (
+                  <Button
+                    title={tx('{0}\'a geç', [TIER_INFO[t].name])}
+                    onPress={() => run(t)}
+                    loading={busy === t}
+                    disabled={!!busy}
+                    variant={t === POPULAR ? 'primary' : 'outline'}
+                  />
+                ) : (
+                  <Button
+                    title={tx('{0}\'a geç · çok yakında', [TIER_INFO[t].name])}
+                    disabled
+                    variant={t === POPULAR ? 'primary' : 'outline'}
+                  />
+                )}
               </View>
             )}
           </>
@@ -150,6 +177,12 @@ export default function PlansScreen() {
           ))}
         </Card>
       </Reveal>
+
+      {notice && <Body raw muted style={{ textAlign: 'center' }}>{notice}</Body>}
+      {purchasesEnabled && (
+        <Button title={tx('Satın almaları geri yükle')} variant="ghost" onPress={() => run('restore')} loading={busy === 'restore'} disabled={!!busy} />
+      )}
+      <LegalLinks />
     </Screen>
   );
 }

@@ -1,5 +1,13 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "Teşekkürler! Paketin birkaç saniye içinde açılır.": "Thanks! Your plan unlocks in a few seconds.",
+  "Satın almaları geri yükle": "Restore purchases",
+  "Bu paket mağazada henüz yok.": "This plan isn't in the store yet.",
+  "Satın alma tamamlanamadı.": "The purchase couldn't be completed.",
+  "Satın almalar geri yüklenemedi.": "Purchases couldn't be restored.",
+  "{0}'a geç": "Go {0}",
+  "Gizlilik politikası": "Privacy policy",
+  "Kullanım şartları": "Terms of use",
   "BUGÜN": "TODAY",
   "TOPLULUK": "COMMUNITY",
   "MAKRO": "MACROS",
