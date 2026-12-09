@@ -4,12 +4,12 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, ScrollView, Switch, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarRing } from '@/components/BadgeMedal';
-import type { Tier } from '@/lib/tiers';
+import { TIER_RANK, type Tier } from '@/lib/tiers';
 import {
   Avatar,
   Body,
@@ -28,7 +28,7 @@ import {
   SkeletonList,
   Tag,
 } from '@/components/ui';
-import { ChatBackdrop } from '@/components/ChatBackdrop';
+import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
 import { LevelBadge, LevelFrame, LevelName } from '@/components/Level';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
@@ -130,7 +130,7 @@ export default function ChatRoomScreen() {
   const styles = useStyles();
   const headerHeight = useHeaderHeight();
   const { room } = useLocalSearchParams<{ room: string }>();
-  const { session, profile, canPost, isCoach } = useAuth();
+  const { session, profile, canPost, isCoach, tier } = useAuth();
   const { lock } = useChatLocks();
   const [locked, setLocked] = useState<ChatFeature | null>(null);
   useUnlockCelebration();
@@ -164,6 +164,8 @@ export default function ChatRoomScreen() {
   const [online, setOnline] = useState<string[]>([]);
   const [showOnline, setShowOnline] = useStored('chat:showOnline', true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [backdrop, setBackdrop] = useStored<BackdropId>('chat:backdrop', 'room');
   const [searchOpen, setSearchOpen] = useState(false);
   const [newBelow, setNewBelow] = useState(0);
   const [awayFromBottom, setAwayFromBottom] = useState(false);
@@ -717,7 +719,7 @@ export default function ChatRoomScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ChatBackdrop room={room ?? ''} />
+      <ChatBackdrop room={room ?? ''} look={backdrop} />
       <Stack.Screen
         options={{
           headerTransparent: false,
@@ -922,12 +924,11 @@ export default function ChatRoomScreen() {
                   ))}
                 </ScrollView>
               )}
-              {!editing && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.xs }}>
-                  {KINDS.map((k) => (
-                    <Chip key={k.kind} label={k.label} icon={k.icon} active={kind === k.kind} onPress={() => setKind(k.kind)} />
-                  ))}
-                </ScrollView>
+              {kind !== 'text' && !editing && (
+                <Row gap={spacing.xs}>
+                  <Chip label={KINDS.find((k) => k.kind === kind)?.label ?? ''} icon={KINDS.find((k) => k.kind === kind)?.icon} active onPress={() => setKind('text')} />
+                  <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={16} color={colors.textMuted} />
+                </Row>
               )}
               {kind === 'meal' && preview.kcal > 0 && !editing && (
                 <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
@@ -937,9 +938,8 @@ export default function ChatRoomScreen() {
               )}
               <Row gap={spacing.sm} style={{ alignItems: 'flex-end' }}>
                 {!editing && (
-                  <PressScale onPress={() => attach(false)} onLongPress={() => attach(true)} style={styles.attach}>
-                    <Icon name={{ ios: 'photo.on.rectangle', android: 'add_photo_alternate', web: 'add_photo_alternate' }} size={20} color={lock('photo').open ? colors.text : colors.textMuted} />
-                    {!lock('photo').open && <LockDot />}
+                  <PressScale onPress={() => setAddOpen(true)} style={styles.attach}>
+                    <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={22} color={colors.text} />
                   </PressScale>
                 )}
                 <View style={{ flex: 1 }}>
@@ -952,13 +952,16 @@ export default function ChatRoomScreen() {
                       </Body>
                     </Row>
                   ) : (
-                    <Input
+                    <TextInput
                       value={text}
                       onChangeText={onType}
-                      placeholder={editing ? 'Mesajı düzenle' : KINDS.find((k) => k.kind === kind)?.placeholder}
+                      placeholder={tx(editing ? 'Mesajı düzenle' : (KINDS.find((k) => k.kind === kind)?.placeholder ?? ''))}
+                      placeholderTextColor={colors.textDim}
                       multiline
+                      // Web'de çok satırlı alan varsayılan 2 satır açılıyor.
+                      numberOfLines={Platform.OS === 'web' ? 1 : undefined}
                       maxLength={2000}
-                      style={{ maxHeight: 120 }}
+                      style={styles.input}
                     />
                   )}
                 </View>
@@ -1120,6 +1123,59 @@ export default function ChatRoomScreen() {
             </View>
             <Switch value={showOnline} onValueChange={setShowOnline} />
           </Row>
+          <Label>Arka plan</Label>
+          <Row gap={spacing.xs} style={{ flexWrap: 'wrap' }}>
+            {BACKDROPS.map((b) => {
+              const open = !b.tier || isCoach || TIER_RANK[tier] >= TIER_RANK[b.tier];
+              return (
+                <Chip
+                  key={b.id}
+                  label={b.label}
+                  icon={open ? undefined : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+                  active={backdrop === b.id}
+                  onPress={() => {
+                    if (open) return setBackdrop(b.id);
+                    setMenuOpen(false);
+                    router.push('/plans');
+                  }}
+                />
+              );
+            })}
+          </Row>
+        </View>
+      </Sheet>
+
+      <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Ekle">
+        <View>
+          <ActionRow
+            icon={lock('photo').open ? { ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+            label="Galeriden fotoğraf"
+            onPress={() => {
+              setAddOpen(false);
+              attach(false);
+            }}
+          />
+          {Platform.OS !== 'web' && (
+            <ActionRow
+              icon={lock('photo').open ? { ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+              label="Kamera"
+              onPress={() => {
+                setAddOpen(false);
+                attach(true);
+              }}
+            />
+          )}
+          {KINDS.filter((k) => k.kind !== 'text').map((k) => (
+            <ActionRow
+              key={k.kind}
+              icon={k.icon}
+              label={k.label}
+              onPress={() => {
+                setKind(k.kind);
+                setAddOpen(false);
+              }}
+            />
+          ))}
         </View>
       </Sheet>
 
@@ -1253,18 +1309,28 @@ const MessageBubble = memo(function MessageBubble({
     mine: reactions?.some((r) => r.emoji === e && r.user_id === me) ?? false,
   })).filter((g) => g.count > 0);
 
+  // Kısa yazı mesajında saat yazının yanına sığar (ayrı satır kaplamaz).
+  const inline = deleted || (!message.audio_path && !(message.kind === 'workout' && message.meta) && !message.macros && !message.image_path);
+  const metaRow = (
+    <Row gap={4} style={{ alignSelf: 'flex-end', marginLeft: 'auto', paddingTop: 2 }}>
+      {message.edited_at && !deleted && <Text style={[styles.time, mine && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
+      <Text style={[styles.time, mine && !deleted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
+      {status && !deleted && <StatusMark status={status} />}
+    </Row>
+  );
+
   return (
-    <Row gap={spacing.sm} style={{ alignItems: 'flex-end', flexDirection: mine ? 'row-reverse' : 'row', marginTop: first ? spacing.md : 3 }}>
+    <Row gap={spacing.sm} style={{ alignItems: 'flex-end', flexDirection: mine ? 'row-reverse' : 'row', marginTop: first ? spacing.sm : 2 }}>
       {!mine &&
         (last ? (
           <View>
-            <AvatarRing tier={message.profiles?.tier} xp={xp} size={32} still>
-              <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={32} />
+            <AvatarRing tier={message.profiles?.tier} xp={xp} size={28} still>
+              <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={28} />
             </AvatarRing>
             {online && <View style={[styles.onlineDot, { borderColor: colors.background }]} />}
           </View>
         ) : (
-          <View style={{ width: 32 }} />
+          <View style={{ width: 28 }} />
         ))}
       <View style={{ maxWidth: '80%', gap: 4, alignItems: mine ? 'flex-end' : 'flex-start' }}>
         <LevelFrame xp={deleted ? 0 : xp} radius={mine ? styles.frameMine : styles.frameOther}>
@@ -1279,7 +1345,7 @@ const MessageBubble = memo(function MessageBubble({
               coach && !mine && styles.bubbleCoach,
               framed && !deleted && { borderWidth: 0 },
               deleted && styles.bubbleDeleted,
-              !last && (mine ? { borderBottomRightRadius: radius.lg } : { borderBottomLeftRadius: radius.lg }),
+              !last && (mine ? { borderBottomRightRadius: 18 } : { borderBottomLeftRadius: 18 }),
             ]}>
             {(!mine && first) || message.hidden || message.pinned || (meta && message.kind !== 'text' && message.kind !== 'photo' && !deleted) ? (
               <Row style={{ justifyContent: 'space-between', gap: spacing.md }}>
@@ -1312,10 +1378,13 @@ const MessageBubble = memo(function MessageBubble({
               </Row>
             ) : null}
             {deleted ? (
-              <Row gap={6}>
-                <Icon name={{ ios: 'nosign', android: 'block', web: 'block' }} size={13} color={colors.textMuted} />
-                <Text style={[styles.text, styles.deletedText]}>Bu mesaj silindi</Text>
-              </Row>
+              <View style={styles.inline}>
+                <Row gap={6}>
+                  <Icon name={{ ios: 'nosign', android: 'block', web: 'block' }} size={13} color={colors.textMuted} />
+                  <Text style={[styles.text, styles.deletedText]}>Bu mesaj silindi</Text>
+                </Row>
+                {metaRow}
+              </View>
             ) : (
               <>
                 {message.reply_to != null && (
@@ -1331,6 +1400,21 @@ const MessageBubble = memo(function MessageBubble({
                   <VoicePlayer path={message.audio_path} ms={message.audio_ms ?? null} mine={mine} />
                 ) : message.kind === 'workout' && message.meta ? (
                   <WorkoutCard meta={message.meta} mine={mine} />
+                ) : inline ? (
+                  <View style={styles.inline}>
+                    <Text raw style={[styles.text, { color: ink }]}>
+                      {splitMentions(message.body).map((p, i) =>
+                        p.mention ? (
+                          <Text raw key={i} style={[styles.mention, { color: mine ? ink : colors.accentBright }, mine && { textDecorationLine: 'underline' }]}>
+                            {p.text}
+                          </Text>
+                        ) : (
+                          p.text
+                        ),
+                      )}
+                    </Text>
+                    {metaRow}
+                  </View>
                 ) : message.body !== '📷' || !message.image_path ? (
                   <Text raw style={[styles.text, { color: ink }]}>
                     {splitMentions(message.body).map((p, i) =>
@@ -1354,11 +1438,7 @@ const MessageBubble = memo(function MessageBubble({
                 )}
               </>
             )}
-            <Row gap={4} style={{ alignSelf: 'flex-end' }}>
-              {message.edited_at && !deleted && <Text style={[styles.time, mine && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
-              <Text style={[styles.time, mine && !deleted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
-              {status && !deleted && <StatusMark status={status} />}
-            </Row>
+            {!inline && metaRow}
           </PressScale>
         </LevelFrame>
         {status === 'failed' && (
@@ -1448,8 +1528,9 @@ const useStyles = makeStyles((colors) => ({
   composer: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    gap: 6,
     backgroundColor: colors.overlay,
   },
   pinned: {
@@ -1478,9 +1559,9 @@ const useStyles = makeStyles((colors) => ({
   replyBar: { paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: colors.accent },
   replyText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   attach: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -1488,19 +1569,35 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   send: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bubble: {
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    gap: 8,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    gap: 4,
   },
+  input: {
+    minHeight: 40,
+    maxHeight: 120,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+  },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 8 },
   bubbleOther: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -1557,13 +1654,13 @@ const useStyles = makeStyles((colors) => ({
   optionActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   optionTitle: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
   searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
-  frameOther: { borderRadius: radius.lg + 1.5, borderBottomLeftRadius: 7.5 },
-  frameMine: { borderRadius: radius.lg + 1.5, borderBottomRightRadius: 7.5 },
-  recording: { minHeight: 52, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
+  frameOther: { borderRadius: 19.5, borderBottomLeftRadius: 7.5 },
+  frameMine: { borderRadius: 19.5, borderBottomRightRadius: 7.5 },
+  recording: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
   username: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
-  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
-  time: { fontFamily: fonts.mono, fontSize: 10.5, color: colors.textDim, alignSelf: 'flex-end' },
+  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.text, flexShrink: 1 },
+  time: { fontFamily: fonts.mono, fontSize: 10, color: colors.textDim },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: spacing.sm, gap: 4 },
   quoteUser: { fontFamily: fonts.bodyBold, fontSize: 11.5, color: colors.accentBright },
   quoteText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },

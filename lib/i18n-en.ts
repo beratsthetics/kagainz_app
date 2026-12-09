@@ -1658,4 +1658,13 @@ export const EN: Record<string, string> = {
   "Okundu": "Read",
   "Gönderildi": "Sent",
   "Dün": "Yesterday",
+  "Ekle": "Add",
+  "Galeriden fotoğraf": "Photo from library",
+  "Arka plan": "Background",
+  "Oda teması": "Room theme",
+  "Sade": "Plain",
+  "Kareli": "Grid",
+  "Mavi elektrik": "Blue electric",
+  "Mor aurora": "Purple aurora",
+  "Altın ışıltı": "Golden glow",
 };
