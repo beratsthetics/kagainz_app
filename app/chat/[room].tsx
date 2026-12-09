@@ -4,7 +4,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated as RNAnimated, AppState, FlatList, KeyboardAvoidingView, PanResponder, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,6 +28,7 @@ import {
   Sheet,
   SkeletonList,
   Tag,
+  tap,
 } from '@/components/ui';
 import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
@@ -513,6 +515,7 @@ export default function ChatRoomScreen() {
         status: 'sending',
       };
       setMessages((prev) => [...prev, pending]);
+      tap();
       atBottom.current = true;
       setText('');
       setReplyTo(null);
@@ -702,14 +705,17 @@ export default function ChatRoomScreen() {
   }
 
   // Liste satırlarının her render'da değişmeyen işleyicileri (MessageBubble memo'su bozulmasın).
-  const latest = useRef({ toggleReaction, setAction, scrollTo, deliver });
-  latest.current = { toggleReaction, setAction, scrollTo, deliver };
+  const latest = useRef({ toggleReaction, setAction, scrollTo, deliver, run });
+  latest.current = { toggleReaction, setAction, scrollTo, deliver, run };
   const handlers = useMemo(
     () => ({
       react: (m: Message, e: string) => latest.current.toggleReaction(m, e),
       longPress: (m: Message) => latest.current.setAction(m),
       replyPress: (m: Message) => m.reply_to && latest.current.scrollTo(m.reply_to),
       retry: (m: Message) => latest.current.deliver(m),
+      // Sağa kaydırınca yanıtla, çift dokununca 💪.
+      swipeReply: (m: Message) => latest.current.run('reply', m),
+      doubleTap: (m: Message) => latest.current.toggleReaction(m, '💪'),
     }),
     [],
   );
@@ -809,6 +815,7 @@ export default function ChatRoomScreen() {
                 </View>
               ) : undefined
             }
+            ListFooterComponent={typingNames.length > 0 ? <TypingBubble /> : undefined}
             ListEmptyComponent={
               !loaded && isSupabaseConfigured && !loadError ? (
                 <SkeletonList variant="chat" count={6} />
@@ -936,7 +943,7 @@ export default function ChatRoomScreen() {
                   <Text style={{ color: colors.carb }}>K {preview.carb}</Text> · <Text style={{ color: colors.fat }}>Y {preview.fat}</Text>
                 </Mono>
               )}
-              <Row gap={spacing.sm} style={{ alignItems: 'flex-end' }}>
+              <View style={styles.capsule}>
                 {!editing && (
                   <PressScale onPress={() => setAddOpen(true)} style={styles.attach}>
                     <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={22} color={colors.text} />
@@ -988,7 +995,7 @@ export default function ChatRoomScreen() {
                     )}
                   </PressScale>
                 )}
-              </Row>
+              </View>
               {error && <Label style={{ color: colors.danger }}>{error}</Label>}
             </View>
           ) : (
@@ -1269,6 +1276,8 @@ type BubbleHandlers = {
   longPress: (m: Message) => void;
   replyPress: (m: Message) => void;
   retry: (m: Message) => void;
+  swipeReply: (m: Message) => void;
+  doubleTap: (m: Message) => void;
 };
 
 const MessageBubble = memo(function MessageBubble({
@@ -1309,6 +1318,37 @@ const MessageBubble = memo(function MessageBubble({
     mine: reactions?.some((r) => r.emoji === e && r.user_id === me) ?? false,
   })).filter((g) => g.count > 0);
 
+  // Sağa kaydırınca yanıtla (WhatsApp gibi). Ek paket gerekmesin diye PanResponder.
+  const dx = useRef(new RNAnimated.Value(0)).current;
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => !deleted && message.id > 0 && g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+        onPanResponderMove: (_, g) => dx.setValue(Math.max(0, Math.min(72, g.dx))),
+        onPanResponderRelease: (_, g) => {
+          if (g.dx > 56) {
+            tap();
+            handlers.swipeReply(message);
+          }
+          RNAnimated.spring(dx, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
+        },
+        onPanResponderTerminate: () => RNAnimated.spring(dx, { toValue: 0, useNativeDriver: true }).start(),
+      }),
+    [dx, deleted, message, handlers],
+  );
+  const lastTap = useRef(0);
+  const press = () => {
+    if (status === 'failed') return handlers.retry(message);
+    const now = Date.now();
+    if (now - lastTap.current < 280 && message.id > 0 && !deleted) {
+      tap();
+      handlers.doubleTap(message);
+      lastTap.current = 0;
+    } else lastTap.current = now;
+  };
+  // Yeni gelen mesaj aşağıdan kayarak girer; geçmiş mesajlar hareketsiz yüklenir.
+  const fresh = Date.now() - new Date(message.created_at).getTime() < 8000;
+
   // Kısa yazı mesajında saat yazının yanına sığar (ayrı satır kaplamaz).
   const inline = deleted || (!message.audio_path && !(message.kind === 'workout' && message.meta) && !message.macros && !message.image_path);
   const metaRow = (
@@ -1320,6 +1360,11 @@ const MessageBubble = memo(function MessageBubble({
   );
 
   return (
+    <Animated.View entering={fresh ? FadeInDown.duration(220) : undefined}>
+    <RNAnimated.View {...swipe.panHandlers} style={{ transform: [{ translateX: dx }] }}>
+    <RNAnimated.View pointerEvents="none" style={[styles.swipeIcon, { opacity: dx.interpolate({ inputRange: [0, 56], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
+      <Icon name={{ ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' }} size={16} color={colors.text} />
+    </RNAnimated.View>
     <Row gap={spacing.sm} style={{ alignItems: 'flex-end', flexDirection: mine ? 'row-reverse' : 'row', marginTop: first ? spacing.sm : 2 }}>
       {!mine &&
         (last ? (
@@ -1336,7 +1381,7 @@ const MessageBubble = memo(function MessageBubble({
         <LevelFrame xp={deleted ? 0 : xp} radius={mine ? styles.frameMine : styles.frameOther}>
           <PressScale
             onLongPress={() => me && handlers.longPress(message)}
-            onPress={status === 'failed' ? () => handlers.retry(message) : undefined}
+            onPress={press}
             delayLongPress={300}
             style={[
               message.hidden && { opacity: 0.55 },
@@ -1458,8 +1503,32 @@ const MessageBubble = memo(function MessageBubble({
         )}
       </View>
     </Row>
+    </RNAnimated.View>
+    </Animated.View>
   );
 });
+
+// Listenin altında üç noktalı "yazıyor" balonu.
+function TypingBubble() {
+  const styles = useStyles();
+  return (
+    <View style={styles.typing}>
+      {[0, 1, 2].map((i) => (
+        <TypingDot key={i} delay={i * 160} />
+      ))}
+    </View>
+  );
+}
+
+function TypingDot({ delay }: { delay: number }) {
+  const styles = useStyles();
+  const y = useSharedValue(0);
+  useEffect(() => {
+    y.value = withDelay(delay, withRepeat(withSequence(withTiming(-3, { duration: 260 }), withTiming(0, { duration: 260 })), -1));
+  }, [y, delay]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={[styles.typingDot, style]} />;
+}
 
 // Kendi mesajında durum: saat (gönderiliyor/kuyrukta), tek tik (gönderildi), çift tik (okundu), ünlem (hata).
 function StatusMark({ status }: { status: SendStatus }) {
@@ -1525,13 +1594,12 @@ function MacroPill({ label, value, color }: { label: string; value: number; colo
 
 const useStyles = makeStyles((colors) => ({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xl * 2 },
+  // Alt sekme çubuğu gibi zeminden ayrık kapsül.
   composer: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
+    paddingTop: 4,
+    paddingBottom: 8,
     gap: 6,
-    backgroundColor: colors.overlay,
   },
   pinned: {
     flexDirection: 'row',
@@ -1562,9 +1630,7 @@ const useStyles = makeStyles((colors) => ({
     width: 40,
     height: 40,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceHigh,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1585,13 +1651,9 @@ const useStyles = makeStyles((colors) => ({
   input: {
     minHeight: 40,
     maxHeight: 120,
-    paddingHorizontal: 14,
+    paddingHorizontal: 8,
     paddingTop: 10,
     paddingBottom: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
     color: colors.text,
     fontFamily: fonts.body,
     fontSize: 16,
@@ -1599,12 +1661,33 @@ const useStyles = makeStyles((colors) => ({
   },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 8 },
   bubbleOther: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceHigh,
     borderBottomLeftRadius: 6,
   },
-  bubbleCoach: { borderColor: colors.fat },
+  bubbleCoach: { borderWidth: 1, borderColor: colors.fat },
+  swipeIcon: {
+    position: 'absolute',
+    left: -36,
+    bottom: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  capsule: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 4,
+    padding: 4,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  typing: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: spacing.sm, marginLeft: 36, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh },
+  typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted },
   bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
   bubbleDeleted: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
   deletedText: { fontStyle: 'italic', color: colors.textMuted, fontSize: 14 },
