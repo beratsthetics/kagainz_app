@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Emoji } from '@/components/Emoji';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
@@ -62,7 +63,7 @@ export default function ChallengesScreen() {
               <Mono style={{ color: colors.textMuted }}>{left > 1 ? tx('{0} gün kaldı', [left]) : left === 1 ? tx('1 gün kaldı') : tx('Son gün')}</Mono>
             )}
           </Row>
-          <Text style={{ fontSize: 56 }}>{ch.challenge.emoji}</Text>
+          <Emoji char={ch.challenge.emoji} size={64} />
           <Heading style={{ fontSize: 30 }}>{ch.challenge.title}</Heading>
           <Body muted>{ch.challenge.description}</Body>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -132,7 +133,7 @@ export default function ChallengesScreen() {
           <Label>Sıradaki haftalar</Label>
           {next.map((c, i) => (
             <Row key={`${c.code}-${i}`} gap={spacing.md}>
-              <Text style={{ fontSize: 24 }}>{c.emoji}</Text>
+              <Emoji char={c.emoji} size={28} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>{c.title}</Text>
                 <Body muted style={{ fontSize: 12.5 }}>

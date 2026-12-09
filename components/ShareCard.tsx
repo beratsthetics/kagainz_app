@@ -1,4 +1,5 @@
 import { type Ref } from 'react';
+import { Emoji } from '@/components/Emoji';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
@@ -250,7 +251,7 @@ function BadgeBody({ data, p, accent }: BodyProps<'badge'>) {
     <View style={{ gap: 20 }}>
       <Kicker color={accent}>{tx('Yeni rozet')}</Kicker>
       <View style={[styles.badgeRing, { borderColor: accent }]}>
-        <Text style={{ fontSize: 88, lineHeight: 108 }}>{data.emoji}</Text>
+        <Emoji char={data.emoji} size={104} />
       </View>
       <Text style={[styles.headline, { color: p.text }]} numberOfLines={2}>
         {upper(data.title)}

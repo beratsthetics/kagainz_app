@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Emoji } from '@/components/Emoji';
 import { useState } from 'react';
 import { ActivityIndicator, Switch, View } from 'react-native';
 import { Text } from '@/components/T';
@@ -223,7 +224,7 @@ function Summary({ value, label, emoji, onPress }: { value: string; label: strin
   const styles = useStyles();
   return (
     <PressScale flex onPress={onPress} style={styles.summary}>
-      <Text style={{ fontSize: 18 }}>{emoji}</Text>
+      <Emoji char={emoji} size={22} />
       <Text raw style={styles.summaryValue}>
         {value}
       </Text>

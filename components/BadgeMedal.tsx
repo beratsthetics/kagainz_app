@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { Emoji } from '@/components/Emoji';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -144,7 +145,7 @@ function Spark({ size, color, x, y, delay }: { size: number; color: string; x: n
 export function BadgeMedal({ badge, earned, locked, size = 52, delay }: { badge: Badge; earned: boolean; locked?: boolean; size?: number; delay?: number }) {
   return (
     <Medal ring={tierColors[badge.tier]} fx={TIER_FX[badge.tier]} size={size} dim={!earned} delay={delay}>
-      <Text style={{ fontSize: size * 0.42 }}>{locked ? '🔒' : badge.emoji}</Text>
+      <Emoji char={locked ? '🔒' : badge.emoji} size={Math.round(size * 0.52)} />
     </Medal>
   );
 }

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Emoji } from '@/components/Emoji';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
@@ -71,7 +72,7 @@ export function WeekStrip() {
         <View style={{ gap: 8, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Row gap={spacing.sm} style={{ flex: 1 }}>
-              <Text style={{ fontSize: 18 }}>{challenge.challenge.emoji}</Text>
+              <Emoji char={challenge.challenge.emoji} size={22} />
               <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text, flex: 1 }}>
                 {challenge.challenge.title}
               </Text>
