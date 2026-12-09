@@ -8,37 +8,8 @@ import { fonts, radius, spacing } from '@/constants/theme';
 import { GLASS_ML } from '@/lib/goals';
 import { useDaily } from '@/lib/daily';
 import { useProgress } from '@/lib/progress';
-import { useColors, useTheme } from '@/lib/theme';
+import { useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
-
-// Sitedeki gibi güneş/ay düğmesi.
-export function ThemeToggle() {
-  const { mode, toggle, colors } = useTheme();
-  return (
-    <PressScale
-      onPress={toggle}
-      style={{
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-      <Icon
-        name={
-          mode === 'dark'
-            ? { ios: 'sun.max.fill', android: 'light_mode', web: 'light_mode' }
-            : { ios: 'moon.fill', android: 'dark_mode', web: 'dark_mode' }
-        }
-        size={18}
-        color={colors.text}
-      />
-    </PressScale>
-  );
-}
 
 export function StreakPill() {
   const colors = useColors();

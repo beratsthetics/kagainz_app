@@ -21,8 +21,11 @@ import {
 } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useDaily } from '@/lib/daily';
-import { ACTIVITY, calculateGoals, GOALS, tdee, waterGoalGlasses, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
+import { ACTIVITY, bmr, calculateGoals, GOALS, tdee, waterGoalGlasses, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
 import { dayKey, useStored } from '@/lib/store';
+import { useWeights } from '@/components/WeightSheet';
+import type { Macros } from '@/lib/macros';
+import { needsRecalc } from '@/lib/weight';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
@@ -34,8 +37,18 @@ export default function GoalsScreen() {
   const [p, setP] = useState<BodyProfile>(
     body ?? { sex: 'male', age: 25, heightCm: 178, weightKg: 75, activity: 'moderate', goal: 'recomp' },
   );
-  const goals = useMemo(() => calculateGoals(p), [p]);
-  const set = <K extends keyof BodyProfile>(k: K, v: BodyProfile[K]) => setP((prev) => ({ ...prev, [k]: v }));
+  const calculated = useMemo(() => calculateGoals(p), [p]);
+  // Elle düzenlenen sonuç; null ise hesaplanan kullanılır.
+  const [custom, setCustom] = useState<Macros | null>(null);
+  const [editing, setEditing] = useState(false);
+  const goals = custom ?? calculated;
+  const { last } = useWeights();
+  const set = <K extends keyof BodyProfile>(k: K, v: BodyProfile[K]) => {
+    setP((prev) => ({ ...prev, [k]: v }));
+    if (k !== 'targetKg') setCustom(null);
+  };
+  const edit = (k: keyof Macros, v: number) => setCustom({ ...goals, [k]: v });
+  const delta = GOALS[p.goal].kcalDelta;
 
   function save() {
     setBody(p, goals);
@@ -72,6 +85,17 @@ export default function GoalsScreen() {
         </Reveal>
       )}
 
+      {last && needsRecalc(p.weightKg, last.kg) && (
+        <Reveal index={1}>
+          <Card style={{ borderColor: colors.accent }}>
+            <Body raw style={{ fontSize: 14.5 }}>
+              {tx('Son tartın {0} kg, hesap {1} kg ile yapılmış. Yeni kilonla yeniden hesaplayalım mı?', [last.kg.toLocaleString(locale()), p.weightKg.toLocaleString(locale())])}
+            </Body>
+            <Button title="Son kilomu kullan" variant="outline" onPress={() => set('weightKg', last.kg)} />
+          </Card>
+        </Reveal>
+      )}
+
       <Reveal index={2}>
         <Card>
           <Label>Cinsiyet</Label>
@@ -94,6 +118,13 @@ export default function GoalsScreen() {
           <Row style={styles.metric}>
             <Label>Kilo</Label>
             <Stepper value={p.weightKg} onChange={(v) => set('weightKg', v)} step={0.5} min={35} max={250} suffix="kg" />
+          </Row>
+          <Row style={styles.metric}>
+            <View>
+              <Label>Hedef kilo</Label>
+              <Text style={styles.goalHint}>İsteğe bağlı</Text>
+            </View>
+            <Stepper value={p.targetKg ?? p.weightKg} onChange={(v) => set('targetKg', v)} step={0.5} min={35} max={250} suffix="kg" />
           </Row>
         </Card>
       </Reveal>
@@ -136,12 +167,45 @@ export default function GoalsScreen() {
             {goals.kcal.toLocaleString(locale())}
             <Text style={{ fontSize: 18, color: colors.textMuted }}> kcal</Text>
           </Text>
+          <Text raw style={styles.explain}>
+            {delta === 0
+              ? tx('Harcaman kadar: kilon sabit kalır.')
+              : tx(delta < 0 ? 'Harcamanın %{0} altında: yavaş ve sürdürülebilir kilo kaybı.' : 'Harcamanın %{0} üstünde: kas için kontrollü fazla.', [Math.round(Math.abs(delta) * 100)])}
+          </Text>
           <Row gap={spacing.sm}>
             <Stat label="Protein" value={`${goals.protein} g`} color={colors.protein} />
             <Stat label="Karb." value={`${goals.carb} g`} color={colors.carb} />
             <Stat label="Yağ" value={`${goals.fat} g`} color={colors.fat} />
           </Row>
-          <Body muted style={{ fontSize: 12.5 }}>{tx('Su hedefi: {0} bardak. Mifflin-St Jeor formülü; kilo değişiminde yeniden hesapla.', [waterGoalGlasses(p.weightKg)])}</Body>
+          <View style={{ gap: 4 }}>
+            <Text raw style={styles.explain}>
+              {tx('Harcama: dinlenirken yaktığın ({0} kcal) × hareket seviyen. Mifflin-St Jeor formülüyle.', [Math.round(bmr(p))])}
+            </Text>
+            <Text raw style={styles.explain}>
+              {tx('Protein: kilo başına {0} g. Kası korur ve tok tutar.', [GOALS[p.goal].proteinPerKg.toLocaleString(locale())])}
+            </Text>
+            <Text style={styles.explain}>Yağ: kalorinin yaklaşık dörtte biri; hormonlar için gerekli.</Text>
+            <Text style={styles.explain}>Karbonhidrat: kalan kalori; antrenman için yakıt.</Text>
+          </View>
+          {editing ? (
+            <View style={{ gap: spacing.xs }}>
+              {([['kcal', 'Kalori', 50, 'kcal'], ['protein', 'Protein', 5, 'g'], ['carb', 'Karb.', 5, 'g'], ['fat', 'Yağ', 5, 'g']] as const).map(([k, label, step, suffix]) => (
+                <Row key={k} style={styles.metric}>
+                  <Label>{label}</Label>
+                  <Stepper value={goals[k]} onChange={(v) => edit(k, v)} step={step} min={0} max={k === 'kcal' ? 6000 : 600} suffix={suffix} />
+                </Row>
+              ))}
+              {custom && <Button title="Hesaplanana dön" variant="ghost" onPress={() => setCustom(null)} />}
+            </View>
+          ) : (
+            <Button title="Elle düzenle" variant="outline" onPress={() => setEditing(true)} />
+          )}
+          <Body muted style={{ fontSize: 12.5 }}>{tx('Su hedefi: {0} bardak.', [waterGoalGlasses(p.weightKg)])}</Body>
+          {coachGoals && (
+            <Body muted style={{ fontSize: 12.5 }}>
+              Koçunun hedefi şu an geçerli. Burada kaydettiğin hedef, koçun hedefi kaldırırsa kullanılır.
+            </Body>
+          )}
           <Button title="Hedefimi kaydet" arrow onPress={save} />
         </Card>
       </Reveal>
@@ -187,6 +251,7 @@ const useStyles = makeStyles((colors) => ({
   },
   goalTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
   goalHint: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
+  explain: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: colors.textMuted },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',

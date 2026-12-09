@@ -5,15 +5,17 @@ import { Text } from '@/components/T';
 
 import { BodyMap } from '@/components/BodyMap';
 import { BarChart, LineChart } from '@/components/Charts';
-import { Body, Button, Card, Label, Mono, PressScale, ProgressBar, Reveal, Row, Screen, Segmented, Stat, Stepper, TierBadge } from '@/components/ui';
+import { Group, LinkRow } from '@/components/LinkList';
+import { ProfileButton } from '@/components/ProfileButton';
+import { useWeights, WeightSheet } from '@/components/WeightSheet';
+import { Body, Button, Card, EmptyState, Label, Mono, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, Stat, TierBadge } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { loadHistory, useDaily, type DaySummary } from '@/lib/daily';
 import { GROUPS, MUSCLES, type Muscle, type MuscleGroup } from '@/lib/exercises';
-import type { WeightLog } from '@/lib/goals';
-import { weeklyRate, weightTrend } from '@/lib/weight';
-import { useProgress } from '@/lib/progress';
-import { dayKey, daysAgo, useStored } from '@/lib/store';
+import { toGoal, weeklyRate, weightTrend } from '@/lib/weight';
+import { BADGES, useProgress } from '@/lib/progress';
+import { daysAgo } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { useWorkouts } from '@/lib/workouts';
@@ -23,15 +25,15 @@ const DAY_LETTERS = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
 
 export default function ProgressScreen() {
   const colors = useColors();
-  const { tier } = useAuth();
+  const { session, tier } = useAuth();
   const { goals, body, entries } = useDaily();
-  const { stats } = useProgress();
+  const { stats, unlocked } = useProgress();
   const { history, weeklySets } = useWorkouts();
   const full = hasFeature(tier, 'full_history');
   const [range, setRange] = useState<'7' | '30'>('7');
   const [days, setDays] = useState<DaySummary[]>([]);
-  const [weights, setWeights] = useStored<WeightLog[]>('weights', []);
-  const [weight, setWeight] = useState(body?.weightKg ?? weights[weights.length - 1]?.kg ?? 75);
+  const { weights } = useWeights();
+  const [weightOpen, setWeightOpen] = useState(false);
   const n = range === '30' && full ? 30 : 7;
 
   useEffect(() => {
@@ -64,10 +66,85 @@ export default function ProgressScreen() {
   const maxGroup = Math.max(10, ...byGroup.map((x) => x.sets));
   const shownWeights = weights.slice(-(full ? 30 : 7));
   const rate = weeklyRate(weights);
+  const trend = weightTrend(weights);
+  const current = trend[trend.length - 1];
+  const goal = body?.targetKg && current != null ? toGoal(current, body.targetKg) : null;
+  const n1 = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
+
+  const header = (
+    <Reveal index={0}>
+      <ScreenHeader title="İlerleme" right={<ProfileButton />} />
+    </Reveal>
+  );
+
+  if (!session) {
+    return (
+      <Screen>
+        {header}
+        <Card>
+          <EmptyState
+            icon={{ ios: 'chart.xyaxis.line', android: 'monitoring', web: 'monitoring' }}
+            title="İlerlemeni görmek için giriş yap"
+            body="Kilo grafiğin, kalori ortalaman ve antrenman geçmişin hesabında saklanır."
+          />
+          <Button title="Giriş yap / Kayıt ol" arrow onPress={() => router.push('/auth?reason=account')} />
+        </Card>
+      </Screen>
+    );
+  }
 
   return (
-    <Screen edges={[]}>
-      <Reveal index={0}>
+    <Screen>
+      {header}
+
+      {/* Kilo: soluk günlük noktalar + kalın 7 günlük ortalama, haftalık hız, hedefe kalan. */}
+      <Reveal index={1}>
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Label>Kilo</Label>
+            {current != null && <Mono style={{ color: colors.textMuted }}>{tx('7 günlük ort. {0} kg', [n1(current)])}</Mono>}
+          </Row>
+          {rate != null && (
+            <Text raw style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 36, color: colors.text }}>
+              {Math.abs(rate) < 0.1 ? tx('Sabit') : tx('Haftada {0} kg', [`${rate < 0 ? '−' : '+'}${n1(Math.abs(rate))}`])}
+            </Text>
+          )}
+          {goal && (
+            <Body muted raw style={{ fontSize: 13.5 }}>
+              {goal.direction === 'done'
+                ? tx('Hedef kilona ulaştın: {0} kg.', [n1(body!.targetKg!)])
+                : tx('Hedef {0} kg · {1} kg kaldı', [n1(body!.targetKg!), n1(goal.kg)])}
+            </Body>
+          )}
+          {shownWeights.length > 1 ? (
+            <LineChart
+              values={shownWeights.map((w) => w.kg)}
+              trend={trend.slice(-shownWeights.length)}
+              labels={shownWeights.map((w) => new Date(`${w.day}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }))}
+              unit="kg"
+            />
+          ) : (
+            <Body muted style={{ fontSize: 13 }}>
+              En az iki gün kilo girince değişim çizgisi çıkar.
+            </Body>
+          )}
+          <Body muted style={{ fontSize: 12.5 }}>
+            Tartı günden güne 1-2 kg oynayabilir; su, tuz ve sindirim yüzünden. Kalın çizgi 7 günün ortalaması, asıl yönü o gösterir.
+          </Body>
+          <Row gap={spacing.sm}>
+            <View style={{ flex: 1 }}>
+              <Button title="Kilo gir" onPress={() => setWeightOpen(true)} />
+            </View>
+            {!body?.targetKg && (
+              <View style={{ flex: 1 }}>
+                <Button title="Hedef kilo belirle" variant="outline" onPress={() => router.push('/goals')} />
+              </View>
+            )}
+          </Row>
+        </Card>
+      </Reveal>
+
+      <Reveal index={2}>
         <Row gap={spacing.sm}>
           <Stat label="Seri" value={tx('{0} gün', [stats.streak])} />
           <Stat label="En iyi seri" value={tx('{0} gün', [stats.bestStreak])} />
@@ -114,40 +191,6 @@ export default function ProgressScreen() {
         </Card>
       </Reveal>
 
-      <Reveal index={4}>
-        <Card>
-          <Label>Kilo</Label>
-          {shownWeights.length > 1 ? (
-            <>
-              <LineChart
-                values={shownWeights.map((w) => w.kg)}
-                trend={weightTrend(weights).slice(-shownWeights.length)}
-                labels={shownWeights.map((w) => new Date(`${w.day}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }))}
-                unit="kg"
-              />
-              {rate != null && (
-                <Body muted style={{ fontSize: 13 }}>
-                  {Math.abs(rate) < 0.1
-                    ? tx('Kilon son 3 haftada sabit.')
-                    : tx(rate < 0 ? 'Son 3 haftada haftada {0} kg veriyorsun.' : 'Son 3 haftada haftada {0} kg alıyorsun.', [Math.abs(rate).toLocaleString(locale(), { maximumFractionDigits: 1 })])}
-                </Body>
-              )}
-            </>
-          ) : (
-            <Body muted style={{ fontSize: 13 }}>
-              En az iki gün kilo girince değişim çizgisi çıkar.
-            </Body>
-          )}
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Stepper value={weight} onChange={setWeight} step={0.1} min={30} max={300} suffix="kg" />
-            <PressScale
-              onPress={() => setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: weight }].slice(-365))}>
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Bugüne kaydet</Text>
-            </PressScale>
-          </Row>
-        </Card>
-      </Reveal>
-
       <Reveal index={5}>
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -171,7 +214,15 @@ export default function ProgressScreen() {
         </Card>
       </Reveal>
 
-      <Button title="Rozetlerim" variant="outline" arrow onPress={() => router.push('/badges')} />
+      <Reveal index={7}>
+        <Group title="Daha fazla">
+          <LinkRow icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} label="Haftalık özet" href="/week" />
+          <LinkRow icon={{ ios: 'rosette', android: 'military_tech', web: 'military_tech' }} label="Rozetler" sub={`${Object.keys(unlocked).length}/${BADGES.length}`} href="/badges" />
+          <LinkRow icon={{ ios: 'photo.on.rectangle', android: 'compare', web: 'compare' }} label="Önce / sonra" locked={!hasFeature(tier, 'before_after')} href="/compare" last />
+        </Group>
+      </Reveal>
+
+      <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Screen>
   );
 }

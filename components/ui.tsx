@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ColorValue, type DimensionValue, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type AccessibilityRole, type ColorValue, type DimensionValue, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
 import { MAX_FONT_SCALE, Text, translateChildren } from '@/components/T';
 import Animated, {
   Easing,
@@ -328,8 +328,12 @@ export function PressScale({
   style,
   disabled,
   flex,
+  accessibilityLabel,
+  accessibilityRole = 'button',
 }: {
   children: ReactNode;
+  accessibilityLabel?: string;
+  accessibilityRole?: AccessibilityRole;
   onPress?: () => void;
   onLongPress?: () => void;
   delayLongPress?: number;
@@ -346,6 +350,8 @@ export function PressScale({
     <Pressable
       style={[flex && { flex: 1 }, percent && { width, flexGrow }]}
       disabled={disabled}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole={accessibilityRole}
       onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
       onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 400 }))}
       onPress={() => {

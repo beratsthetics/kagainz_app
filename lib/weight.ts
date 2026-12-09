@@ -29,3 +29,16 @@ export function weeklyRate(logs: WeightLog[], now = Date.now()): number | null {
   });
   return den ? (num / den) * 7 : null;
 }
+
+// Makro hedefi hesaplanırken kullanılan kilodan 1 kg'dan fazla sapma varsa yeniden hesap önerilir.
+export function needsRecalc(calcKg: number | undefined, latestKg: number): boolean {
+  return calcKg != null && Math.abs(latestKg - calcKg) > 1;
+}
+
+// Hedef kiloya kalan: pozitif değer kg cinsinden mesafe; hedefe ulaşıldıysa 0.
+// Yön, hedefin mevcut kilonun altında mı üstünde mi olduğundan çıkar.
+export function toGoal(currentKg: number, targetKg: number): { kg: number; direction: 'lose' | 'gain' | 'done' } {
+  const diff = Math.round((currentKg - targetKg) * 10) / 10;
+  if (Math.abs(diff) < 0.1) return { kg: 0, direction: 'done' };
+  return { kg: Math.abs(diff), direction: diff > 0 ? 'lose' : 'gain' };
+}

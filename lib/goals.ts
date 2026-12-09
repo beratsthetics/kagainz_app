@@ -11,6 +11,8 @@ export type BodyProfile = {
   weightKg: number;
   activity: Activity;
   goal: GoalType;
+  // İsteğe bağlı hedef kilo; ilerleme ekranında kalan kilo gösterilir.
+  targetKg?: number;
 };
 
 export const ACTIVITY: Record<Activity, { label: string; hint: string; factor: number }> = {
@@ -56,3 +58,9 @@ export function waterGoalGlasses(weightKg?: number) {
 export const GLASS_ML = 250;
 
 export type WeightLog = { day: string; kg: number };
+
+// Hedefe kalan miktar. Hedef aşıldıysa kalan 0, aşım ayrı döner (suçlayıcı olmayan dil için).
+export function remaining(eaten: number, goal: number): { left: number; over: number } {
+  const d = Math.round(goal - eaten);
+  return d >= 0 ? { left: d, over: 0 } : { left: 0, over: -d };
+}

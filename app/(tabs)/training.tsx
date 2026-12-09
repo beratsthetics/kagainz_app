@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
+import { ProfileButton } from '@/components/ProfileButton';
+import { Group, LinkRow } from '@/components/LinkList';
 
 import { BodyMap } from '@/components/BodyMap';
 import {
@@ -13,7 +15,6 @@ import {
   GradientCard,
   Heading,
   Icon,
-  IconBox,
   Label,
   Mono,
   PressScale,
@@ -69,10 +70,13 @@ export default function TrainingScreen() {
           eyebrow={assigned ? 'Koçunun programı' : 'Programın'}
           title="Antrenman"
           right={
-            <PressScale onPress={() => router.push('/library')} style={styles.libraryBtn}>
-              <Icon name={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }} size={16} color={colors.accentBright} />
-              <Text style={styles.libraryText}>Hareketler</Text>
-            </PressScale>
+            <Row gap={spacing.sm}>
+              <PressScale onPress={() => router.push('/library')} style={styles.libraryBtn}>
+                <Icon name={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }} size={16} color={colors.accentBright} />
+                <Text style={styles.libraryText}>Hareketler</Text>
+              </PressScale>
+              <ProfileButton />
+            </Row>
           }
         />
       </Reveal>
@@ -278,19 +282,24 @@ export default function TrainingScreen() {
         )}
       </Reveal>
 
+      {/* Koçun değerlendirdiği fotoğraflar (Max) tek yerde. */}
       <Reveal index={8}>
-        <PressScale onPress={() => router.push('/form-check')}>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <IconBox name={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} color={colors.accentBright} bg={colors.accentSoft} size={46} />
-            <View style={{ flex: 1 }}>
-              <Heading style={{ fontSize: 18 }}>Form check</Heading>
-              <Body muted style={{ fontSize: 13 }}>
-                Önden, yandan, arkadan fotoğrafını gönder, koçun yorumlasın.
-              </Body>
-            </View>
-            {!hasFeature(tier, 'form_check') && <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.textMuted} />}
-          </Card>
-        </PressScale>
+        <Group title="Koçluk">
+          <LinkRow
+            icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }}
+            label="Form check"
+            sub={tx('Ayda bir önden, yandan, arkadan fotoğraf; koçun yorumlar.')}
+            locked={!hasFeature(tier, 'form_check')}
+            href="/form-check"
+          />
+          <LinkRow
+            icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
+            label="Haftalık check-in"
+            locked={tier !== 'max'}
+            href="/checkin"
+            last
+          />
+        </Group>
       </Reveal>
     </Screen>
   );
