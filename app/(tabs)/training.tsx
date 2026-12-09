@@ -71,9 +71,8 @@ export default function TrainingScreen() {
           title="Antrenman"
           right={
             <Row gap={spacing.sm}>
-              <PressScale onPress={() => router.push('/library')} style={styles.libraryBtn}>
-                <Icon name={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }} size={16} color={colors.accentBright} />
-                <Text style={styles.libraryText}>Hareketler</Text>
+              <PressScale accessibilityLabel="Hareketler" onPress={() => router.push('/library')} style={styles.libraryIcon}>
+                <Icon name={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }} size={18} color={colors.accentBright} />
               </PressScale>
               <ProfileButton />
             </Row>
@@ -306,16 +305,7 @@ export default function TrainingScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  libraryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.accentSoft,
-  },
-  libraryText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
+  libraryIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   exercise: {
     flexDirection: 'row',

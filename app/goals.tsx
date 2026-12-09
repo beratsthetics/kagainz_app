@@ -68,7 +68,7 @@ export default function GoalsScreen() {
         </Row>
       }>
       <Reveal index={0}>
-        <Hero lines={['Hedefini', 'hesapla']} size={46} />
+        <Hero lines={['Hedefini', 'hesapla']} size={38} />
       </Reveal>
       <Reveal index={1}>
         <Body muted>Bilgilerine göre günlük kalori ve makro hedefini hesaplıyoruz. İstediğin zaman değiştirebilirsin.</Body>

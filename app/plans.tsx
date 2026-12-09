@@ -82,10 +82,10 @@ export default function PlansScreen() {
         </Row>
       }>
       <Reveal index={0}>
-        <Hero lines={['Seviyeni', 'seç']} size={52} />
+        <Hero lines={['Seviyeni', 'seç']} size={40} />
       </Reveal>
       <Reveal index={1}>
-        <Body muted>İstediğin zaman iptal et. Ödeme sistemi çok yakında aktif olacak.</Body>
+        <Body muted>{purchasesEnabled ? 'İstediğin zaman iptal et.' : 'İstediğin zaman iptal et. Ödeme sistemi çok yakında aktif olacak.'}</Body>
       </Reveal>
       <Reveal index={1}>
         <Segmented

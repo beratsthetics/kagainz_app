@@ -5,7 +5,7 @@ import { Text } from '@/components/T';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { LOGO_BLUE } from '@/components/Logo';
-import { Body, Button, Card, Eyebrow, GradientCard, Hero, Label, Mono, Reveal, Row, Screen, Segmented, SkeletonList } from '@/components/ui';
+import { Body, Button, Card, Eyebrow, GradientCard, Label, Mono, Reveal, Row, Screen, Segmented, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useDaily } from '@/lib/daily';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -26,7 +26,6 @@ export default function WeekScreen() {
     <Screen edges={[]}>
       <Reveal index={0}>
         <Eyebrow>{week?.label ?? ' '}</Eyebrow>
-        <Hero lines={['Haftanın', 'özeti']} size={48} />
       </Reveal>
       <Reveal index={1}>
         <Segmented

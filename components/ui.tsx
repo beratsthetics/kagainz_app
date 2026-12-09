@@ -805,7 +805,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
 export function EmptyState({ icon, title, body }: { icon: IconName; title: string; body?: string }) {
   const colors = useColors();
   return (
-    <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl }}>
+    <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }}>
       <IconBox name={icon} color={colors.accentBright} bg={colors.accentSoft} size={56} />
       <Heading style={{ textAlign: 'center', fontSize: 19 }}>{title}</Heading>
       {body && (

@@ -86,16 +86,23 @@ export default function ProfileScreen() {
   return (
     <Screen edges={[]}>
       <Reveal index={0}>
-        <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md }}>
-          <ProfilePhoto />
-          <Text style={styles.username}>@{profile?.username ?? 'kullanıcı adı yok'}</Text>
-          <Row gap={8}>
-            <TierBadge tier={tier} />
-            <LevelBadge xp={shownXp(profile?.xp, profile?.role)} size="md" />
+        <View style={{ gap: spacing.sm }}>
+          {/* Kompakt başlık: fotoğraf solda, ad ve rozetler sağda. */}
+          <Row gap={spacing.md} style={{ alignItems: 'center' }}>
+            <ProfilePhoto size={72} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.username}>
+                @{profile?.username ?? 'kullanıcı adı yok'}
+              </Text>
+              <Row gap={8}>
+                <TierBadge tier={tier} />
+                <LevelBadge xp={shownXp(profile?.xp, profile?.role)} size="md" />
+              </Row>
+              <Mono style={{ color: colors.textMuted }}>
+                {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
+              </Mono>
+            </View>
           </Row>
-          <Mono style={{ color: colors.textMuted }}>
-            {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
-          </Mono>
           <LevelProgress xp={shownXp(profile?.xp, profile?.role)} />
           {profile?.username && (
             <PressScale
@@ -226,7 +233,7 @@ function Summary({ value, label, emoji, onPress }: { value: string; label: strin
 }
 
 // Profil fotoğrafı: dokununca galeriden kare kırpılmış fotoğraf seçilir.
-function ProfilePhoto() {
+function ProfilePhoto({ size = 88 }: { size?: number }) {
   const colors = useColors();
   const styles = useStyles();
   const { session, profile, tier, refreshProfile } = useAuth();
@@ -258,8 +265,8 @@ function ProfilePhoto() {
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
       <PressScale onPress={change}>
-        <AvatarRing tier={tier} xp={shownXp(profile?.xp, profile?.role)} size={88}>
-          <Avatar name={profile?.username} path={profile?.avatar_url} size={88} />
+        <AvatarRing tier={tier} xp={shownXp(profile?.xp, profile?.role)} size={size}>
+          <Avatar name={profile?.username} path={profile?.avatar_url} size={size} />
         </AvatarRing>
         <View style={styles.camera}>
           {busy ? (
@@ -380,8 +387,8 @@ const useStyles = makeStyles((colors) => ({
   linkSub: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 4 },
   summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   summaryValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
-  username: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
-  publicBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: spacing.md },
+  username: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: colors.text },
+  publicBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44 },
   publicText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   journeyBig: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
   prRow: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
