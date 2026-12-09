@@ -19,12 +19,13 @@ import { translate } from '@/lib/i18n';
 // Hikâye kartı: kind=day (bugün), kind=workout&id=..., kind=week&offset=0|-1, kind=league&division&rank&points&result.
 export default function ShareScreen() {
   const styles = useStyles();
-  const { kind = 'day', id, offset, division, rank, points, result } = useLocalSearchParams<{
+  const { kind = 'day', id, offset, division, rank, size, points, result } = useLocalSearchParams<{
     kind?: 'day' | 'workout' | 'week' | 'badge' | 'league';
     id?: string;
     offset?: string;
     division?: string;
     rank?: string;
+    size?: string;
     points?: string;
     result?: 'up' | 'down' | 'stay';
   }>();
@@ -48,7 +49,7 @@ export default function ShareScreen() {
     }
     if (kind === 'week') return week ? { kind, week, username } : null;
     if (kind === 'league') {
-      return { kind, date: new Date(), division: Math.min(3, Math.max(0, Number(division) || 0)), rank: Number(rank) || 1, points: Number(points) || 0, result: result ?? 'stay', username };
+      return { kind, date: new Date(), division: Math.min(3, Math.max(0, Number(division) || 0)), rank: Number(rank) || 1, size: Number(size) || 25, points: Number(points) || 0, result: result ?? 'stay', username };
     }
     if (kind === 'badge') {
       const b = BADGES.find((x) => x.id === id);
@@ -57,7 +58,7 @@ export default function ShareScreen() {
         : null;
     }
     return { kind: 'day', date: new Date(), totals, goals, water, waterGoal, streak: stats.streak, username };
-  }, [kind, id, division, rank, points, result, history, week, totals, goals, water, waterGoal, stats.streak, unlocked, profile?.username]);
+  }, [kind, id, division, rank, size, points, result, history, week, totals, goals, water, waterGoal, stats.streak, unlocked, profile?.username]);
 
   const scale = Math.min((width - spacing.lg * 2) / CARD_W, (height - 300) / CARD_H, 1.2);
 

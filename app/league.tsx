@@ -219,6 +219,7 @@ function LastResult() {
                   kind: 'league',
                   division: String(result.new_division),
                   rank: String(result.final_rank),
+                  size: String(result.size),
                   points: String(result.final_points),
                   result: result.result,
                 },

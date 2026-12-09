@@ -1,5 +1,14 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "BENİMLE YARIŞ": "RACE ME",
+  "Kagainz'i indir, kodum: {0}": "Get Kagainz, my code: {0}",
+  "Kagainz'i indir": "Get Kagainz",
+  "GERİ DÖNECEĞİM": "I'LL BE BACK",
+  "LİGDE KALDIM": "HELD MY LEAGUE",
+  "{0} KİŞİ ARASINDA": "OUT OF {0}",
+  "Bu hafta beni geçebilir misin?": "Can you beat me this week?",
+  "Sıra": "Rank",
+  "Puan": "Points",
   "Kısalt": "Show less",
   "Tümünü gör ({0})": "See all ({0})",
   "LİG": "LEAGUE",

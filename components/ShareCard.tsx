@@ -25,7 +25,10 @@ export type CardData =
   | { kind: 'workout'; date: Date; meta: WorkoutMeta; streak: number; username?: string | null }
   | { kind: 'week'; week: WeekSummary; username?: string | null }
   | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null }
-  | { kind: 'league'; date: Date; division: number; rank: number; points: number; result: 'up' | 'down' | 'stay'; username?: string | null };
+  | { kind: 'league'; date: Date; division: number; rank: number; size: number; points: number; result: 'up' | 'down' | 'stay'; username?: string | null };
+
+// Kartın altındaki Instagram hesabı.
+export const SOCIAL_HANDLE = '@kagainzzfit';
 
 const PALETTE = {
   dark: { bg: '#08090B', text: '#F4F4F5', muted: '#8B8D98', line: 'rgba(255,255,255,0.10)', tile: 'rgba(255,255,255,0.05)', logo: '#F4F4F5' },
@@ -43,7 +46,7 @@ export function ShareCard({ data, variant, ref }: { data: CardData; variant: Car
 
   return (
     <View ref={ref} collapsable={false} style={[styles.card, { backgroundColor: p.bg }]}>
-      <Backdrop variant={variant} />
+      <Backdrop variant={variant} glow={data.kind === 'league' ? DIVISION_COLORS[data.division] : undefined} />
       <View style={styles.header}>
         <LogoMark height={30} color={p.logo} />
         <View>
@@ -61,9 +64,15 @@ export function ShareCard({ data, variant, ref }: { data: CardData; variant: Car
         {data.kind === 'league' && <LeagueBody data={data} p={p} />}
       </View>
 
+      {/* Kartı gören arkadaşı uygulamaya çağırır: davet kodu = kullanıcı adı. */}
       <View style={[styles.footer, { borderTopColor: p.line }]}>
-        <Text style={[styles.footerText, { color: p.muted }]}>{data.username ? `@${data.username}` : 'kagainz'}</Text>
-        <Text style={[styles.footerText, { color: p.muted }]}>@kagainzz</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[styles.ctaLabel, { color: LOGO_BLUE }]}>{tx('BENİMLE YARIŞ')}</Text>
+          <Text style={[styles.ctaText, { color: p.text }]} numberOfLines={1}>
+            {data.username ? tx("Kagainz'i indir, kodum: {0}", [data.username]) : tx("Kagainz'i indir")}
+          </Text>
+        </View>
+        <Text style={[styles.footerText, { color: p.muted }]}>{SOCIAL_HANDLE}</Text>
       </View>
     </View>
   );
@@ -216,21 +225,47 @@ function BadgeBody({ data, p }: { data: Extract<CardData, { kind: 'badge' }>; p:
 
 function LeagueBody({ data, p }: { data: Extract<CardData, { kind: 'league' }>; p: P }) {
   const color = DIVISION_COLORS[data.division] ?? LOGO_BLUE;
-  const name = tx(DIVISIONS[data.division] ?? DIVISIONS[0]).toLocaleUpperCase(locale());
-  const head = data.result === 'up' ? tx('YÜKSELDİM') : tx('HAFTALIK LİG');
+  const head = data.result === 'up' ? tx('YÜKSELDİM') : data.result === 'down' ? tx('GERİ DÖNECEĞİM') : tx('LİGDE KALDIM');
   return (
-    <View style={{ alignItems: 'center', gap: 16 }}>
-      <Text style={[styles.tileLabel, { color: p.muted }]}>{head}</Text>
-      <View style={[styles.badgeRing, { borderColor: color, backgroundColor: p.tile }]}>
-        <Text style={[styles.big, { color: p.text }]}>#{data.rank}</Text>
+    <View style={{ gap: 18 }}>
+      <Text style={[styles.tileLabel, { color }]}>{tx('HAFTALIK LİG')}</Text>
+      <Text style={[styles.hero, { color: p.text }]}>
+        {head}
+        {data.result === 'up' ? <Text style={{ color }}> ↑</Text> : null}
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+        <Text style={[styles.rank, { color }]}>#{data.rank}</Text>
+        <Text style={[styles.unit, { color: p.muted, marginBottom: 22 }]}>{tx('{0} KİŞİ ARASINDA', [data.size])}</Text>
       </View>
-      <Text style={[styles.title, { color, textAlign: 'center' }]}>{tx('{0} LİGİ', [name])}</Text>
-      <Text style={[styles.mono, { color: p.muted }]}>{tx('{0} PUAN', [data.points])}</Text>
+      {/* Lig merdiveni: geçtiğin ligler dolu, şimdiki parlak. */}
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {DIVISIONS.map((d, i) => {
+          const now = i === data.division;
+          const past = i < data.division;
+          return (
+            <View
+              key={d}
+              style={[
+                styles.step,
+                { borderColor: now || past ? DIVISION_COLORS[i] : p.line },
+                now && { backgroundColor: DIVISION_COLORS[i] },
+                past && { backgroundColor: p.tile },
+              ]}>
+              <Text style={[styles.stepText, { color: now ? '#0B0C0F' : past ? p.text : p.muted }]}>{tx(d).toLocaleUpperCase(locale())}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <Row gap={8}>
+        <Tile label="Puan" value={num(data.points)} p={p} accent={color} />
+        <Tile label="Sıra" value={`${data.rank}/${data.size}`} p={p} />
+      </Row>
+      <Text style={[styles.dare, { color: p.text }]}>{tx('Bu hafta beni geçebilir misin?')}</Text>
     </View>
   );
 }
 
-function Backdrop({ variant }: { variant: CardStyle }) {
+function Backdrop({ variant, glow = LOGO_BLUE }: { variant: CardStyle; glow?: string }) {
   const lineColor = variant === 'light' ? '#000000' : '#FFFFFF';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -244,8 +279,8 @@ function Backdrop({ variant }: { variant: CardStyle }) {
             <Line x1={0} y1={0} x2={0} y2={24} stroke={lineColor} strokeOpacity={0.05} strokeWidth={1} />
           </Pattern>
           <RadialGradient id={`card-glow-${variant}`} cx="85%" cy="8%" r="70%">
-            <Stop offset="0" stopColor={LOGO_BLUE} stopOpacity={variant === 'light' ? 0.18 : 0.35} />
-            <Stop offset="1" stopColor={LOGO_BLUE} stopOpacity={0} />
+            <Stop offset="0" stopColor={glow} stopOpacity={variant === 'light' ? 0.18 : 0.35} />
+            <Stop offset="1" stopColor={glow} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#card-grid-${variant})`} />
@@ -277,6 +312,13 @@ const styles = StyleSheet.create({
   listName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13 },
   more: { fontFamily: fonts.body, fontSize: 11.5, paddingBottom: 8 },
   dayDot: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, paddingTop: 16 },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, borderTopWidth: 1, paddingTop: 16 },
+  ctaLabel: { fontFamily: fonts.bodyBold, fontSize: 9.5, letterSpacing: 1.8 },
+  ctaText: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  hero: { fontFamily: fonts.display, fontSize: 52, lineHeight: 64, letterSpacing: 0.5 },
+  rank: { fontFamily: fonts.display, fontSize: 120, lineHeight: 140 },
+  step: { flex: 1, borderWidth: 1.5, borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
+  stepText: { fontFamily: fonts.bodyBold, fontSize: 9.5, letterSpacing: 1 },
+  dare: { fontFamily: fonts.bodyBold, fontSize: 15 },
   footerText: { fontFamily: fonts.mono, fontSize: 11 },
 });
