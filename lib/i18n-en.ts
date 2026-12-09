@@ -1,5 +1,6 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "{0} t": "{0} t",
   "Benimle 7 gün düello": "Duel me for 7 days",
   "Benimle yarış": "Race me",
   "Günün özeti": "Today's summary",

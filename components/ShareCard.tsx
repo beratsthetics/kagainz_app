@@ -177,12 +177,11 @@ function DayBody({ data, p }: BodyProps<'day'>) {
   );
 }
 
-function WorkoutBody({ data, p, accent }: BodyProps<'workout'>) {
+function WorkoutBody({ data, p }: BodyProps<'workout'>) {
   const m = data.meta;
   return (
     <>
-      <Kicker color={accent}>{tx('Antrenman tamam')}</Kicker>
-      <Text style={[styles.headline, { color: p.text }]} numberOfLines={2}>
+      <Text style={[styles.headline, m.title.length > 12 && styles.headlineSmall, { color: p.text }]} numberOfLines={2}>
         {upper(m.title)}
       </Text>
       <Big value={num(m.volume)} unit={tx('kg kaldırdım')} p={p} />
@@ -194,9 +193,9 @@ function WorkoutBody({ data, p, accent }: BodyProps<'workout'>) {
           { label: 'Rekor', value: m.prs.length ? `${m.prs.length}` : '0' },
         ]}
       />
-      {Object.keys(m.heat).length > 0 && <BodyMap heat={m.heat} height={104} labels={false} base={p.track} stroke={p.bg} />}
+      {Object.keys(m.heat).length > 0 && <BodyMap heat={m.heat} height={88} labels={false} base={p.track} stroke={p.bg} />}
       <View style={{ gap: 6 }}>
-        {m.exercises.slice(0, 3).map((e, i) => (
+        {m.exercises.slice(0, 2).map((e, i) => (
           <View key={i} style={styles.listRow}>
             <Text style={[styles.listName, { color: p.text }]} numberOfLines={1}>
               {e.name}
@@ -204,13 +203,14 @@ function WorkoutBody({ data, p, accent }: BodyProps<'workout'>) {
             <Text style={[styles.listValue, { color: p.muted }]}>{e.best}</Text>
           </View>
         ))}
-        {m.exercises.length > 3 && <Text style={[styles.listValue, { color: p.muted }]}>{tx('+{0} hareket daha', [m.exercises.length - 3])}</Text>}
+        {m.exercises.length > 2 && <Text style={[styles.listValue, { color: p.muted }]}>{tx('+{0} hareket daha', [m.exercises.length - 2])}</Text>}
       </View>
     </>
   );
 }
 
-const WEEKDAYS = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+// Pazartesiden başlayan dar gün adları (1 Ocak 2024 pazartesi).
+const weekday = (i: number) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' });
 
 function WeekBody({ data, p, accent }: BodyProps<'week'>) {
   const w = data.week;
@@ -229,7 +229,7 @@ function WeekBody({ data, p, accent }: BodyProps<'week'>) {
                 { backgroundColor: d.workouts > 0 ? accent : d.active ? p.line : p.track },
               ]}
             />
-            <Text style={[styles.statLabel, { color: p.muted }]}>{WEEKDAYS[i]}</Text>
+            <Text style={[styles.statLabel, { color: p.muted }]}>{weekday(i)}</Text>
           </View>
         ))}
       </View>
@@ -237,7 +237,7 @@ function WeekBody({ data, p, accent }: BodyProps<'week'>) {
         p={p}
         items={[
           { label: 'Ort. kalori', value: w.avgKcal ? num(w.avgKcal) : '–' },
-          { label: 'Hacim', value: w.volume ? tx('{0} kg', [num(w.volume)]) : '–' },
+          { label: 'Hacim', value: w.volume ? (w.volume >= 10000 ? tx('{0} t', [(Math.round(w.volume / 100) / 10).toLocaleString(locale())]) : tx('{0} kg', [num(w.volume)])) : '–' },
           { label: 'Kilo', value: delta == null ? '–' : tx('{0}{1} kg', [delta > 0 ? '+' : '', delta.toLocaleString(locale())]) },
         ]}
       />
@@ -296,11 +296,12 @@ const styles = StyleSheet.create({
   headerText: { fontFamily: fonts.bodyBold, fontSize: 12 },
   kicker: { fontFamily: fonts.bodyBold, fontSize: 14 },
   headline: { fontFamily: fonts.display, fontSize: 50, lineHeight: 64, letterSpacing: 0.3 },
+  headlineSmall: { fontSize: 34, lineHeight: 46 },
   big: { fontFamily: fonts.display, fontSize: 88, lineHeight: 112 },
   unit: { fontFamily: fonts.bodyBold, fontSize: 14, marginBottom: 22 },
   stats: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1 },
   stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 12, gap: 2 },
-  statValue: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32 },
+  statValue: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30 },
   statLabel: { fontFamily: fonts.bodyBold, fontSize: 11 },
   barLabel: { fontFamily: fonts.bodyBold, fontSize: 13 },
   barValue: { fontFamily: fonts.body, fontSize: 13 },
