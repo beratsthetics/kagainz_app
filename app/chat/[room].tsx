@@ -26,10 +26,12 @@ import {
   Tag,
 } from '@/components/ui';
 import { ChatBackdrop } from '@/components/ChatBackdrop';
+import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
 import { LevelBadge, LevelFrame, LevelName } from '@/components/Level';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
+import { type ChatFeature, hasMention } from '@/lib/chatLocks';
 import { bandOf, levelOf, shownXp } from '@/lib/levels';
 import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
@@ -92,7 +94,10 @@ export default function ChatRoomScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { room } = useLocalSearchParams<{ room: string }>();
-  const { session, profile, canPost, isCoach, tier } = useAuth();
+  const { session, profile, canPost, isCoach } = useAuth();
+  const { lock } = useChatLocks();
+  const [locked, setLocked] = useState<ChatFeature | null>(null);
+  useUnlockCelebration();
   const { bump } = useProgress();
   const join = useJoinStep();
   const me = session?.user.id;
@@ -210,6 +215,7 @@ export default function ChatRoomScreen() {
   }
 
   async function attach(camera: boolean) {
+    if (!lock('photo').open) return setLocked('photo');
     const asset = await pickImage(camera);
     if (asset?.base64) setPhoto({ base64: asset.base64, uri: asset.uri, mime: asset.mimeType ?? 'image/jpeg' });
   }
@@ -217,6 +223,8 @@ export default function ChatRoomScreen() {
   async function send() {
     const body = text.trim();
     if ((!body && !photo) || !session || !room) return;
+    // Sunucu da reddeder; burada önce kilit ekranını gösterelim.
+    if ((replyTo || hasMention(body)) && !lock('reply').open) return setLocked('reply');
     setSending(true);
     setError(null);
     try {
@@ -294,7 +302,7 @@ export default function ChatRoomScreen() {
   async function run(what: 'reply' | 'report' | 'block' | 'pin' | 'unhide' | 'delete' | 'mute', m: Message) {
     setAction(null);
     if (!me) return;
-    if (what === 'reply') return setReplyTo(m);
+    if (what === 'reply') return lock('reply').open ? setReplyTo(m) : setLocked('reply');
     let err: { message: string } | null = null;
     if (what === 'report') {
       ({ error: err } = await supabase.from('reports').insert({ message_id: m.id, reporter_id: me, reason: 'uygunsuz' }));
@@ -457,7 +465,8 @@ export default function ChatRoomScreen() {
               )}
               <Row gap={spacing.sm} style={{ alignItems: 'flex-end' }}>
                 <PressScale onPress={() => attach(false)} onLongPress={() => attach(true)} style={styles.attach}>
-                  <Icon name={{ ios: 'photo.on.rectangle', android: 'add_photo_alternate', web: 'add_photo_alternate' }} size={20} color={colors.text} />
+                  <Icon name={{ ios: 'photo.on.rectangle', android: 'add_photo_alternate', web: 'add_photo_alternate' }} size={20} color={lock('photo').open ? colors.text : colors.textMuted} />
+                  {!lock('photo').open && <LockDot />}
                 </PressScale>
                 <View style={{ flex: 1 }}>
                   {recMs != null ? (
@@ -480,12 +489,13 @@ export default function ChatRoomScreen() {
                   )}
                 </View>
                 {!canSend && !sending && !text.trim() && !photo ? (
-                  tier === 'max' || isCoach ? (
+                  lock('voice').open ? (
                     <VoiceRecordButton style={styles.send} onDone={sendVoice} onTick={setRecMs} onError={setError} />
                   ) : (
-                    // Sesli mesaj Max'a özel: diğerlerine kilitli mikrofon, dokununca paketler.
-                    <PressScale onPress={() => router.push('/plans')} style={[styles.send, { opacity: 0.4 }]}>
-                      <Icon name={{ ios: 'mic.slash.fill', android: 'mic_off', web: 'mic_off' }} size={20} color={colors.primaryText} />
+                    // Sesli mesaj seviyeyle açılır (0020): kilitli mikrofon, dokununca ne zaman açılacağı.
+                    <PressScale onPress={() => setLocked('voice')} style={[styles.send, { opacity: 0.4 }]}>
+                      <Icon name={{ ios: 'mic.fill', android: 'mic', web: 'mic' }} size={20} color={colors.primaryText} />
+                      <LockDot />
                     </PressScale>
                   )
                 ) : (
@@ -516,6 +526,8 @@ export default function ChatRoomScreen() {
         </KeyboardAvoidingView>
       </SafeAreaView>
 
+      <ChatLockSheet feature={locked} onClose={() => setLocked(null)} />
+
       <Sheet visible={action != null} onClose={() => setAction(null)}>
         {action && (
           <>
@@ -535,7 +547,7 @@ export default function ChatRoomScreen() {
               </Row>
             )}
             <View>
-              {canPost && <ActionRow icon={{ ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' }} label="Yanıtla" onPress={() => run('reply', action)} />}
+              {canPost && <ActionRow icon={lock('reply').open ? { ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Yanıtla" onPress={() => run('reply', action)} />}
               {isCoach && (
                 <>
                   <ActionRow
@@ -587,6 +599,16 @@ function describeError(e: unknown) {
   }
   if (/row-level security/i.test(message)) return 'Bu odaya yazma iznin yok. Kullanıcı adı seçtiğinden emin ol.';
   return message;
+}
+
+// Kilitli düğmenin köşesindeki küçük kilit.
+function LockDot() {
+  const colors = useColors();
+  return (
+    <View style={{ position: 'absolute', right: -2, bottom: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={10} color={colors.text} />
+    </View>
+  );
 }
 
 function ActionRow({ icon, label, onPress, danger }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
