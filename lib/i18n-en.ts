@@ -1,5 +1,15 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "7 GÜNLÜK DÜELLO DAVETİ": "7-DAY DUEL INVITE",
+  "Düello kodum: {0}": "My duel code: {0}",
+  "Düello oluşturulamadı.": "Couldn't create the duel.",
+  "Düello linki kopyalandı. Hikâyede Bağlantı çıkartmasına yapıştırabilirsin.": "Duel link copied. Paste it into a Link sticker in your story.",
+  "Düello daveti ekle": "Add duel invite",
+  "Instagram hikâyesi": "Instagram story",
+  "Başka yerde paylaş": "Share elsewhere",
+  "Davet kodun mu var?": "Have an invite code?",
+  "Kod (ör. 42DF4D70)": "Code (e.g. 42DF4D70)",
+  "Düello kodu": "Duel code",
   "BENİMLE YARIŞ": "RACE ME",
   "Kagainz'i indir, kodum: {0}": "Get Kagainz, my code: {0}",
   "Kagainz'i indir": "Get Kagainz",

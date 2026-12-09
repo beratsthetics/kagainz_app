@@ -40,7 +40,7 @@ const MACRO = { protein: '#60A5FA', carb: '#4ADE80', fat: '#FBBF24' };
 const num = (n: number) => Math.round(n).toLocaleString(locale());
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function ShareCard({ data, variant, ref }: { data: CardData; variant: CardStyle; ref?: Ref<any> }) {
+export function ShareCard({ data, variant, ref, duelCode }: { data: CardData; variant: CardStyle; ref?: Ref<any>; duelCode?: string | null }) {
   const p = PALETTE[variant];
   const date = data.kind === 'week' ? data.week.label : data.date.toLocaleDateString(locale(), { day: 'numeric', month: 'long', weekday: 'long' });
 
@@ -67,9 +67,13 @@ export function ShareCard({ data, variant, ref }: { data: CardData; variant: Car
       {/* Kartı gören arkadaşı uygulamaya çağırır: davet kodu = kullanıcı adı. */}
       <View style={[styles.footer, { borderTopColor: p.line }]}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.ctaLabel, { color: LOGO_BLUE }]}>{tx('BENİMLE YARIŞ')}</Text>
+          <Text style={[styles.ctaLabel, { color: LOGO_BLUE }]}>{duelCode ? tx('7 GÜNLÜK DÜELLO DAVETİ') : tx('BENİMLE YARIŞ')}</Text>
           <Text style={[styles.ctaText, { color: p.text }]} numberOfLines={1}>
-            {data.username ? tx("Kagainz'i indir, kodum: {0}", [data.username]) : tx("Kagainz'i indir")}
+            {duelCode
+              ? tx('Düello kodum: {0}', [duelCode.toLocaleUpperCase('en')])
+              : data.username
+                ? tx("Kagainz'i indir, kodum: {0}", [data.username])
+                : tx("Kagainz'i indir")}
           </Text>
         </View>
         <Text style={[styles.footerText, { color: p.muted }]}>{SOCIAL_HANDLE}</Text>

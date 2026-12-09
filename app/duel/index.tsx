@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/T';
-import { Avatar, Body, Button, Card, EmptyState, Label, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
+import { Avatar, Body, Button, Card, EmptyState, Input, Label, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { createDuel, shareDuel, useDuels, type Duel } from '@/lib/competition';
@@ -18,6 +18,8 @@ export default function DuelScreen() {
   const { duels, error } = useDuels();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const clean = code.trim().toLowerCase().replace(/[^a-f0-9]/g, '');
   const now = new Date();
 
   async function start() {
@@ -45,6 +47,23 @@ export default function DuelScreen() {
           </PressScale>
         )}
         {(err || error) && <Text style={styles.error}>{err ?? error}</Text>}
+      </Card>
+
+      <Card>
+        <Label>Davet kodun mu var?</Label>
+        <Row gap={spacing.sm}>
+          <Input
+            style={{ flex: 1 }}
+            value={code}
+            onChangeText={setCode}
+            placeholder="Kod (ör. 42DF4D70)"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={8}
+            accessibilityLabel="Düello kodu"
+          />
+          <Button title="Aç" disabled={clean.length !== 8} onPress={() => router.push({ pathname: '/duel/[code]', params: { code: clean } })} />
+        </Row>
       </Card>
 
       {duels == null ? (

@@ -47,6 +47,8 @@ npx expo start
       RevenueCat > Integrations > Webhooks: URL `https://PROJE_REF.supabase.co/functions/v1/revenuecat`, Authorization başlığı `REVENUECAT_WEBHOOK_AUTH` değeri.
 11. **Sentry (çökme raporları):** `EXPO_PUBLIC_SENTRY_DSN` ortam değişkeni; derlemede kaynak haritaları için EAS'te `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (gizli). DSN yoksa ya da geliştirme modunda Sentry kapalıdır.
 12. **Derleme:** `npx eas init`, sonra `npx eas build --profile development` (geliştirme), `preview` (test), `production` (mağaza). Ayarlar `eas.json`'da.
+13. **Lig ve düello:** `0031_competition.sql` çalıştırmadan önce Supabase > Database > Extensions'tan `pg_cron`'u aç (haftalık kapanış ve pazar bildirimi bununla çalışır).
+14. **Instagram hikâyesi paylaşımı:** developers.facebook.com'da bir uygulama oluştur, App ID'yi `EXPO_PUBLIC_FACEBOOK_APP_ID` olarak EAS'e ekle (gizli değildir). Yoksa paylaşım normal menüyle çalışır. Sadece EAS build'de çalışır, Expo Go'da çalışmaz.
 
 ## Sıradaki adımlar
 - Ana ekran widget'ı (geliştirme derlemesi ve native kod gerektirir)

@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -6,9 +7,11 @@ import { Text } from '@/components/T';
 import { captureRef } from 'react-native-view-shot';
 
 import { CARD_H, CARD_W, ShareCard, type CardData, type CardStyle } from '@/components/ShareCard';
-import { Body, Button, Segmented } from '@/components/ui';
+import { Body, Button, Chip, Row, Segmented } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { createDuel, duelLink } from '@/lib/competition';
+import { instagramStoriesEnabled, shareToInstagramStory } from '@/lib/instagram';
 import { useDaily } from '@/lib/daily';
 import { BADGES, useProgress } from '@/lib/progress';
 import { makeStyles } from '@/lib/theme';
@@ -30,7 +33,10 @@ export default function ShareScreen() {
     result?: 'up' | 'down' | 'stay';
   }>();
   const { width, height } = useWindowDimensions();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const [duelCode, setDuelCode] = useState<string | null>(null);
+  const [withDuel, setWithDuel] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const { totals, goals, water, waterGoal } = useDaily();
   const { stats, unlocked } = useProgress();
   const { history } = useWorkouts();
@@ -62,18 +68,38 @@ export default function ShareScreen() {
 
   const scale = Math.min((width - spacing.lg * 2) / CARD_W, (height - 300) / CARD_H, 1.2);
 
-  async function share() {
+  // Düello daveti: ilk açılışta bir kez oluşturulur; kart altında kod görünür, link panoya kopyalanır.
+  async function toggleDuel() {
+    setError(null);
+    if (withDuel) return setWithDuel(false);
+    if (!duelCode) {
+      const r = await createDuel();
+      if (r.error || !r.code) return setError(r.error ?? 'Düello oluşturulamadı.');
+      setDuelCode(r.code);
+    }
+    setWithDuel(true);
+  }
+
+  async function share(target: 'instagram' | 'other') {
     if (!card.current) return;
     setBusy(true);
     setError(null);
+    setNote(null);
     try {
       const uri = await captureRef(card, { format: 'png', quality: 1, width: 1080, height: 1920, result: 'tmpfile' });
+      const link = withDuel && duelCode ? duelLink(duelCode) : undefined;
+      if (link) {
+        await Clipboard.setStringAsync(link);
+        setNote('Düello linki kopyalandı. Hikâyede Bağlantı çıkartmasına yapıştırabilirsin.');
+      }
+      if (target === 'instagram' && (await shareToInstagramStory(uri, link))) return;
       if (!(await Sharing.isAvailableAsync())) throw new Error('Bu cihazda paylaşım kullanılamıyor.');
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Hikâyende paylaş' });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Görsel oluşturulamadı.');
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (
@@ -83,7 +109,7 @@ export default function ShareScreen() {
         {data ? (
           <View style={{ width: CARD_W * scale, height: CARD_H * scale }}>
             <View style={{ width: CARD_W, height: CARD_H, transform: [{ scale }], transformOrigin: 'top left' }}>
-              <ShareCard ref={card} data={data} variant={variant} />
+              <ShareCard ref={card} data={data} variant={variant} duelCode={withDuel ? duelCode : null} />
             </View>
           </View>
         ) : (
@@ -100,14 +126,29 @@ export default function ShareScreen() {
           value={variant}
           onChange={setVariant}
         />
+        {session && (
+          <Row gap={spacing.xs} style={{ justifyContent: 'center' }}>
+            <Chip label="Düello daveti ekle" active={withDuel} onPress={toggleDuel} />
+          </Row>
+        )}
         {Platform.OS === 'web' ? (
           <Body muted style={{ textAlign: 'center', fontSize: 13 }}>
             Görsel olarak paylaşmak için uygulamayı telefondan aç.
           </Body>
         ) : (
-          <Button title="Hikâyede paylaş" arrow onPress={share} loading={busy} disabled={!data} />
+          <>
+            <Button
+              title={instagramStoriesEnabled ? 'Instagram hikâyesi' : 'Hikâyede paylaş'}
+              arrow
+              onPress={() => share('instagram')}
+              loading={busy}
+              disabled={!data}
+            />
+            {instagramStoriesEnabled && <Button title="Başka yerde paylaş" variant="outline" onPress={() => share('other')} disabled={!data || busy} />}
+          </>
         )}
         {error && <Text style={styles.error}>{error}</Text>}
+        {note && <Body muted style={{ textAlign: 'center', fontSize: 13 }}>{note}</Body>}
         <Button title="Kapat" variant="ghost" onPress={() => router.back()} />
       </View>
     </View>
