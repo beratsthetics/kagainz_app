@@ -84,7 +84,7 @@ export default function EmailScreen() {
   }
 
   const eye = (
-    <PressScale onPress={() => setShow((s) => !s)}>
+    <PressScale accessibilityLabel="Şifreyi göster" onPress={() => setShow((s) => !s)}>
       <Icon
         name={show ? { ios: 'eye.slash.fill', android: 'visibility_off', web: 'visibility_off' } : { ios: 'eye.fill', android: 'visibility', web: 'visibility' }}
         size={18}

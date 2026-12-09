@@ -350,8 +350,9 @@ export function PressScale({
     <Pressable
       style={[flex && { flex: 1 }, percent && { width, flexGrow }]}
       disabled={disabled}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel == null ? undefined : translate(accessibilityLabel)}
       accessibilityRole={accessibilityRole}
+      hitSlop={8}
       onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
       onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 400 }))}
       onPress={() => {
@@ -773,14 +774,14 @@ export function Stepper({
   };
   return (
     <Row gap={spacing.md}>
-      <PressScale onPress={() => onChange(Math.max(min, Math.round((value - step) * 10) / 10))} style={btn}>
+      <PressScale accessibilityLabel="Azalt" onPress={() => onChange(Math.max(min, Math.round((value - step) * 10) / 10))} style={btn}>
         <Icon name={{ ios: 'minus', android: 'remove', web: 'remove' }} size={16} />
       </PressScale>
       <Text style={{ fontFamily: fonts.mono, fontSize: 20, color: colors.text, minWidth: 70, textAlign: 'center' }}>
         {value.toLocaleString(locale())}
         {suffix ? <Text style={{ fontSize: 13, color: colors.textMuted }}>{` ${suffix}`}</Text> : null}
       </Text>
-      <PressScale onPress={() => onChange(Math.min(max, Math.round((value + step) * 10) / 10))} style={btn}>
+      <PressScale accessibilityLabel="Artır" onPress={() => onChange(Math.min(max, Math.round((value + step) * 10) / 10))} style={btn}>
         <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} />
       </PressScale>
     </Row>

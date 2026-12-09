@@ -47,7 +47,7 @@ export default function FoodSearchScreen() {
       header={
         <Row style={{ justifyContent: 'space-between' }}>
           <Title style={{ fontSize: 32 }}>Yiyecek ara</Title>
-          <PressScale onPress={() => router.back()} style={styles.close}>
+          <PressScale accessibilityLabel="Kapat" onPress={() => router.back()} style={styles.close}>
             <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} />
           </PressScale>
         </Row>
@@ -63,7 +63,7 @@ export default function FoodSearchScreen() {
             prefix={<Icon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={18} color={colors.textMuted} />}
           />
         </View>
-        <PressScale onPress={() => router.replace({ pathname: '/food/scan', params: { meal: params.meal } })} style={styles.scan}>
+        <PressScale accessibilityLabel="Barkod okut" onPress={() => router.replace({ pathname: '/food/scan', params: { meal: params.meal } })} style={styles.scan}>
           <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={22} color={colors.primaryText} />
         </PressScale>
       </Row>

@@ -49,6 +49,7 @@ export default function MealPlanScreen() {
   const [tab, setTab] = useState<'menu' | 'list'>('menu');
   const [listDays, setListDays] = useState(7);
   const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const base = Number(week.replace('-W', ''));
   const daySeeds = seeds.week === week ? seeds.seeds : FRESH_SEEDS;
   const plan = useMemo(() => daySeeds.map((s, i) => generateDay(goals, base + s * 31 + i)), [daySeeds, goals, base]);
@@ -83,7 +84,9 @@ export default function MealPlanScreen() {
       tx('Yemek planım ({0}) için onayını rica ediyorum:\n', [tx(WEEKDAYS[ORDER[day]].day)]) +
       current.meals.map((m) => `${MEALS[m.slot].label}: ${m.items.map((i) => i.label).join(', ')}`).join('\n') +
       tx('\nToplam: {0} kcal, P {1} / K {2} / Y {3}', [current.totals.kcal, Math.round(current.totals.protein), Math.round(current.totals.carb), Math.round(current.totals.fat)]);
-    await supabase.from('coach_messages').insert({ member_id: session.user.id, sender_id: session.user.id, body: text });
+    setSendError(null);
+    const { error } = await supabase.from('coach_messages').insert({ member_id: session.user.id, sender_id: session.user.id, body: text });
+    if (error) return setSendError(tx('Gönderilemedi. İnternetini kontrol edip tekrar dene.'));
     setSent(true);
   }
 
@@ -162,13 +165,16 @@ export default function MealPlanScreen() {
           ))}
 
           {hasFeature(tier, 'coach_dm') ? (
-            <Button
-              title={sent ? 'Koçuna gönderildi' : 'Koçumun onayına gönder'}
-              variant="outline"
-              icon={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
-              disabled={sent}
-              onPress={sendToCoach}
-            />
+            <>
+              <Button
+                title={sent ? 'Koçuna gönderildi' : 'Koçumun onayına gönder'}
+                variant="outline"
+                icon={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
+                disabled={sent}
+                onPress={sendToCoach}
+              />
+              {sendError && <Body raw style={{ fontSize: 13, color: colors.danger, textAlign: 'center' }}>{sendError}</Body>}
+            </>
           ) : (
             <Row gap={spacing.sm} style={{ justifyContent: 'center' }}>
               <Tag>Max</Tag>

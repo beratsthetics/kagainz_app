@@ -8,7 +8,7 @@ import { BarChart, LineChart } from '@/components/Charts';
 import { Group, LinkRow } from '@/components/LinkList';
 import { ProfileButton } from '@/components/ProfileButton';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
-import { Body, Button, Card, EmptyState, Label, Mono, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, Stat, TierBadge } from '@/components/ui';
+import { Body, Button, Card, EmptyState, Label, Mono, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, Stat } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { loadHistory, useDaily, type DaySummary } from '@/lib/daily';
@@ -31,6 +31,8 @@ export default function ProgressScreen() {
   const { history, weeklySets } = useWorkouts();
   const full = hasFeature(tier, 'full_history');
   const [range, setRange] = useState<'7' | '30'>('7');
+  const [metric, setMetric] = useState<'kcal' | 'protein'>('kcal');
+  const [trainView, setTrainView] = useState<'weeks' | 'muscles'>('weeks');
   const [days, setDays] = useState<DaySummary[]>([]);
   const { weights } = useWeights();
   const [weightOpen, setWeightOpen] = useState(false);
@@ -148,69 +150,73 @@ export default function ProgressScreen() {
         <Row gap={spacing.sm}>
           <Stat label="Seri" value={tx('{0} gün', [stats.streak])} />
           <Stat label="En iyi seri" value={tx('{0} gün', [stats.bestStreak])} />
-        </Row>
-        <Row gap={spacing.sm} style={{ marginTop: spacing.sm }}>
           <Stat label="Antrenman" value={`${stats.workouts}`} color={colors.accentBright} />
-          <Stat label="Öğün kaydı" value={`${stats.meals}`} />
         </Row>
       </Reveal>
 
-      <Reveal index={1}>
-        <Row gap={spacing.sm}>
-          <View style={{ flex: 1 }}>
-            <Segmented
-              options={[
-                { value: '7', label: '7 gün' },
-                { value: '30', label: '30 gün' },
-              ]}
-              value={range}
-              onChange={(v) => (v === '30' && !full ? router.push('/plans') : setRange(v))}
-            />
-          </View>
-          {!full && <TierBadge tier="pro" />}
-        </Row>
-      </Reveal>
-
-      <Reveal index={2}>
-        <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Label>Kalori</Label>
-            <Mono style={{ color: colors.textMuted }}>{tx('Ort. {0} · hedef {1}', [avgKcal, goals.kcal])}</Mono>
-          </Row>
-          <BarChart values={days.map((d) => d.totals.kcal)} labels={labels} goal={goals.kcal} unit="kcal" />
-        </Card>
-      </Reveal>
-
+      {/* Beslenme: kalori ve protein tek kartta, üstten seçilir. */}
       <Reveal index={3}>
         <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Label>Protein</Label>
-            <Mono style={{ color: colors.textMuted }}>{tx('Ort. {0} g · hedef {1} g', [avgProtein, goals.protein])}</Mono>
+          <Row gap={spacing.sm}>
+            <View style={{ flex: 1 }}>
+              <Segmented
+                options={[
+                  { value: 'kcal', label: 'Kalori' },
+                  { value: 'protein', label: 'Protein' },
+                ]}
+                value={metric}
+                onChange={setMetric}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Segmented
+                options={[
+                  { value: '7', label: '7 gün' },
+                  { value: '30', label: '30 gün' },
+                ]}
+                value={range}
+                onChange={(v) => (v === '30' && !full ? router.push('/plans') : setRange(v))}
+              />
+            </View>
           </Row>
-          <BarChart values={days.map((d) => d.totals.protein)} labels={labels} goal={goals.protein} unit="g" color={colors.protein} />
+          <Mono style={{ color: colors.textMuted }}>
+            {metric === 'kcal'
+              ? tx('Ort. {0} · hedef {1}', [avgKcal, goals.kcal])
+              : tx('Ort. {0} g · hedef {1} g', [avgProtein, goals.protein])}
+            {!full ? tx(' · 30 gün Pro ile') : ''}
+          </Mono>
+          {metric === 'kcal' ? (
+            <BarChart values={days.map((d) => d.totals.kcal)} labels={labels} goal={goals.kcal} unit="kcal" />
+          ) : (
+            <BarChart values={days.map((d) => d.totals.protein)} labels={labels} goal={goals.protein} unit="g" color={colors.protein} />
+          )}
         </Card>
       </Reveal>
 
-      <Reveal index={5}>
+      {/* Antrenman: haftalık sayı ya da kas grubu başına set. */}
+      <Reveal index={4}>
         <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Label>Haftalık antrenman</Label>
-            <Mono style={{ color: colors.textMuted }}>son 8 hafta</Mono>
-          </Row>
-          <BarChart values={weekly.map((w) => w.count)} labels={weekly.map((w) => w.label)} unit="antrenman" color={colors.accentBright} height={120} />
-        </Card>
-      </Reveal>
-
-      <Reveal index={6}>
-        <Card>
-          <Label>Son 7 gün · kas grubu başına set</Label>
-          <BodyMap heat={volume} height={200} />
-          {byGroup.map(({ g, sets }) => (
-            <GroupRow key={g} g={g} sets={sets} max={maxGroup} />
-          ))}
-          <Body muted style={{ fontSize: 12 }}>
-            Kas grubu başına haftada 10-20 set çoğu kişi için iyi bir aralık.
-          </Body>
+          <Segmented
+            options={[
+              { value: 'weeks', label: 'Son 8 hafta' },
+              { value: 'muscles', label: 'Kas başına set' },
+            ]}
+            value={trainView}
+            onChange={setTrainView}
+          />
+          {trainView === 'weeks' ? (
+            <BarChart values={weekly.map((w) => w.count)} labels={weekly.map((w) => w.label)} unit="antrenman" color={colors.accentBright} height={120} />
+          ) : (
+            <>
+              <BodyMap heat={volume} height={200} />
+              {byGroup.map(({ g, sets }) => (
+                <GroupRow key={g} g={g} sets={sets} max={maxGroup} />
+              ))}
+              <Body muted style={{ fontSize: 12 }}>
+                Son 7 gün. Kas grubu başına haftada 10-20 set çoğu kişi için iyi bir aralık.
+              </Body>
+            </>
+          )}
         </Card>
       </Reveal>
 

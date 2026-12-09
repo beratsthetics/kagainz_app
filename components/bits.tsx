@@ -76,7 +76,7 @@ export function WaterTracker() {
             </PressScale>
           );
         })}
-        <PressScale
+        <PressScale accessibilityLabel="Ekle"
           onPress={() => setWater(water + 1)}
           style={{
             width: 34,

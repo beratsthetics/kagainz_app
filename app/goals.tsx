@@ -41,6 +41,7 @@ export default function GoalsScreen() {
   // Elle düzenlenen sonuç; null ise hesaplanan kullanılır.
   const [custom, setCustom] = useState<Macros | null>(null);
   const [editing, setEditing] = useState(false);
+  const [why, setWhy] = useState(false);
   const goals = custom ?? calculated;
   const { last } = useWeights();
   const set = <K extends keyof BodyProfile>(k: K, v: BodyProfile[K]) => {
@@ -61,7 +62,7 @@ export default function GoalsScreen() {
       edges={['top', 'bottom']}
       header={
         <Row style={{ justifyContent: 'flex-end' }}>
-          <PressScale onPress={() => router.back()} style={styles.close}>
+          <PressScale accessibilityLabel="Kapat" onPress={() => router.back()} style={styles.close}>
             <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} />
           </PressScale>
         </Row>
@@ -177,6 +178,10 @@ export default function GoalsScreen() {
             <Stat label="Karb." value={`${goals.carb} g`} color={colors.carb} />
             <Stat label="Yağ" value={`${goals.fat} g`} color={colors.fat} />
           </Row>
+          <PressScale onPress={() => setWhy((w) => !w)} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>{why ? 'Açıklamayı gizle' : 'Bu sayılar ne demek?'}</Text>
+          </PressScale>
+          {why && (
           <View style={{ gap: 4 }}>
             <Text raw style={styles.explain}>
               {tx('Harcama: dinlenirken yaktığın ({0} kcal) × hareket seviyen. Mifflin-St Jeor formülüyle.', [Math.round(bmr(p))])}
@@ -187,6 +192,7 @@ export default function GoalsScreen() {
             <Text style={styles.explain}>Yağ: kalorinin yaklaşık dörtte biri; hormonlar için gerekli.</Text>
             <Text style={styles.explain}>Karbonhidrat: kalan kalori; antrenman için yakıt.</Text>
           </View>
+          )}
           {editing ? (
             <View style={{ gap: spacing.xs }}>
               {([['kcal', 'Kalori', 50, 'kcal'], ['protein', 'Protein', 5, 'g'], ['carb', 'Karb.', 5, 'g'], ['fat', 'Yağ', 5, 'g']] as const).map(([k, label, step, suffix]) => (

@@ -188,7 +188,7 @@ function MacroCalculator() {
           placeholder="Ne yedin? ör. 3 yumurta, 1 dilim ekmek"
           prefix={<Icon name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }} size={18} color={colors.accentBright} />}
           suffix={
-            <PressScale onPress={() => router.push({ pathname: '/food/scan', params: { meal } })} style={styles.inputBtn}>
+            <PressScale accessibilityLabel="Barkod okut" onPress={() => router.push({ pathname: '/food/scan', params: { meal } })} style={styles.inputBtn}>
               <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={19} color={colors.text} />
             </PressScale>
           }
@@ -310,7 +310,7 @@ function MacroCalculator() {
                   const t = totalOf(m.items);
                   return (
                     <Row key={m.id} style={styles.shelfRow}>
-                      <PressScale onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
+                      <PressScale accessibilityLabel="Kapat" onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
                         <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} color={colors.textDim} />
                       </PressScale>
                       <View style={{ flex: 1 }}>
@@ -319,7 +319,7 @@ function MacroCalculator() {
                         </Body>
                         <MacroLine kcal={t.kcal} p={t.protein} c={t.carb} f={t.fat} />
                       </View>
-                      <PressScale onPress={() => addMeal(m, meal)} style={styles.addBtn}>
+                      <PressScale accessibilityLabel="Ekle" onPress={() => addMeal(m, meal)} style={styles.addBtn}>
                         <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
                       </PressScale>
                     </Row>
@@ -339,7 +339,7 @@ function MacroCalculator() {
                     </Body>
                     <MacroLine kcal={s.macros.kcal} p={s.macros.protein} c={s.macros.carb} f={s.macros.fat} />
                   </View>
-                  <PressScale onPress={() => add(s.text, s.macros, { meal, source: 'favorite' })} style={styles.addBtn}>
+                  <PressScale accessibilityLabel="Ekle" onPress={() => add(s.text, s.macros, { meal, source: 'favorite' })} style={styles.addBtn}>
                     <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
                   </PressScale>
                 </Row>
@@ -364,7 +364,7 @@ function MacroCalculator() {
                   </Row>
                   <Row gap={spacing.sm}>
                     <Mono style={{ color: items.length ? colors.text : colors.textDim }}>{tx('{0} kcal', [t.kcal])}</Mono>
-                    <PressScale
+                    <PressScale accessibilityLabel="Ekle"
                       onPress={() => {
                         setMeal(slot);
                         router.push({ pathname: '/food/search', params: { meal: slot } });
@@ -383,14 +383,14 @@ function MacroCalculator() {
                       <MacroLine p={e.macros.protein} c={e.macros.carb} f={e.macros.fat} />
                     </View>
                     <Mono>{e.macros.kcal}</Mono>
-                    <PressScale onPress={() => toggleFavorite(e.text, e.macros)}>
+                    <PressScale accessibilityLabel="Favorilere ekle" onPress={() => toggleFavorite(e.text, e.macros)}>
                       <Icon
                         name={isFavorite(e.text) ? { ios: 'star.fill', android: 'star', web: 'star' } : { ios: 'star', android: 'star_outline', web: 'star_outline' }}
                         size={18}
                         color={isFavorite(e.text) ? colors.fat : colors.textDim}
                       />
                     </PressScale>
-                    <PressScale onPress={() => remove(e.id)}>
+                    <PressScale accessibilityLabel="Kaldır" onPress={() => remove(e.id)}>
                       <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={18} color={colors.textDim} />
                     </PressScale>
                   </Row>

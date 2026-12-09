@@ -60,7 +60,7 @@ function DayEditor({
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text }}>{day.day}</Text>
-        <PressScale onPress={onRemove}>
+        <PressScale accessibilityLabel="Sil" onPress={onRemove}>
           <Icon name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} color={colors.danger} />
         </PressScale>
       </Row>
@@ -79,7 +79,7 @@ function DayEditor({
             <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>
               {exerciseById(e.exerciseId)?.trName ?? e.exerciseId}
             </Text>
-            <PressScale onPress={() => onChange((d) => ({ ...d, exercises: d.exercises.filter((_, k) => k !== j) }))}>
+            <PressScale accessibilityLabel="Kapat" onPress={() => onChange((d) => ({ ...d, exercises: d.exercises.filter((_, k) => k !== j) }))}>
               <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} color={colors.textMuted} />
             </PressScale>
           </Row>
