@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -54,6 +55,8 @@ type AuthState = {
   sendCode: (method: CodeMethod, target: string) => Promise<string | null>;
   verifyCode: (method: CodeMethod, target: string, code: string) => Promise<string | null>;
   signInWithGoogle: () => Promise<string | null>;
+  // Sadece iOS: Apple'ın yerel penceresi, kimlik jetonu Supabase'e verilir.
+  signInWithApple: () => Promise<string | null>;
   // E-posta + şifre. Kayıtta "Confirm email" açıksa oturum açılmaz, needsConfirm döner.
   passwordAuth: (mode: 'signin' | 'signup', email: string, password: string) => Promise<{ error: string | null; needsConfirm?: boolean }>;
   setUsername: (username: string) => Promise<string | null>;
@@ -206,6 +209,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!code) return 'Google girişi tamamlanamadı.';
       const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
       return exchangeError?.message ?? null;
+    },
+    async signInWithApple() {
+      try {
+        const cred = await AppleAuthentication.signInAsync({
+          requestedScopes: [
+            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+            AppleAuthentication.AppleAuthenticationScope.EMAIL,
+          ],
+        });
+        if (!cred.identityToken) return 'Apple girişi tamamlanamadı.';
+        const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken });
+        return error?.message ?? null;
+      } catch (e) {
+        const err = e as { code?: string; message?: string };
+        if (err.code === 'ERR_REQUEST_CANCELED') return 'cancelled';
+        return err.message ?? 'Apple girişi tamamlanamadı.';
+      }
     },
     async setUsername(username) {
       if (!session) return 'Önce giriş yapmalısın.';
