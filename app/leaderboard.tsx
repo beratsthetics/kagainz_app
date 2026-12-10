@@ -5,7 +5,7 @@ import { Text } from '@/components/T';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { AvatarRing } from '@/components/BadgeMedal';
-import { Avatar, Body, Button, Card, Chip, EmptyState, Eyebrow, Hero, PressScale, Reveal, Row, Screen, Segmented, SkeletonList, TierBadge } from '@/components/ui';
+import { Avatar, Body, Button, Card, Chip, EmptyState, PressScale, Reveal, Row, Screen, Segmented, SkeletonList, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useLeaderboard, useLeaderboardVisible, type Board, type LeaderRow } from '@/lib/leaderboard';
@@ -48,10 +48,6 @@ export default function LeaderboardScreen() {
 
   return (
     <Screen edges={[]}>
-      <Reveal index={0}>
-        <Eyebrow>Topluluk</Eyebrow>
-        <Hero lines={['Sıralama']} size={48} />
-      </Reveal>
       <Reveal index={1}>
         <Segmented
           options={(Object.keys(BOARDS) as Board[]).map((b) => ({ value: b, label: BOARDS[b].label }))}

@@ -1,10 +1,15 @@
-import { router, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Switch, View } from 'react-native';
 import { Text } from '@/components/T';
-import { AvatarRing, BadgeMedal, LevelMedals } from '@/components/BadgeMedal';
+import { AvatarRing, BadgeMedal } from '@/components/BadgeMedal';
+import { useWeights } from '@/components/WeightSheet';
+import { exerciseById } from '@/lib/exercises';
+import { weightTrend } from '@/lib/weight';
+import { useWorkouts } from '@/lib/workouts';
 import { LevelBadge, LevelProgress } from '@/components/Level';
 import { LegalLinks } from '@/components/LegalLinks';
+import { Group, LinkRow } from '@/components/LinkList';
 import { shownXp } from '@/lib/levels';
 
 import {
@@ -34,7 +39,7 @@ import { useDaily } from '@/lib/daily';
 import { useLeaderboardVisible } from '@/lib/leaderboard';
 import { pickImage, removeAvatar, uploadAvatar } from '@/lib/media';
 import { BADGES, useProgress } from '@/lib/progress';
-import { hasFeature, TIER_INFO } from '@/lib/tiers';
+import { TIER_INFO } from '@/lib/tiers';
 import { makeStyles, useColors, useTheme } from '@/lib/theme';
 import { LANGS, locale, tx, useLangPref } from '@/lib/i18n';
 
@@ -46,13 +51,10 @@ export default function ProfileScreen() {
   const { session, profile, tier, signOut, isCoach } = useAuth();
   const { goals } = useDaily();
   const { stats, unlocked } = useProgress();
-  const recent = BADGES.filter((b) => unlocked[b.id])
-    .sort((a, b) => unlocked[b.id].localeCompare(unlocked[a.id]))
-    .slice(0, 6);
 
   if (!session) {
     return (
-      <Screen>
+      <Screen edges={[]}>
         <Reveal index={0}>
           <Hero lines={['Hesabını', 'oluştur']} size={52} />
         </Reveal>
@@ -82,26 +84,54 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <Reveal index={0}>
-        <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md }}>
-          <ProfilePhoto />
-          <Text style={styles.username}>@{profile?.username ?? 'kullanıcı adı yok'}</Text>
-          <Row gap={8}>
-            <TierBadge tier={tier} />
-            <LevelBadge xp={shownXp(profile?.xp, profile?.role)} size="md" />
+        <View style={{ gap: spacing.sm }}>
+          {/* Kompakt başlık: fotoğraf solda, ad ve rozetler sağda. */}
+          <Row gap={spacing.md} style={{ alignItems: 'center' }}>
+            <ProfilePhoto size={72} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.username}>
+                @{profile?.username ?? 'kullanıcı adı yok'}
+              </Text>
+              <Row gap={8}>
+                <TierBadge tier={tier} />
+                <LevelBadge xp={shownXp(profile?.xp, profile?.role)} size="md" />
+              </Row>
+              <Mono style={{ color: colors.textMuted }}>
+                {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
+              </Mono>
+            </View>
           </Row>
-          <Mono style={{ color: colors.textMuted }}>
-            {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
-          </Mono>
           <LevelProgress xp={shownXp(profile?.xp, profile?.role)} />
+          {profile?.username && (
+            <PressScale
+              onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })}
+              style={styles.publicBtn}>
+              <Icon name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} size={16} color={colors.accentBright} />
+              <Text style={styles.publicText}>Herkese açık profilim</Text>
+            </PressScale>
+          )}
         </View>
-        {/* Üstte tek bakışta özet: seri, rekor, rozet */}
+        {/* Tek bakışta özet: seri, antrenman, rekor, rozet */}
         <Row gap={spacing.sm}>
-          <Summary value={tx('{0} gün', [stats.streak])} label="Seri" emoji="🔥" />
-          <Summary value={`${stats.prs}`} label="Rekor" emoji="🏆" />
+          <Summary value={tx('{0} gün', [stats.streak])} label="Seri" emoji="🔥" onPress={() => router.push('/progress')} />
+          <Summary value={`${stats.workouts}`} label="Antrenman" emoji="💪" onPress={() => router.push('/training')} />
+          <Summary value={`${stats.prs}`} label="Rekor" emoji="🏆" onPress={() => router.push('/progress')} />
           <Summary value={`${Object.keys(unlocked).length}/${BADGES.length}`} label="Rozet" emoji="🏅" onPress={() => router.push('/badges')} />
         </Row>
+      </Reveal>
+
+      <Reveal index={1}>
+        <Journey since={session.user.created_at} />
+      </Reveal>
+
+      <Reveal index={2}>
+        <Showcase />
+      </Reveal>
+
+      <Reveal index={3}>
+        <MembershipCard />
       </Reveal>
 
       {!profile?.username && (
@@ -109,37 +139,6 @@ export default function ProfileScreen() {
           <Button title="Kullanıcı adı seç" arrow onPress={() => router.push('/auth/username')} />
         </Reveal>
       )}
-
-      <Reveal index={3}>
-        <PressScale onPress={() => router.push('/badges')}>
-          <Card style={tier !== 'free' && { borderWidth: 0 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Label>Rozetler</Label>
-              <Mono style={{ color: colors.textMuted }}>
-                {Object.keys(unlocked).length}/{BADGES.length} ›
-              </Mono>
-            </Row>
-            <LevelMedals xp={shownXp(profile?.xp, profile?.role)} />
-            <View style={styles.rule} />
-            {recent.length ? (
-              <Row gap={spacing.sm} style={{ flexWrap: 'wrap', paddingVertical: 4 }}>
-                {recent.map((b, i) => (
-                  <BadgeMedal key={b.id} badge={b} earned size={44} delay={i * 300} />
-                ))}
-              </Row>
-            ) : (
-              <Body muted style={{ fontSize: 13.5 }}>
-                İlk öğününü gir, ilk rozetin gelsin.
-              </Body>
-            )}
-            {tier === 'free' && (
-              <Body muted style={{ fontSize: 12.5 }}>
-                Pro, Plus ve Max'ta rozetlerin parlar, vitrinin canlanır.
-              </Body>
-            )}
-          </Card>
-        </PressScale>
-      </Reveal>
 
       {isCoach && (
         <Reveal index={4}>
@@ -149,44 +148,24 @@ export default function ProfileScreen() {
         </Reveal>
       )}
 
-      {/* Menü üç grupta: İlerlemem, Topluluk, Ayarlar */}
-      <Reveal index={4}>
-        <Group title="İlerlemem">
-          <LinkRow icon={{ ios: 'chart.xyaxis.line', android: 'monitoring', web: 'monitoring' }} label="İlerleme" sub="Kilo, kalori ve antrenman grafikleri" href="/progress" />
-          <LinkRow icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} label="Haftalık özet" href="/week" />
+      {/* İlerleme, topluluk ve koçluk kendi sekmelerinde; burada hesap ve ayarlar. */}
+      <Reveal index={5}>
+        <Group title="Hedefler ve hatırlatmalar">
           <LinkRow
             icon={{ ios: 'target', android: 'target', web: 'target' }}
             label="Hedeflerim"
             sub={tx('{0} kcal · {1} g protein', [goals.kcal.toLocaleString(locale()), goals.protein])}
             href="/goals"
           />
-          <LinkRow icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} label="Form kontrolü" locked={!hasFeature(tier, 'form_check')} href="/form-check" />
-          <LinkRow icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} label="Haftalık check-in" locked={tier !== 'max'} href="/checkin" last />
-        </Group>
-      </Reveal>
-
-      <Reveal index={5}>
-        <Group title="Topluluk">
-          <LinkRow icon={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} label="Sıralama" href="/leaderboard" />
-          <LinkRow icon={{ ios: 'flag.checkered', android: 'flag', web: 'flag' }} label="Haftalık meydan okuma" href="/challenges" />
-          <LinkRow icon={{ ios: 'person.2.fill', android: 'group', web: 'group' }} label="Arkadaşlar" href="/friends" />
-          <LinkRow icon={{ ios: 'gift.fill', android: 'redeem', web: 'redeem' }} label="Arkadaşını davet et" href="/invite" last={!(hasFeature(tier, 'coach_dm') && !isCoach)} />
-          {hasFeature(tier, 'coach_dm') && !isCoach && (
-            <LinkRow icon={{ ios: 'bubble.left.and.text.bubble.right.fill', android: 'forum', web: 'forum' }} label="Koçuma yaz" href="/dm/me" last />
-          )}
-        </Group>
-      </Reveal>
-
-      <Reveal index={5}>
-        <Group title="Ayarlar">
           <HealthRow />
           <LinkRow icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }} label="Hatırlatmalar" href="/reminders" last />
-          <Settings />
         </Group>
       </Reveal>
 
       <Reveal index={6}>
-        <MembershipCard />
+        <Group title="Tercihler">
+          <Settings />
+        </Group>
       </Reveal>
 
       <Reveal index={7}>
@@ -253,17 +232,8 @@ function Summary({ value, label, emoji, onPress }: { value: string; label: strin
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: spacing.xs }}>
-      <Label style={{ marginLeft: 4 }}>{title}</Label>
-      <Card style={{ gap: 0, paddingVertical: spacing.xs }}>{children}</Card>
-    </View>
-  );
-}
-
 // Profil fotoğrafı: dokununca galeriden kare kırpılmış fotoğraf seçilir.
-function ProfilePhoto() {
+function ProfilePhoto({ size = 88 }: { size?: number }) {
   const colors = useColors();
   const styles = useStyles();
   const { session, profile, tier, refreshProfile } = useAuth();
@@ -295,8 +265,8 @@ function ProfilePhoto() {
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
       <PressScale onPress={change}>
-        <AvatarRing tier={tier} xp={shownXp(profile?.xp, profile?.role)} size={88}>
-          <Avatar name={profile?.username} path={profile?.avatar_url} size={88} />
+        <AvatarRing tier={tier} xp={shownXp(profile?.xp, profile?.role)} size={size}>
+          <Avatar name={profile?.username} path={profile?.avatar_url} size={size} />
         </AvatarRing>
         <View style={styles.camera}>
           {busy ? (
@@ -313,26 +283,6 @@ function ProfilePhoto() {
       )}
       {error && <Text style={styles.photoError}>{error}</Text>}
     </View>
-  );
-}
-
-function LinkRow({ icon, label, href, last, sub, locked }: { icon: IconName; label: string; href: Href; last?: boolean; sub?: string; locked?: boolean }) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <PressScale onPress={() => router.push(href)} style={[styles.linkRow, !last && styles.linkBorder]}>
-      <Icon name={icon} size={18} color={colors.accentBright} />
-      <View style={{ flex: 1 }}>
-        <Text style={styles.linkText}>{label}</Text>
-        {sub ? (
-          <Text raw style={styles.linkSub}>
-            {sub}
-          </Text>
-        ) : null}
-      </View>
-      {locked && <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={13} color={colors.textDim} />}
-      <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} color={colors.textDim} />
-    </PressScale>
   );
 }
 
@@ -364,7 +314,7 @@ function Settings() {
   const [leaderboardVisible, setLeaderboardVisible] = useLeaderboardVisible();
   const [lang, setLang] = useLangPref();
   return (
-    <View style={{ gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
+    <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}>
       <Label>Dil / Language</Label>
       <Segmented options={LANGS} value={lang} onChange={setLang} />
       <Label>Görünüm</Label>
@@ -431,14 +381,18 @@ const useStyles = makeStyles((colors) => ({
   },
   removePhoto: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
   photoError: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger, textAlign: 'center' },
-  rule: { height: 1, backgroundColor: colors.border },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   linkBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   linkSub: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 4 },
   summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   summaryValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
-  username: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
+  username: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: colors.text },
+  publicBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44 },
+  publicText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
+  journeyBig: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
+  prRow: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  prName: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   signOut: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -448,3 +402,82 @@ const useStyles = makeStyles((colors) => ({
   },
   signOutText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.danger },
 }));
+
+// Yolculuk: ilk tartıdan bugünkü 7 günlük ortalamaya değişim ve üyelik süresi.
+function Journey({ since }: { since?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { weights } = useWeights();
+  const trend = weightTrend(weights);
+  const first = weights[0];
+  const now = trend[trend.length - 1];
+  const days = since ? Math.max(1, Math.round((Date.now() - new Date(since).getTime()) / 86400000)) : null;
+  const n1 = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
+  const delta = first && now != null ? Math.round((now - first.kg) * 10) / 10 : null;
+  return (
+    <PressScale onPress={() => router.push('/progress')}>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Label>Yolculuğun</Label>
+          {days != null && <Mono style={{ color: colors.textMuted }}>{tx("Kagainz'da {0} gün", [days])}</Mono>}
+        </Row>
+        {delta != null && weights.length > 1 ? (
+          <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <View>
+              <Text raw style={styles.journeyBig}>{`${delta > 0 ? '+' : delta < 0 ? '−' : ''}${n1(Math.abs(delta))} kg`}</Text>
+              <Body muted raw style={{ fontSize: 13 }}>
+                {tx('{0} kg → {1} kg', [n1(first!.kg), n1(now!)])}
+              </Body>
+            </View>
+            <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} color={colors.textDim} />
+          </Row>
+        ) : (
+          <Body muted style={{ fontSize: 13.5 }}>
+            Kilonu birkaç gün girince değişimin burada görünür.
+          </Body>
+        )}
+      </Card>
+    </PressScale>
+  );
+}
+
+// Vitrin: son kazanılan rozetler ve en yeni rekorlar.
+function Showcase() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { unlocked } = useProgress();
+  const { records } = useWorkouts();
+  const badges = BADGES.filter((b) => unlocked[b.id])
+    .sort((a, b) => unlocked[b.id].localeCompare(unlocked[a.id]))
+    .slice(0, 4);
+  const prs = Object.entries(records)
+    .sort((a, b) => b[1].at.localeCompare(a[1].at))
+    .slice(0, 3);
+  if (!badges.length && !prs.length) return null;
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Label>Vitrin</Label>
+        <PressScale onPress={() => router.push('/badges')}>
+          <Text style={styles.publicText}>Tüm rozetler</Text>
+        </PressScale>
+      </Row>
+      {badges.length > 0 && (
+        <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+          {badges.map((b, i) => (
+            <BadgeMedal key={b.id} badge={b} earned size={52} delay={i * 200} />
+          ))}
+        </Row>
+      )}
+      {prs.map(([id, r]) => (
+        <Row key={id} style={styles.prRow}>
+          <Text style={{ fontSize: 15 }}>🏆</Text>
+          <Text raw numberOfLines={1} style={[styles.prName, { flex: 1 }]}>
+            {exerciseById(id)?.trName ?? id}
+          </Text>
+          <Mono style={{ color: colors.text }}>{`${r.kg.toLocaleString(locale())} kg × ${r.reps}`}</Mono>
+        </Row>
+      ))}
+    </Card>
+  );
+}

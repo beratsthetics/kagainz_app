@@ -43,7 +43,7 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin kayıt ekranına döner.
 const MEMBERS_ONLY = new Set([
   'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'food', 'form-check', 'friends', 'goals', 'invite',
-  'meal-plan', 'my-program', 'progress', 'reminders', 'share', 'u', 'week', 'workout',
+  'meal-plan', 'my-program', 'profile', 'reminders', 'share', 'u', 'week', 'workout',
 ]);
 
 function RootLayout() {
@@ -145,7 +145,7 @@ function Navigation() {
         <Stack.Screen name="workout/summary" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="library" options={{ title: translate('HAREKETLER') }} />
         <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
-        <Stack.Screen name="progress" options={{ title: translate('İLERLEME') }} />
+        <Stack.Screen name="profile" options={{ title: translate('PROFİL') }} />
         <Stack.Screen name="badges" options={{ title: translate('ROZETLER') }} />
         <Stack.Screen name="meal-plan" options={{ title: translate('YEMEK PLANI') }} />
         <Stack.Screen name="challenges" options={{ title: translate('MEYDAN OKUMA') }} />

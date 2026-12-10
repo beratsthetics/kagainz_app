@@ -26,7 +26,7 @@ export function NextUp() {
   const colors = useColors();
   const { session, tier } = useAuth();
   const { entries, totals, goals, water, waterGoal, setWater } = useDaily();
-  const { program, active, history, startDay } = useWorkouts();
+  const { program, active, history, startDay, startEmpty } = useWorkouts();
   const { stats } = useProgress();
   // Hiç kayıt yokken kart "İlk adımın" olur ve kalın kenarlıkla öne çıkar.
   const first = !!session && stats.meals + stats.workouts === 0;
@@ -99,8 +99,8 @@ export function NextUp() {
         cta: canTrain ? 'Antrenmana başla' : 'Serbest başla',
         ctaIcon: PLAY,
         onPress: () => {
-          if (!canTrain) return router.push('/training');
-          startDay(day);
+          if (canTrain) startDay(day);
+          else startEmpty();
           router.push('/workout');
         },
       };

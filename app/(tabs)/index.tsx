@@ -1,18 +1,21 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
-import { StreakPill, ThemeToggle } from '@/components/bits';
-import { AvatarRing } from '@/components/BadgeMedal';
+import { StreakPill } from '@/components/bits';
 import { HabitsCard } from '@/components/HabitsCard';
 import { NextUp } from '@/components/NextUp';
-import { TodayRings } from '@/components/TodayRings';
+import { ProfileButton } from '@/components/ProfileButton';
+import { TodaySummary } from '@/components/TodaySummary';
 import { WeekStrip } from '@/components/WeekStrip';
-import { shownXp } from '@/lib/levels';
-import { Avatar, Eyebrow, PressScale, Reveal, Row, Screen, TierBadge } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { WeightSheet } from '@/components/WeightSheet';
+import { Eyebrow, Icon, PressScale, Reveal, Row, Screen, TierBadge, type IconName } from '@/components/ui';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { mealForNow } from '@/lib/daily';
 import { WEEKDAYS } from '@/lib/program';
+import { useStartWorkout } from '@/lib/startWorkout';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
@@ -28,6 +31,8 @@ export default function TodayScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { session, profile, tier } = useAuth();
+  const startWorkout = useStartWorkout();
+  const [weightOpen, setWeightOpen] = useState(false);
   return (
     <Screen>
       <Reveal index={0}>
@@ -41,14 +46,7 @@ export default function TodayScreen() {
               ) : null}
             </Text>
           </View>
-          <Row gap={spacing.sm}>
-            <ThemeToggle />
-            <PressScale onPress={() => router.push(session ? '/profile' : '/auth')}>
-              <AvatarRing tier={session ? tier : null} xp={shownXp(profile?.xp, profile?.role)} size={42}>
-                <Avatar name={profile?.username ?? 'K'} path={profile?.avatar_url} size={42} />
-              </AvatarRing>
-            </PressScale>
-          </Row>
+          <ProfileButton />
         </Row>
         <Row style={{ marginTop: spacing.sm }}>
           <TierBadge tier={tier} />
@@ -61,25 +59,69 @@ export default function TodayScreen() {
         </Row>
       </Reveal>
 
+      {/* Üç temel iş tek dokunuşta. */}
       <Reveal index={1}>
-        <NextUp />
+        <Row gap={spacing.sm}>
+          <Action
+            icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
+            label="Kilo gir"
+            onPress={() => (session ? setWeightOpen(true) : router.push('/auth'))}
+          />
+          <Action
+            icon={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }}
+            label="Yemek ekle"
+            onPress={() => router.push(session ? { pathname: '/macros', params: { meal: mealForNow() } } : '/auth')}
+          />
+          <Action icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} label="Antrenmana başla" onPress={startWorkout} primary />
+        </Row>
       </Reveal>
 
       <Reveal index={2}>
-        <TodayRings />
+        <TodaySummary />
+      </Reveal>
+
+      <Reveal index={3}>
+        <NextUp />
       </Reveal>
 
       <HabitsCard />
 
-      <Reveal index={3}>
+      <Reveal index={4}>
         <WeekStrip />
       </Reveal>
 
+      <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Screen>
+  );
+}
+
+function Action({ icon, label, onPress, primary }: { icon: IconName; label: string; onPress: () => void; primary?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const fg = primary ? colors.primaryText : colors.text;
+  return (
+    <PressScale flex onPress={onPress} style={[styles.action, primary && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      <Icon name={icon} size={20} color={primary ? fg : colors.accentBright} />
+      <Text numberOfLines={2} style={[styles.actionText, { color: fg }]}>
+        {label}
+      </Text>
+    </PressScale>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   greet: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
+  action: {
+    minHeight: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  actionText: { fontFamily: fonts.bodyBold, fontSize: 13, textAlign: 'center' },
 }));

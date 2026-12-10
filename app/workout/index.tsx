@@ -62,7 +62,7 @@ export default function WorkoutScreen() {
         edges={['top']}
         header={
           <Row style={{ justifyContent: 'space-between' }}>
-            <PressScale onPress={() => router.back()} style={styles.round}>
+            <PressScale accessibilityLabel="Küçült" onPress={() => router.back()} style={styles.round}>
               <Icon name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} size={20} />
             </PressScale>
             <View style={{ alignItems: 'center' }}>
@@ -195,7 +195,7 @@ function ExerciseCard({ index }: { index: number }) {
             {rec ? tx(' · Rekor {0} kg × {1}', [rec.kg, rec.reps]) : ''}
           </Mono>
         </PressScale>
-        <PressScale onPress={() => w.removeExercise(index)}>
+        <PressScale accessibilityLabel="Sil" onPress={() => w.removeExercise(index)}>
           <Icon name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} color={colors.textDim} />
         </PressScale>
       </Row>
@@ -369,11 +369,11 @@ function PlateSheet({ visible, onClose, start }: { visible: boolean; onClose: ()
   return (
     <Sheet visible={visible} onClose={onClose} title="Plaka hesaplayıcı">
       <Row style={{ justifyContent: 'space-between' }}>
-        <PressScale onPress={() => setKg((k) => Math.max(BAR_KG, k - 2.5))} style={{ padding: spacing.sm }}>
+        <PressScale accessibilityLabel="Azalt" onPress={() => setKg((k) => Math.max(BAR_KG, k - 2.5))} style={{ padding: spacing.sm }}>
           <Icon name={{ ios: 'minus', android: 'remove', web: 'remove' }} size={20} color={colors.text} />
         </PressScale>
         <Mono style={{ fontSize: 28, color: colors.text }}>{tx('{0} kg', [kg.toLocaleString(locale())])}</Mono>
-        <PressScale onPress={() => setKg((k) => k + 2.5)} style={{ padding: spacing.sm }}>
+        <PressScale accessibilityLabel="Ekle" onPress={() => setKg((k) => k + 2.5)} style={{ padding: spacing.sm }}>
           <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={20} color={colors.text} />
         </PressScale>
       </Row>
@@ -423,7 +423,7 @@ function CheckButton({ done, onPress }: { done: boolean; onPress: () => void }) 
   }, [done, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <PressScale onPress={onPress}>
+    <PressScale accessibilityLabel="Seti tamamla" onPress={onPress}>
       <Animated.View style={[styles.check, done && styles.checkOn, pop]}>
         <Icon name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={15} color={done ? colors.primaryText : colors.textDim} />
       </Animated.View>

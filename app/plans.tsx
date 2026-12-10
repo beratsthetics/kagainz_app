@@ -54,6 +54,8 @@ export default function PlansScreen() {
   const [period, setPeriod] = useState<'month' | 'year'>('month');
   const [busy, setBusy] = useState<Tier | 'restore' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [open, setOpen] = useState<Tier | null>(null);
+  const [compare, setCompare] = useState(false);
 
   // Paketi mağaza onayından sonra sunucu (RevenueCat webhook) açar; profil birkaç saniye sonra yenilenir.
   async function run(target: Tier | 'restore') {
@@ -74,16 +76,16 @@ export default function PlansScreen() {
       edges={['top', 'bottom']}
       header={
         <Row style={{ justifyContent: 'flex-end' }}>
-          <PressScale onPress={() => router.back()} style={styles.close}>
+          <PressScale accessibilityLabel="Kapat" onPress={() => router.back()} style={styles.close}>
             <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} />
           </PressScale>
         </Row>
       }>
       <Reveal index={0}>
-        <Hero lines={['Seviyeni', 'seç']} size={52} />
+        <Hero lines={['Seviyeni', 'seç']} size={40} />
       </Reveal>
       <Reveal index={1}>
-        <Body muted>İstediğin zaman iptal et. Ödeme sistemi çok yakında aktif olacak.</Body>
+        <Body muted>{purchasesEnabled ? 'İstediğin zaman iptal et.' : 'İstediğin zaman iptal et. Ödeme sistemi çok yakında aktif olacak.'}</Body>
       </Reveal>
       <Reveal index={1}>
         <Segmented
@@ -111,7 +113,7 @@ export default function PlansScreen() {
             </Body>
             {t !== 'free' && <Price monthly={PRICES[t]} period={period} />}
             <View style={{ gap: spacing.sm }}>
-              {TIER_INFO[t].perks.map((p) => (
+              {TIER_INFO[t].perks.slice(0, open === t ? undefined : 3).map((p) => (
                 <Row key={p} gap={8}>
                   <Icon
                     name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }}
@@ -121,6 +123,13 @@ export default function PlansScreen() {
                   <Body style={{ flex: 1, fontSize: 14 }}>{p}</Body>
                 </Row>
               ))}
+              {TIER_INFO[t].perks.length > 3 && open !== t && (
+                <PressScale onPress={() => setOpen(t)}>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>
+                    {tx('+{0} özellik daha', [TIER_INFO[t].perks.length - 3])}
+                  </Text>
+                </PressScale>
+              )}
             </View>
             {t !== 'free' && !current && (
               <View style={{ marginTop: spacing.sm }}>
@@ -152,7 +161,12 @@ export default function PlansScreen() {
 
       <Reveal index={6}>
         <Card>
-          <Label>Paketleri karşılaştır</Label>
+          <PressScale onPress={() => setCompare((c) => !c)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}>
+            <Label>Paketleri karşılaştır</Label>
+            <Icon name={compare ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' } : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} size={16} color={colors.textMuted} />
+          </PressScale>
+          {compare && (
+          <>
           <Row>
             <View style={{ flex: 1 }} />
             {PLANS.map((t) => (
@@ -175,6 +189,8 @@ export default function PlansScreen() {
               ))}
             </Row>
           ))}
+          </>
+          )}
         </Card>
       </Reveal>
 

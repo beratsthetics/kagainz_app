@@ -24,29 +24,20 @@ export default function TabLayout() {
         options={{ title: translate('Bugün'), tabBarIcon: icon({ ios: 'house.fill', android: 'home', web: 'home' }) }}
       />
       <Tabs.Screen
-        name="community"
-        options={{
-          title: translate('Topluluk'),
-          tabBarIcon: icon({ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }),
-        }}
-      />
-      <Tabs.Screen
         name="macros"
-        options={{ title: translate('Makro'), tabBarIcon: icon({ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }) }}
+        options={{ title: translate('Beslenme'), tabBarIcon: icon({ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }) }}
       />
       <Tabs.Screen
         name="training"
-        options={{
-          title: translate('Antrenman'),
-          tabBarIcon: icon({ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }),
-        }}
+        options={{ title: translate('Antrenman'), tabBarIcon: icon({ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }) }}
       />
       <Tabs.Screen
-        name="profile"
-        options={{
-          title: translate('Profil'),
-          tabBarIcon: icon({ ios: 'person.crop.circle.fill', android: 'person', web: 'person' }),
-        }}
+        name="progress"
+        options={{ title: translate('İlerleme'), tabBarIcon: icon({ ios: 'chart.xyaxis.line', android: 'monitoring', web: 'monitoring' }) }}
+      />
+      <Tabs.Screen
+        name="community"
+        options={{ title: translate('Topluluk'), tabBarIcon: icon({ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }) }}
       />
     </Tabs>
   );

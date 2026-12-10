@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
+import { Group, LinkRow } from '@/components/LinkList';
+import { ProfileButton } from '@/components/ProfileButton';
 
 import {
   Body,
@@ -77,7 +79,7 @@ export default function CommunityScreen() {
   return (
     <Screen>
       <Reveal index={0}>
-        <ScreenHeader eyebrow="KAGAINZ" title="Topluluk" />
+        <ScreenHeader eyebrow="KAGAINZ" title="Topluluk" right={<ProfileButton />} />
         <Body muted>Gününü paylaş, başkalarından ilham al. Okumak serbest, yazmak için kullanıcı adı seçmen yeterli.</Body>
       </Reveal>
 
@@ -171,6 +173,13 @@ export default function CommunityScreen() {
             </Row>
           </GradientCard>
         </PressScale>
+      </Reveal>
+
+      <Reveal index={3}>
+        <Group title="Arkadaşlar">
+          <LinkRow icon={{ ios: 'person.2.fill', android: 'group', web: 'group' }} label="Arkadaşlar" href="/friends" />
+          <LinkRow icon={{ ios: 'gift.fill', android: 'redeem', web: 'redeem' }} label="Arkadaşını davet et" href="/invite" last />
+        </Group>
       </Reveal>
 
       {ROOMS.map((room, i) => {

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ColorValue, type DimensionValue, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type AccessibilityRole, type ColorValue, type DimensionValue, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
 import { MAX_FONT_SCALE, Text, translateChildren } from '@/components/T';
 import Animated, {
   Easing,
@@ -328,8 +328,12 @@ export function PressScale({
   style,
   disabled,
   flex,
+  accessibilityLabel,
+  accessibilityRole = 'button',
 }: {
   children: ReactNode;
+  accessibilityLabel?: string;
+  accessibilityRole?: AccessibilityRole;
   onPress?: () => void;
   onLongPress?: () => void;
   delayLongPress?: number;
@@ -346,6 +350,9 @@ export function PressScale({
     <Pressable
       style={[flex && { flex: 1 }, percent && { width, flexGrow }]}
       disabled={disabled}
+      accessibilityLabel={accessibilityLabel == null ? undefined : translate(accessibilityLabel)}
+      accessibilityRole={accessibilityRole}
+      hitSlop={8}
       onPressIn={() => (scale.value = withSpring(0.97, { damping: 20, stiffness: 400 }))}
       onPressOut={() => (scale.value = withSpring(1, { damping: 20, stiffness: 400 }))}
       onPress={() => {
@@ -767,14 +774,14 @@ export function Stepper({
   };
   return (
     <Row gap={spacing.md}>
-      <PressScale onPress={() => onChange(Math.max(min, Math.round((value - step) * 10) / 10))} style={btn}>
+      <PressScale accessibilityLabel="Azalt" onPress={() => onChange(Math.max(min, Math.round((value - step) * 10) / 10))} style={btn}>
         <Icon name={{ ios: 'minus', android: 'remove', web: 'remove' }} size={16} />
       </PressScale>
       <Text style={{ fontFamily: fonts.mono, fontSize: 20, color: colors.text, minWidth: 70, textAlign: 'center' }}>
         {value.toLocaleString(locale())}
         {suffix ? <Text style={{ fontSize: 13, color: colors.textMuted }}>{` ${suffix}`}</Text> : null}
       </Text>
-      <PressScale onPress={() => onChange(Math.min(max, Math.round((value + step) * 10) / 10))} style={btn}>
+      <PressScale accessibilityLabel="Artır" onPress={() => onChange(Math.min(max, Math.round((value + step) * 10) / 10))} style={btn}>
         <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} />
       </PressScale>
     </Row>
@@ -798,7 +805,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
 export function EmptyState({ icon, title, body }: { icon: IconName; title: string; body?: string }) {
   const colors = useColors();
   return (
-    <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl }}>
+    <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }}>
       <IconBox name={icon} color={colors.accentBright} bg={colors.accentSoft} size={56} />
       <Heading style={{ textAlign: 'center', fontSize: 19 }}>{title}</Heading>
       {body && (

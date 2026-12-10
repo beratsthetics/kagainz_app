@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
+import { ProfileButton } from '@/components/ProfileButton';
 
 import { MacroBar, MacroLine, WaterTracker } from '@/components/bits';
 import { FoodSheet } from '@/components/FoodSheet';
@@ -29,7 +30,8 @@ import {
 } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { MEAL_ORDER, MEALS, mealForNow, totalOf, useDaily, type MealSlot } from '@/lib/daily';
+import { MEAL_ORDER, MEALS, mealForNow, totalOf, useDaily, type LogEntry, type MealSlot } from '@/lib/daily';
+import { dayKey, daysAgo, readItem } from '@/lib/store';
 import { searchLocal, type FoodResult } from '@/lib/foodsearch';
 import { parseMeal, sumMacros } from '@/lib/macros';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -51,7 +53,7 @@ function MacrosLocked() {
   return (
     <Screen>
       <Reveal index={0}>
-        <ScreenHeader eyebrow="Ücretsiz" title="Makro hesapla" />
+        <ScreenHeader eyebrow="Ücretsiz" title="Beslenme" right={<ProfileButton />} />
       </Reveal>
       <Reveal index={1}>
         <Card glow>
@@ -111,6 +113,18 @@ function MacroCalculator() {
   const suggestions = useMemo(() => (query.length >= 2 ? searchLocal(query, 4) : []), [query]);
   const shelfItems = shelf === 'recent' ? recent : shelf === 'favorites' ? favorites : [];
 
+  const [kcalOpen, setKcalOpen] = useState(false);
+  const [yesterday, setYesterday] = useState<LogEntry[]>([]);
+  useEffect(() => {
+    readItem<LogEntry[]>(`log:${dayKey(daysAgo(1))}`, []).then(setYesterday);
+  }, []);
+
+  // Dünün bütün kayıtlarını aynı öğünlerine bugüne ekler.
+  function copyYesterday() {
+    yesterday.forEach((e) => add(e.text, e.macros, { meal: e.meal, source: e.source }));
+    setYesterday([]);
+  }
+
   function addQuick(q: string) {
     setText((t) => (t.trim() ? `${t.trim().replace(/,$/, '')}, ${q}` : q));
   }
@@ -119,13 +133,15 @@ function MacroCalculator() {
     <Screen>
       <Reveal index={0}>
         <ScreenHeader
-          eyebrow="Beslenme"
-          title="Makro"
+          title="Beslenme"
           right={
-            <PressScale onPress={() => router.push('/goals')} style={styles.goalBtn}>
-              <Icon name={{ ios: 'target', android: 'my_location', web: 'my_location' }} size={16} color={colors.accentBright} />
-              <Text style={styles.goalBtnText}>Hedef</Text>
-            </PressScale>
+            <Row gap={spacing.sm}>
+              <PressScale onPress={() => router.push('/goals')} style={styles.goalBtn}>
+                <Icon name={{ ios: 'target', android: 'my_location', web: 'my_location' }} size={16} color={colors.accentBright} />
+                <Text style={styles.goalBtnText}>Hedef</Text>
+              </PressScale>
+              <ProfileButton />
+            </Row>
           }
         />
       </Reveal>
@@ -172,7 +188,7 @@ function MacroCalculator() {
           placeholder="Ne yedin? ör. 3 yumurta, 1 dilim ekmek"
           prefix={<Icon name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }} size={18} color={colors.accentBright} />}
           suffix={
-            <PressScale onPress={() => router.push({ pathname: '/food/scan', params: { meal } })} style={styles.inputBtn}>
+            <PressScale accessibilityLabel="Barkod okut" onPress={() => router.push({ pathname: '/food/scan', params: { meal } })} style={styles.inputBtn}>
               <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={19} color={colors.text} />
             </PressScale>
           }
@@ -183,6 +199,8 @@ function MacroCalculator() {
       {text.trim().length === 0 ? (
         <Reveal index={5}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+            {yesterday.length > 0 && <Chip label={tx('Dünü kopyala ({0})', [yesterday.length])} onPress={copyYesterday} />}
+            <Chip label="Sadece kalori" onPress={() => setKcalOpen(true)} />
             {QUICK.map((q) => (
               <Chip key={q} label={`+ ${tx(q)}`} onPress={() => addQuick(tx(q))} />
             ))}
@@ -292,7 +310,7 @@ function MacroCalculator() {
                   const t = totalOf(m.items);
                   return (
                     <Row key={m.id} style={styles.shelfRow}>
-                      <PressScale onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
+                      <PressScale accessibilityLabel="Kapat" onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
                         <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} color={colors.textDim} />
                       </PressScale>
                       <View style={{ flex: 1 }}>
@@ -301,7 +319,7 @@ function MacroCalculator() {
                         </Body>
                         <MacroLine kcal={t.kcal} p={t.protein} c={t.carb} f={t.fat} />
                       </View>
-                      <PressScale onPress={() => addMeal(m, meal)} style={styles.addBtn}>
+                      <PressScale accessibilityLabel="Ekle" onPress={() => addMeal(m, meal)} style={styles.addBtn}>
                         <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
                       </PressScale>
                     </Row>
@@ -321,7 +339,7 @@ function MacroCalculator() {
                     </Body>
                     <MacroLine kcal={s.macros.kcal} p={s.macros.protein} c={s.macros.carb} f={s.macros.fat} />
                   </View>
-                  <PressScale onPress={() => add(s.text, s.macros, { meal, source: 'favorite' })} style={styles.addBtn}>
+                  <PressScale accessibilityLabel="Ekle" onPress={() => add(s.text, s.macros, { meal, source: 'favorite' })} style={styles.addBtn}>
                     <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
                   </PressScale>
                 </Row>
@@ -346,7 +364,7 @@ function MacroCalculator() {
                   </Row>
                   <Row gap={spacing.sm}>
                     <Mono style={{ color: items.length ? colors.text : colors.textDim }}>{tx('{0} kcal', [t.kcal])}</Mono>
-                    <PressScale
+                    <PressScale accessibilityLabel="Ekle"
                       onPress={() => {
                         setMeal(slot);
                         router.push({ pathname: '/food/search', params: { meal: slot } });
@@ -365,14 +383,14 @@ function MacroCalculator() {
                       <MacroLine p={e.macros.protein} c={e.macros.carb} f={e.macros.fat} />
                     </View>
                     <Mono>{e.macros.kcal}</Mono>
-                    <PressScale onPress={() => toggleFavorite(e.text, e.macros)}>
+                    <PressScale accessibilityLabel="Favorilere ekle" onPress={() => toggleFavorite(e.text, e.macros)}>
                       <Icon
                         name={isFavorite(e.text) ? { ios: 'star.fill', android: 'star', web: 'star' } : { ios: 'star', android: 'star_outline', web: 'star_outline' }}
                         size={18}
                         color={isFavorite(e.text) ? colors.fat : colors.textDim}
                       />
                     </PressScale>
-                    <PressScale onPress={() => remove(e.id)}>
+                    <PressScale accessibilityLabel="Kaldır" onPress={() => remove(e.id)}>
                       <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={18} color={colors.textDim} />
                     </PressScale>
                   </Row>
@@ -426,6 +444,7 @@ function MacroCalculator() {
         </PressScale>
       </Reveal>
       <FoodSheet food={picked} meal={meal} source="search" onClose={() => setPicked(null)} onAdded={() => setText('')} />
+      <KcalSheet visible={kcalOpen} onClose={() => setKcalOpen(false)} onAdd={(kcal, name) => add(name || tx('{0} kcal', [kcal]), { kcal, protein: 0, carb: 0, fat: 0 }, { meal })} />
     </Screen>
   );
 }
@@ -551,3 +570,27 @@ const useStyles = makeStyles((colors) => ({
   },
   entry: { paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, gap: spacing.md },
 }));
+
+// Sadece kalori girerek hızlı ekleme: makrosu bilinmeyen bir yemek için (ör. dışarıda yenen bir tabak).
+function KcalSheet({ visible, onClose, onAdd }: { visible: boolean; onClose: () => void; onAdd: (kcal: number, name: string) => void }) {
+  const [kcal, setKcal] = useState('');
+  const [name, setName] = useState('');
+  const value = Math.round(Number(kcal.replace(',', '.')));
+  const valid = value > 0 && value <= 5000;
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Sadece kalori ekle">
+      <Input value={kcal} onChangeText={setKcal} keyboardType="number-pad" placeholder="Kalori, ör. 450" accessibilityLabel={tx('Kalori')} />
+      <Input value={name} onChangeText={setName} placeholder="Ne yedin? (isteğe bağlı)" />
+      <Button
+        title="Ekle"
+        disabled={!valid}
+        onPress={() => {
+          onAdd(value, name.trim());
+          setKcal('');
+          setName('');
+          onClose();
+        }}
+      />
+    </Sheet>
+  );
+}

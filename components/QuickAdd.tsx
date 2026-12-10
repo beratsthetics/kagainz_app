@@ -7,11 +7,12 @@ import { Button, IconBox, PressScale, Row, Sheet, Stepper, tap, type IconName } 
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { mealForNow, useDaily } from '@/lib/daily';
-import { GLASS_ML, type WeightLog } from '@/lib/goals';
+import { GLASS_ML } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
-import { dayKey, useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
+import { useStartWorkout } from '@/lib/startWorkout';
 import { useWorkouts } from '@/lib/workouts';
+import { useWeights } from '@/components/WeightSheet';
 
 type Tile = { key: string; icon: IconName; label: string; sub?: string; color: string; onPress: () => void };
 
@@ -20,12 +21,12 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
   const colors = useColors();
   const styles = useStyles();
   const { session } = useAuth();
-  const { water, waterGoal, setWater, body } = useDaily();
+  const { water, waterGoal, setWater } = useDaily();
   const { active } = useWorkouts();
-  const [weights, setWeights] = useStored<WeightLog[]>('weights', []);
+  const startWorkout = useStartWorkout();
+  const { today: todayWeight, prefill, save } = useWeights();
   const [weightOpen, setWeightOpen] = useState(false);
-  const [weight, setWeight] = useState(body?.weightKg ?? weights[weights.length - 1]?.kg ?? 75);
-  const todayWeight = weights.find((w) => w.day === dayKey());
+  const [weight, setWeight] = useState(prefill);
 
   function go(path: Parameters<typeof router.push>[0]) {
     onClose();
@@ -43,9 +44,12 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
     {
       key: 'set',
       icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
-      label: active ? 'Sete devam' : 'Set',
+      label: active ? 'Antrenmana devam' : 'Antrenman',
       color: colors.accentBright,
-      onPress: () => go(active ? '/workout' : '/training'),
+      onPress: () => {
+        onClose();
+        startWorkout();
+      },
     },
     {
       key: 'water',
@@ -64,14 +68,11 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
       label: 'Kilo',
       sub: todayWeight ? `${todayWeight.kg.toLocaleString(locale())} kg` : undefined,
       color: colors.accentBright,
-      onPress: () => (session ? setWeightOpen((o) => !o) : go('/auth')),
-    },
-    {
-      key: 'form',
-      icon: { ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' },
-      label: 'Form fotoğrafı',
-      color: colors.accentBright,
-      onPress: () => go('/form-check'),
+      onPress: () => {
+        if (!session) return go('/auth');
+        setWeight(prefill);
+        setWeightOpen((o) => !o);
+      },
     },
   ];
 
@@ -101,11 +102,8 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
           <Button
             title="Kaydet"
             onPress={() => {
-              setWeights((prev) =>
-                [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: weight }].slice(-365),
-              );
+              save(weight);
               setWeightOpen(false);
-              tap();
             }}
           />
         </Row>

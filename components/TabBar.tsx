@@ -1,7 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
 import { QuickAdd } from '@/components/QuickAdd';
 import { Text } from '@/components/T';
@@ -11,8 +10,8 @@ import { useUnread } from '@/lib/unread';
 import { fonts } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
 
-// Alt sekme çubuğu: zeminden ayrık, yuvarlak bir kapsül. Seçili sekme genişleyip
-// adını gösterir, diğerleri sadece simge. Ortadaki + düğmesi hızlı kayıt penceresini açar.
+// Alt sekme çubuğu: zeminden ayrık, yuvarlak bir kapsül. Her sekmede simge ve adı var; seçili sekmenin
+// simgesi dolu bir hapın içinde durur. Ortadaki + düğmesi hızlı kayıt penceresini açar.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const colors = useColors();
   const styles = useStyles();
@@ -32,14 +31,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           }
           return (
             <Fragment key={route.key}>
-              <Animated.View layout={LinearTransition.springify().damping(18).stiffness(180)} style={{ flex: focused ? 3 : 1 }}>
-                <Pressable
-                  onPress={press}
-                  onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: focused }}
-                  accessibilityLabel={label}
-                  style={[styles.tab, focused && styles.tabActive]}>
+              <Pressable
+                onPress={press}
+                onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={label}
+                style={styles.tab}>
+                <View style={[styles.pill, focused && styles.pillActive]}>
                   {options.tabBarIcon?.({ focused, color, size: 22 })}
                   {route.name === 'community' && total > 0 && (
                     <View style={styles.badge}>
@@ -48,15 +47,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                       </Text>
                     </View>
                   )}
-                  {focused && (
-                    <Animated.View entering={FadeIn.duration(220)}>
-                      <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.label, { color }]}>
-                        {label}
-                      </Text>
-                    </Animated.View>
-                  )}
-                </Pressable>
-              </Animated.View>
+                </View>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.label, { color: focused ? colors.text : colors.textMuted }]}>
+                  {label}
+                </Text>
+              </Pressable>
               {index === 1 && (
                 <Pressable
                   onPress={() => {
@@ -82,9 +77,10 @@ const useStyles = makeStyles((colors) => ({
   wrap: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: colors.background },
   capsule: {
     flexDirection: 'row',
-    gap: 4,
-    padding: 8,
-    borderRadius: 30,
+    gap: 2,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderRadius: 28,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
@@ -94,14 +90,15 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
-  tab: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
-  tabActive: { backgroundColor: colors.primary },
-  label: { fontFamily: fonts.bodyBold, fontSize: 12 },
+  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  pill: { width: 44, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pillActive: { backgroundColor: colors.primary },
+  label: { fontFamily: fonts.bodyBold, fontSize: 10.5 },
   // Topluluk sekmesinde okunmamış chat mesajı sayısı.
   badge: {
     position: 'absolute',
-    top: 4,
-    right: 6,
+    top: -4,
+    right: -2,
     minWidth: 18,
     height: 18,
     paddingHorizontal: 4,

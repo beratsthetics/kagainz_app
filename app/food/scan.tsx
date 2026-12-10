@@ -65,7 +65,7 @@ export default function ScanScreen() {
       )}
       <View style={{ flex: 1, justifyContent: 'space-between', paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <Row style={{ justifyContent: 'space-between', padding: spacing.md }}>
-          <PressScale onPress={() => router.back()} style={styles.round}>
+          <PressScale accessibilityLabel="Kapat" onPress={() => router.back()} style={styles.round}>
             <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} color="#fff" />
           </PressScale>
           <View style={styles.counter}>
@@ -114,7 +114,7 @@ export default function ScanScreen() {
               <View style={{ flex: 1 }}>
                 <Input value={manual} onChangeText={setManual} keyboardType="number-pad" placeholder="Barkodu elle yaz" />
               </View>
-              <PressScale
+              <PressScale accessibilityLabel="Devam"
                 onPress={() => manual.trim().length >= 8 && handle(manual.trim())}
                 style={[styles.go, { backgroundColor: colors.primary }]}>
                 <Icon name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} size={18} color={colors.primaryText} />
