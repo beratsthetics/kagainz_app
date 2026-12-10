@@ -1,4 +1,4 @@
-// tanvogue.xyz (Kagainz Coaching) görünümü: siyah zemin, ince grid, beyaz ana buton,
+// Kagainz (kagainz.com) görünümü: siyah zemin, ince grid, beyaz ana buton,
 // dar ve kalın büyük harf başlıklar, sayılar için mono yazı. Üstüne mavi parıltı ve renkli makro vurguları.
 // Sitedeki güneş/ay düğmesi gibi açık tema da var; renkleri ekranlarda useColors() ile al.
 import type { Tier } from '@/lib/tiers';
