@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
 
 import { StreakPill } from '@/components/bits';
@@ -11,21 +12,22 @@ import { ProfileButton } from '@/components/ProfileButton';
 import { TodaySummary } from '@/components/TodaySummary';
 import { WeekStrip } from '@/components/WeekStrip';
 import { WeightSheet } from '@/components/WeightSheet';
-import { Eyebrow, Icon, PressScale, Reveal, Row, Screen, TierBadge, type IconName } from '@/components/ui';
+import { Icon, PressScale, Reveal, Row, Screen, TierBadge, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { mealForNow } from '@/lib/daily';
 import { WEEKDAYS } from '@/lib/program';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { makeStyles, useColors } from '@/lib/theme';
-import { locale, tx } from '@/lib/i18n';
+import { tx } from '@/lib/i18n';
 
+// Saate göre selam ve 3D ikonu (güneş doğuyor, güneş, ay).
 function greeting() {
   const h = new Date().getHours();
-  if (h < 6) return 'İyi geceler';
-  if (h < 12) return 'Günaydın';
-  if (h < 18) return 'İyi günler';
-  return 'İyi akşamlar';
+  if (h < 6) return { text: 'İyi geceler', emoji: '🌙' };
+  if (h < 12) return { text: 'Günaydın', emoji: '🌅' };
+  if (h < 18) return { text: 'İyi günler', emoji: '☀' };
+  return { text: 'İyi akşamlar', emoji: '🌙' };
 }
 
 export default function TodayScreen() {
@@ -34,29 +36,33 @@ export default function TodayScreen() {
   const { session, profile, tier } = useAuth();
   const startWorkout = useStartWorkout();
   const [weightOpen, setWeightOpen] = useState(false);
+  const greet = greeting();
   return (
     <Screen>
+      {/* Kısa başlık: saate göre 3D ikon, selam ve kullanıcı adı; altında paket, seri ve gün; sağda profil. */}
       <Reveal index={0}>
-        <Row style={{ justifyContent: 'space-between' }}>
+        <Row gap={spacing.sm}>
+          <View style={styles.sky}>
+            <Emoji char={greet.emoji} size={30} />
+          </View>
           <View style={{ flex: 1 }}>
-            <Eyebrow>{tx('Bugün · {0}', [tx(WEEKDAYS[new Date().getDay()].day)])}</Eyebrow>
-            <Text maxFontSizeMultiplier={1} style={styles.greet}>
-              {tx(greeting()).toLocaleUpperCase(locale())}
-              {profile?.username ? (
-                <Text style={{ color: colors.silver }}>{`, ${profile.username.toLocaleUpperCase(locale())}`}</Text>
-              ) : null}
+            <Text raw numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.name}>
+              {profile?.username ? `${tx(greet.text)}, ${profile.username}` : tx(greet.text)}
             </Text>
+            {!session && (
+              <PressScale onPress={() => router.push('/auth')}>
+                <Text style={styles.link}>Giriş yap →</Text>
+              </PressScale>
+            )}
+            <Row gap={spacing.xs} style={{ marginTop: 4 }}>
+              <TierBadge tier={tier} />
+              <StreakPill />
+              <Text numberOfLines={1} style={styles.hello}>
+                {tx(WEEKDAYS[new Date().getDay()].day)}
+              </Text>
+            </Row>
           </View>
           <ProfileButton />
-        </Row>
-        <Row style={{ marginTop: spacing.sm }}>
-          <TierBadge tier={tier} />
-          <StreakPill />
-          {!session && (
-            <PressScale onPress={() => router.push('/auth')}>
-              <Text style={styles.link}>Giriş yap →</Text>
-            </PressScale>
-          )}
         </Row>
       </Reveal>
 
@@ -115,7 +121,9 @@ function Action({ icon, label, onPress, primary }: { icon: IconName; label: stri
 }
 
 const useStyles = makeStyles((colors) => ({
-  greet: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
+  sky: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheen },
+  hello: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  name: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   action: {
     minHeight: 76,
