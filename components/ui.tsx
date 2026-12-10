@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSegments } from 'expo-router';
 import Svg, { Circle, Defs, Line, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
@@ -94,6 +95,9 @@ export function Screen({
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  // Sekme sayfalarında alt çubuk ekranın kenarını zaten kapatır; diğer sayfalarda ana ekran çizgisi kadar pay bırakılır.
+  const inTabs = useSegments()[0] === '(tabs)';
+  const endPad = spacing.lg + (inTabs || edges.includes('bottom') ? 0 : insets.bottom);
   const Safe = full ? View : SafeAreaView;
   const pad = full ? { paddingTop: edges.includes('top') ? insets.top : 0, paddingBottom: edges.includes('bottom') ? insets.bottom : 0 } : null;
   return (
@@ -103,13 +107,13 @@ export function Screen({
         {header && <View style={styles.screenHeader}>{header}</View>}
         {scroll ? (
           <ScrollView
-            contentContainerStyle={styles.screenContent}
+            contentContainerStyle={[styles.screenContent, { paddingBottom: endPad }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
         ) : (
-          <View style={[styles.screenContent, { flex: 1 }]}>{children}</View>
+          <View style={[styles.screenContent, { flex: 1, paddingBottom: endPad }]}>{children}</View>
         )}
       </Safe>
     </View>
@@ -876,7 +880,6 @@ const useStyles = makeStyles((colors) => ({
   screenHeader: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, width: '100%', maxWidth: 720, alignSelf: 'center' },
   screenContent: {
     padding: spacing.md,
-    paddingBottom: spacing.xl * 4,
     gap: spacing.md,
     width: '100%',
     maxWidth: 720,
