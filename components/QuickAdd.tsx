@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
-import { Button, IconBox, PressScale, Row, Sheet, Stepper, tap, type IconName } from '@/components/ui';
+import { Emoji } from '@/components/Emoji';
+import { Button, PressScale, ProgressBar, Row, Sheet, Stepper, tap } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { mealForNow, useDaily } from '@/lib/daily';
+import { MEALS, mealForNow, useDaily } from '@/lib/daily';
 import { GLASS_ML } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -14,14 +15,15 @@ import { useStartWorkout } from '@/lib/startWorkout';
 import { useWorkouts } from '@/lib/workouts';
 import { useWeights } from '@/components/WeightSheet';
 
-type Tile = { key: string; icon: IconName; label: string; sub?: string; color: string; onPress: () => void };
+type Tile = { key: string; emoji: string; label: string; sub: string; color: string; fill?: number; onPress: () => void };
 
 // Alt menünün ortasındaki + düğmesinin açtığı pencere: günlük kayıtların hepsi tek dokunuş uzakta.
 export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const { session } = useAuth();
-  const { water, setWater } = useDaily();
+  const { water, waterGoal, setWater } = useDaily();
+  const liters = (glasses: number) => ((glasses * GLASS_ML) / 1000).toLocaleString(locale());
   const { active } = useWorkouts();
   const startWorkout = useStartWorkout();
   const { today: todayWeight, prefill, save } = useWeights();
@@ -36,15 +38,17 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
   const tiles: Tile[] = [
     {
       key: 'meal',
-      icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
+      emoji: '🍽',
       label: 'Öğün',
-      color: colors.accentBright,
+      sub: tx('{0} öğünü', [tx(MEALS[mealForNow()].label)]),
+      color: colors.fat,
       onPress: () => go({ pathname: '/macros', params: { meal: mealForNow() } }),
     },
     {
       key: 'set',
-      icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
+      emoji: '🏋',
       label: active ? 'Antrenmana devam' : 'Antrenman',
+      sub: active ? tx('Kaldığın yerden') : tx('Programı başlat'),
       color: colors.accentBright,
       onPress: () => {
         onClose();
@@ -53,9 +57,10 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
     },
     {
       key: 'water',
-      icon: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' },
-      label: 'Su ekle',
-      sub: `+${GLASS_ML} ml`,
+      emoji: '💧',
+      label: tx('Su ekle +{0} ml', [GLASS_ML]),
+      sub: `${liters(water)} / ${liters(waterGoal)} L`,
+      fill: water / waterGoal,
       color: colors.water,
       onPress: () => {
         tap();
@@ -64,10 +69,10 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
     },
     {
       key: 'weight',
-      icon: { ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' },
+      emoji: '⚖',
       label: 'Kilo',
-      sub: todayWeight ? `${todayWeight.kg.toLocaleString(locale())} kg` : undefined,
-      color: colors.accentBright,
+      sub: todayWeight ? `${todayWeight.kg.toLocaleString(locale())} kg` : tx('Bugün girilmedi'),
+      color: colors.silver,
       onPress: () => {
         if (!session) return go('/auth');
         setWeight(prefill);
@@ -83,14 +88,20 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
           <PressScale
             key={t.key}
             onPress={t.onPress}
-            style={[styles.tile, t.key === 'weight' && weightOpen && { borderColor: t.color }]}>
-            <IconBox name={t.icon} color={t.color} bg={`${t.color}1F`} size={40} />
-            <Text style={styles.tileText}>{t.label}</Text>
-            {t.sub ? (
-              <Text raw style={styles.tileSub}>
+            accessibilityLabel={`${tx(t.label)}, ${t.sub}`}
+            style={[styles.tile, { backgroundColor: `${t.color}14` }, t.key === 'weight' && weightOpen && { borderColor: t.color }]}>
+            <View style={[styles.emoji, { backgroundColor: `${t.color}24` }]}>
+              <Emoji char={t.emoji} size={30} />
+            </View>
+            <View style={{ gap: 2 }}>
+              <Text raw numberOfLines={1} style={styles.tileText}>
+                {tx(t.label)}
+              </Text>
+              <Text raw numberOfLines={1} style={styles.tileSub}>
                 {t.sub}
               </Text>
-            ) : null}
+            </View>
+            {t.fill !== undefined && <ProgressBar value={t.fill} color={t.color} height={4} />}
           </PressScale>
         ))}
       </View>
@@ -119,19 +130,20 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
 
 const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // 2x2 kart: solda 3D ikon, altında başlık ve o anki durum (öğün adı, litre, kilo).
   tile: {
-    width: '31%',
+    width: '47%',
     flexGrow: 1,
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: spacing.md,
-    paddingHorizontal: 8,
+    minHeight: 132,
+    gap: spacing.sm,
+    padding: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceAlt,
   },
-  tileText: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text, textAlign: 'center' },
-  tileSub: { fontFamily: fonts.mono, fontSize: 11, color: colors.textMuted },
+  emoji: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  tileText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  tileSub: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
   note: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, textAlign: 'center' },
 }));
