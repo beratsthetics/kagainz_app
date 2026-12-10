@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "xyz.tanvogue.kagainz",
+      "bundleIdentifier": "com.kagainz.app",
       "usesAppleSignIn": true
     },
     "android": {
@@ -20,7 +20,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "xyz.tanvogue.kagainz",
+      "package": "com.kagainz.app",
       "permissions": [
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_WEIGHT"
@@ -73,8 +73,8 @@
       [
         "expo-widgets",
         {
-          "bundleIdentifier": "xyz.tanvogue.kagainz.widgets",
-          "groupIdentifier": "group.xyz.tanvogue.kagainz",
+          "bundleIdentifier": "com.kagainz.app.widgets",
+          "groupIdentifier": "group.com.kagainz.app",
           "widgets": [
             {
               "name": "KagainzToday",
