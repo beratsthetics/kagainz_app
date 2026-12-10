@@ -150,7 +150,7 @@ export function BadgeMedal({ badge, earned, locked, size = 52, delay }: { badge:
   );
 }
 
-// Seviye rozetleri: her seviye aralığı (Çaylak, Azimli, Demir, Altın, Efsane) bir madalya; ulaşılanlar kendi efektiyle oynar.
+// Seviye rozetleri: her seviye aralığı (Acemi, Düzenli, Disiplinli, Canavar, Kagainz) bir madalya; ulaşılanlar kendi efektiyle oynar.
 export function LevelMedals({ xp, size = 46 }: { xp: number | null | undefined; size?: number }) {
   const colors = useColors();
   const level = levelOf(xp);
