@@ -6,7 +6,8 @@ import { Image } from 'expo-image';
 import { Text } from '@/components/T';
 
 const IMAGES: Record<string, number> = {
-  '⚖': require('@/assets/emoji/balance_scale.png'),
+  // Kilo: Fluent'te baskül yok, aynı tarzda çizildi.
+  '⚖': require('@/assets/emoji/bathroom_scale.png'),
   '⚡': require('@/assets/emoji/high_voltage.png'),
   '⭐': require('@/assets/emoji/star.png'),
   '🌋': require('@/assets/emoji/volcano.png'),
