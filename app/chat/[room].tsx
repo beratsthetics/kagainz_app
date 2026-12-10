@@ -1155,17 +1155,15 @@ export default function ChatRoomScreen() {
 
       <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Paylaş">
         <View style={styles.attachGrid}>
-          {Platform.OS !== 'web' && (
-            <AttachTile
-              icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
-              label="Kamera"
-              lockLevel={photoLock.open ? undefined : photoLock.level}
-              onPress={() => {
-                setAddOpen(false);
-                attach(true);
-              }}
-            />
-          )}
+          <AttachTile
+            icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
+            label="Kamera"
+            lockLevel={photoLock.open ? undefined : photoLock.level}
+            onPress={() => {
+              setAddOpen(false);
+              attach(true);
+            }}
+          />
           <AttachTile
             icon={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }}
             label="Galeri"
