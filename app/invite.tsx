@@ -41,7 +41,7 @@ export default function InviteScreen() {
   const canRedeem = !profile.invited_by && !profile.ref_code && profile.created_at != null && Date.now() - new Date(profile.created_at).getTime() < 14 * 86400000;
 
   async function share() {
-    await Share.share({ message: tx('Kagainz\'de birlikte antrenman yapalım 💪 Kayıt olurken davet kodumu gir: {0}\nhttps://tanvogue.xyz', [myCode]) }).catch(() => {});
+    await Share.share({ message: tx('Kagainz\'de birlikte antrenman yapalım 💪 Kayıt olurken davet kodumu gir: {0}\nhttps://kagainz.com', [myCode]) }).catch(() => {});
   }
 
   async function copy() {

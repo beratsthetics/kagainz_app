@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
+import { AppleSignInButton } from '@/components/AppleSignIn';
 import { AuthShell } from '@/components/AuthShell';
 import { GoogleLogo, useGoogleSignIn } from '@/components/GoogleSignIn';
 import { Body, Button, Card, Eyebrow, Hero, Icon, Input, Label, PressScale, Reveal, Row } from '@/components/ui';
@@ -188,6 +189,7 @@ export default function EmailScreen() {
             <View style={styles.rule} />
           </Row>
 
+          <AppleSignInButton onStart={keepRef} setError={setError} />
           <PressScale onPress={() => { keepRef(); google(); }} disabled={googleBusy} style={[styles.social, googleBusy && { opacity: 0.5 }]}>
             <GoogleLogo size={18} />
             <Text style={styles.socialText}>Google ile devam et</Text>
