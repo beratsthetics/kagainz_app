@@ -41,8 +41,8 @@ export function TodaySummary() {
     : active
       ? tx('Devam ediyor')
       : restDay
-        ? tx('Dinlenme günü')
-        : tx('{0} günü', [tx(program.days[todaysDayIndex(program)].focus)]);
+        ? tx('Dinlenme')
+        : tx(program.days[todaysDayIndex(program)].focus);
 
   // Kalori, protein, su ve antrenman birlikte dolunca günde bir kez kutlama.
   const allDone =

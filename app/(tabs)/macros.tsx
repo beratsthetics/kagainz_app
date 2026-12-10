@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
 import { ProfileButton } from '@/components/ProfileButton';
 
@@ -92,6 +92,7 @@ function MacroCalculator() {
   const styles = useStyles();
   const { tier } = useAuth();
   const [text, setText] = useState('');
+  const [composerFocused, setComposerFocused] = useState(false);
   // Ana sayfadaki "Sıradaki" kartı hangi öğün için açtıysa o seçili gelir.
   const params = useLocalSearchParams<{ meal?: MealSlot }>();
   const [meal, setMeal] = useState<MealSlot>(params.meal ?? mealForNow());
@@ -163,7 +164,7 @@ function MacroCalculator() {
             </Ring>
             <View style={{ flex: 1, gap: spacing.sm }}>
               <MacroBar label="Protein" value={dayTotals.protein} goal={goals.protein} color={colors.protein} />
-              <MacroBar label="Karb." value={dayTotals.carb} goal={goals.carb} color={colors.carb} />
+              <MacroBar label="Karbonhidrat" value={dayTotals.carb} goal={goals.carb} color={colors.carb} />
               <MacroBar label="Yağ" value={dayTotals.fat} goal={goals.fat} color={colors.fat} />
             </View>
           </Row>
@@ -172,6 +173,14 @@ function MacroCalculator() {
               Bir gün fazla olması sorun değil. Önemli olan haftalık ortalaman.
             </Body>
           )}
+          {/* "Hedef" ne demek: kullanıcılar sordu, kartın altında kısa açıklama */}
+          <PressScale onPress={() => router.push('/goals')} style={styles.goalInfo}>
+            <Icon name={{ ios: 'info.circle', android: 'info', web: 'info' }} size={16} color={colors.textMuted} />
+            <Text style={styles.goalInfoText}>
+              {tx('Günlük hedefin {0} kcal ve {1} g protein. Boyuna, kilona ve amacına göre hesaplanır; dokunup değiştirebilirsin.', [goals.kcal, goals.protein])}
+            </Text>
+            <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={16} color={colors.textDim} />
+          </PressScale>
         </Card>
       </Reveal>
 
@@ -181,19 +190,31 @@ function MacroCalculator() {
 
       {/* Tek giriş kutusu: yazınca hem hesaplar hem veritabanında arar; yanında barkod */}
       <Reveal index={4}>
-        <Input
-          value={text}
-          onChangeText={setText}
-          multiline
-          placeholder="Ne yedin? ör. 3 yumurta, 1 dilim ekmek"
-          prefix={<Icon name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }} size={18} color={colors.accentBright} />}
-          suffix={
-            <PressScale accessibilityLabel="Barkod okut" onPress={() => router.push({ pathname: '/food/scan', params: { meal } })} style={styles.inputBtn}>
-              <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={19} color={colors.text} />
+        <View style={[styles.composer, composerFocused && styles.composerFocused]}>
+          <Row gap={spacing.sm}>
+            <IconBox name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }} color={colors.accentBright} bg={colors.accentSoft} size={30} />
+            <Text style={styles.composerTitle}>Ne yedin?</Text>
+          </Row>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            multiline
+            placeholder={tx('ör. 3 yumurta, 1 dilim ekmek')}
+            placeholderTextColor={colors.textDim}
+            onFocus={() => setComposerFocused(true)}
+            onBlur={() => setComposerFocused(false)}
+            style={styles.composerInput}
+          />
+          <Row style={styles.composerFoot}>
+            <Text style={styles.composerHint} numberOfLines={2}>
+              Miktarı yazarsan daha doğru hesaplarım: 200 g, 2 adet, 1 kase
+            </Text>
+            <PressScale accessibilityLabel="Barkod okut" onPress={() => router.push({ pathname: '/food/scan', params: { meal } })} style={styles.scanBtn}>
+              <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={16} color={colors.text} />
+              <Text style={styles.scanText}>Barkod</Text>
             </PressScale>
-          }
-          style={{ minHeight: 64, alignItems: 'flex-start', paddingTop: 4 }}
-        />
+          </Row>
+        </View>
       </Reveal>
 
       {text.trim().length === 0 ? (
@@ -309,20 +330,21 @@ function MacroCalculator() {
                 myMeals.slice(0, 8).map((m) => {
                   const t = totalOf(m.items);
                   return (
-                    <Row key={m.id} style={styles.shelfRow}>
-                      <PressScale accessibilityLabel="Kapat" onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
-                        <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} color={colors.textDim} />
-                      </PressScale>
-                      <View style={{ flex: 1 }}>
-                        <Body numberOfLines={1} style={{ fontSize: 14 }}>
+                    <View key={m.id} style={styles.shelfRow}>
+                      <Row gap={spacing.md}>
+                        <PressScale accessibilityLabel="Kapat" onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
+                          <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} color={colors.textDim} />
+                        </PressScale>
+                        <Body numberOfLines={1} style={styles.itemName}>
                           {m.name}
                         </Body>
-                        <MacroLine kcal={t.kcal} p={t.protein} c={t.carb} f={t.fat} />
-                      </View>
-                      <PressScale accessibilityLabel="Ekle" onPress={() => addMeal(m, meal)} style={styles.addBtn}>
-                        <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
-                      </PressScale>
-                    </Row>
+                        <Text style={styles.itemKcal}>{tx('{0} kcal', [t.kcal])}</Text>
+                        <PressScale accessibilityLabel="Ekle" onPress={() => addMeal(m, meal)} style={styles.addBtn}>
+                          <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
+                        </PressScale>
+                      </Row>
+                      <MacroLine p={t.protein} c={t.carb} f={t.fat} />
+                    </View>
                   );
                 })
               )
@@ -332,17 +354,18 @@ function MacroCalculator() {
               </Body>
             ) : (
               shelfItems.slice(0, 6).map((s) => (
-                <Row key={s.id} style={styles.shelfRow}>
-                  <View style={{ flex: 1 }}>
-                    <Body numberOfLines={1} style={{ fontSize: 14 }}>
+                <View key={s.id} style={styles.shelfRow}>
+                  <Row gap={spacing.md}>
+                    <Body numberOfLines={1} style={styles.itemName}>
                       {s.text}
                     </Body>
-                    <MacroLine kcal={s.macros.kcal} p={s.macros.protein} c={s.macros.carb} f={s.macros.fat} />
-                  </View>
-                  <PressScale accessibilityLabel="Ekle" onPress={() => add(s.text, s.macros, { meal, source: 'favorite' })} style={styles.addBtn}>
-                    <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
-                  </PressScale>
-                </Row>
+                    <Text style={styles.itemKcal}>{tx('{0} kcal', [s.macros.kcal])}</Text>
+                    <PressScale accessibilityLabel="Ekle" onPress={() => add(s.text, s.macros, { meal, source: 'favorite' })} style={styles.addBtn}>
+                      <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
+                    </PressScale>
+                  </Row>
+                  <MacroLine p={s.macros.protein} c={s.macros.carb} f={s.macros.fat} />
+                </View>
               ))
             )}
           </Card>
@@ -375,25 +398,25 @@ function MacroCalculator() {
                   </Row>
                 </Row>
                 {items.map((e) => (
-                  <Row key={e.id} style={styles.entry}>
-                    <View style={{ flex: 1 }}>
-                      <Body numberOfLines={1} style={{ fontSize: 14 }}>
+                  <View key={e.id} style={styles.entry}>
+                    <Row gap={spacing.md}>
+                      <Body numberOfLines={1} style={styles.itemName}>
                         {e.text}
                       </Body>
-                      <MacroLine p={e.macros.protein} c={e.macros.carb} f={e.macros.fat} />
-                    </View>
-                    <Mono>{e.macros.kcal}</Mono>
-                    <PressScale accessibilityLabel="Favorilere ekle" onPress={() => toggleFavorite(e.text, e.macros)}>
-                      <Icon
-                        name={isFavorite(e.text) ? { ios: 'star.fill', android: 'star', web: 'star' } : { ios: 'star', android: 'star_outline', web: 'star_outline' }}
-                        size={18}
-                        color={isFavorite(e.text) ? colors.fat : colors.textDim}
-                      />
-                    </PressScale>
-                    <PressScale accessibilityLabel="Kaldır" onPress={() => remove(e.id)}>
-                      <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={18} color={colors.textDim} />
-                    </PressScale>
-                  </Row>
+                      <Text style={styles.itemKcal}>{tx('{0} kcal', [e.macros.kcal])}</Text>
+                      <PressScale accessibilityLabel="Favorilere ekle" onPress={() => toggleFavorite(e.text, e.macros)}>
+                        <Icon
+                          name={isFavorite(e.text) ? { ios: 'star.fill', android: 'star', web: 'star' } : { ios: 'star', android: 'star_outline', web: 'star_outline' }}
+                          size={18}
+                          color={isFavorite(e.text) ? colors.fat : colors.textDim}
+                        />
+                      </PressScale>
+                      <PressScale accessibilityLabel="Kaldır" onPress={() => remove(e.id)}>
+                        <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={18} color={colors.textDim} />
+                      </PressScale>
+                    </Row>
+                    <MacroLine p={e.macros.protein} c={e.macros.carb} f={e.macros.fat} />
+                  </View>
                 ))}
                 {items.length >= 2 && (
                   <PressScale onPress={() => setSaving(slot)} style={{ alignSelf: 'flex-start' }}>
@@ -511,6 +534,15 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 999,
     backgroundColor: colors.accentSoft,
   },
+  goalInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  goalInfoText: { flex: 1, fontFamily: fonts.body, fontSize: 12.5, lineHeight: 17, color: colors.textMuted },
   goalBtnText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   tool: {
     alignItems: 'center',
@@ -530,7 +562,9 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surfaceAlt,
   },
   lineName: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text, marginBottom: 4 },
-  shelfRow: { gap: spacing.md, paddingVertical: spacing.xs },
+  shelfRow: { gap: 2, paddingVertical: spacing.xs },
+  itemName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  itemKcal: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   addBtn: {
     width: 34,
     height: 34,
@@ -539,14 +573,46 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inputBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
+  composer: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
+  composerFocused: { borderColor: colors.accent },
+  composerTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
+  composerInput: {
+    minHeight: 56,
+    paddingVertical: spacing.xs,
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlignVertical: 'top',
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+  },
+  composerFoot: {
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  composerHint: { flex: 1, fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
+  scanBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  scanText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
   suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -568,7 +634,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  entry: { paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, gap: spacing.md },
+  entry: { paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, gap: 2 },
 }));
 
 // Sadece kalori girerek hızlı ekleme: makrosu bilinmeyen bir yemek için (ör. dışarıda yenen bir tabak).
