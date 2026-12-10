@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
@@ -10,11 +11,14 @@ import { NextUp } from '@/components/NextUp';
 import { ProfileButton } from '@/components/ProfileButton';
 import { TodaySummary } from '@/components/TodaySummary';
 import { WeekStrip } from '@/components/WeekStrip';
-import { PressScale, Reveal, Row, Screen, TierBadge } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { WeightSheet } from '@/components/WeightSheet';
+import { Icon, PressScale, Reveal, Row, Screen, TierBadge, type IconName } from '@/components/ui';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { mealForNow } from '@/lib/daily';
 import { WEEKDAYS } from '@/lib/program';
-import { makeStyles } from '@/lib/theme';
+import { useStartWorkout } from '@/lib/startWorkout';
+import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
 
 // Saate göre selam ve 3D ikonu (güneş doğuyor, güneş, ay).
@@ -27,8 +31,11 @@ function greeting() {
 }
 
 export default function TodayScreen() {
+  const colors = useColors();
   const styles = useStyles();
   const { session, profile, tier } = useAuth();
+  const startWorkout = useStartWorkout();
+  const [weightOpen, setWeightOpen] = useState(false);
   const greet = greeting();
   return (
     <Screen>
@@ -59,6 +66,23 @@ export default function TodayScreen() {
         </Row>
       </Reveal>
 
+      {/* Üç temel iş tek dokunuşta. */}
+      <Reveal index={1}>
+        <Row gap={spacing.sm}>
+          <Action
+            icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
+            label="Kilo gir"
+            onPress={() => (session ? setWeightOpen(true) : router.push('/auth'))}
+          />
+          <Action
+            icon={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }}
+            label="Yemek ekle"
+            onPress={() => router.push(session ? { pathname: '/macros', params: { meal: mealForNow() } } : '/auth')}
+          />
+          <Action icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} label="Antrenmana başla" onPress={startWorkout} primary />
+        </Row>
+      </Reveal>
+
       <Reveal index={2}>
         <TodaySummary />
       </Reveal>
@@ -77,14 +101,40 @@ export default function TodayScreen() {
         <WeekStrip />
       </Reveal>
 
+      <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Screen>
   );
 }
 
+function Action({ icon, label, onPress, primary }: { icon: IconName; label: string; onPress: () => void; primary?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const fg = primary ? colors.primaryText : colors.text;
+  return (
+    <PressScale flex onPress={onPress} style={[styles.action, primary && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      <Icon name={icon} size={20} color={primary ? fg : colors.accentBright} />
+      <Text numberOfLines={2} style={[styles.actionText, { color: fg }]}>
+        {label}
+      </Text>
+    </PressScale>
+  );
+}
 
 const useStyles = makeStyles((colors) => ({
   sky: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheen },
   hello: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   name: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
+  action: {
+    minHeight: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  actionText: { fontFamily: fonts.bodyBold, fontSize: 13, textAlign: 'center' },
 }));
