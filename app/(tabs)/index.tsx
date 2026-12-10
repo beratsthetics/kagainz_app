@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
@@ -11,7 +10,6 @@ import { NextUp } from '@/components/NextUp';
 import { ProfileButton } from '@/components/ProfileButton';
 import { TodaySummary } from '@/components/TodaySummary';
 import { WeekStrip } from '@/components/WeekStrip';
-import { WeightSheet } from '@/components/WeightSheet';
 import { Icon, PressScale, Reveal, Row, Screen, TierBadge, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -35,7 +33,6 @@ export default function TodayScreen() {
   const styles = useStyles();
   const { session, profile, tier } = useAuth();
   const startWorkout = useStartWorkout();
-  const [weightOpen, setWeightOpen] = useState(false);
   const greet = greeting();
   return (
     <Screen>
@@ -66,17 +63,12 @@ export default function TodayScreen() {
         </Row>
       </Reveal>
 
-      {/* Üç temel iş tek dokunuşta. */}
+      {/* İki temel iş tek dokunuşta (kilo, özet kartındaki kutucukta). */}
       <Reveal index={1}>
         <Row gap={spacing.sm}>
           <Action
-            icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
-            label="Kilo gir"
-            onPress={() => (session ? setWeightOpen(true) : router.push('/auth'))}
-          />
-          <Action
             icon={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }}
-            label="Yemek ekle"
+            label="Öğün ekle"
             onPress={() => router.push(session ? { pathname: '/macros', params: { meal: mealForNow() } } : '/auth')}
           />
           <Action icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} label="Antrenmana başla" onPress={startWorkout} primary />
@@ -101,7 +93,6 @@ export default function TodayScreen() {
         <WeekStrip />
       </Reveal>
 
-      <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Screen>
   );
 }
