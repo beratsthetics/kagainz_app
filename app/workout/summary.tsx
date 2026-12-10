@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
-import { Body, Button, Card, Chip, EmptyState, GradientCard, Hero, Label, Mono, Reveal, Row, Screen, Stat } from '@/components/ui';
+import { Body, Button, Card, Chip, EmptyState, GradientCard, Hero, Label, Mono, PressScale, Reveal, Row, Screen, Stat } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
+import { submitWorkout, type WorkoutPoints } from '@/lib/competition';
 import { useProgress } from '@/lib/progress';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -24,6 +25,12 @@ export default function SummaryScreen() {
   const [shared, setShared] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = history.find((x) => x.id === id);
+  const [points, setPoints] = useState<WorkoutPoints | null>(null);
+  // Sunucu aynı antrenmanı iki kez saymaz; burada sadece kazanılan puanı göstermek için.
+  useEffect(() => {
+    if (s && session) submitWorkout(s).then(setPoints);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s?.id, session?.user.id]);
 
   if (!s) {
     return (
@@ -73,6 +80,32 @@ export default function SummaryScreen() {
           ))}
         </GradientCard>
       </Reveal>
+
+      {points && (
+        <Reveal index={2}>
+          <PressScale onPress={() => router.push('/league')} accessibilityLabel="Ligi gör">
+          <Card>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Label>Lig puanı</Label>
+                <Body muted style={{ fontSize: 13 }}>
+                  {points.points > 0
+                    ? points.prs > 0
+                      ? tx('{0} rekor dahil. Ligde yerini gör.', [points.prs])
+                      : 'Ligde yerini gör.'
+                    : points.qualified !== true
+                      ? 'Puan için en az 15 dakika ve 6 set gerekir; günde 2 antrenman, arada 4 saat.'
+                      : 'Bugünkü puan sınırına ulaştın.'}
+                </Body>
+              </View>
+              <Text style={{ fontFamily: fonts.display, fontSize: 32, color: points.points > 0 ? colors.accent : colors.textMuted }}>
+                +{points.points}
+              </Text>
+            </Row>
+          </Card>
+          </PressScale>
+        </Reveal>
+      )}
 
       {meta.prs.length > 0 && (
         <Reveal index={2}>

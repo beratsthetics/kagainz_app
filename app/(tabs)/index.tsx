@@ -5,6 +5,7 @@ import { Text } from '@/components/T';
 
 import { StreakPill } from '@/components/bits';
 import { HabitsCard } from '@/components/HabitsCard';
+import { LeagueCard } from '@/components/LeagueCard';
 import { NextUp } from '@/components/NextUp';
 import { ProfileButton } from '@/components/ProfileButton';
 import { TodaySummary } from '@/components/TodaySummary';
@@ -78,6 +79,10 @@ export default function TodayScreen() {
 
       <Reveal index={2}>
         <TodaySummary />
+      </Reveal>
+
+      <Reveal index={3}>
+        <LeagueCard />
       </Reveal>
 
       <Reveal index={3}>

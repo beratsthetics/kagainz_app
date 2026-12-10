@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Emoji } from '@/components/Emoji';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 import { Group, LinkRow } from '@/components/LinkList';
@@ -116,7 +117,7 @@ export default function CommunityScreen() {
               )}
             </Row>
             <Row gap={spacing.md}>
-              <Text style={{ fontSize: 34 }}>{ch.challenge.emoji}</Text>
+              <Emoji char={ch.challenge.emoji} size={40} />
               <View style={{ flex: 1 }}>
                 <Heading style={{ fontSize: 19 }}>{ch.challenge.title}</Heading>
                 <Body muted style={{ fontSize: 13 }}>

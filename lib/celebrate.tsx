@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { Emoji } from '@/components/Emoji';
 import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dimensions, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -96,7 +97,7 @@ function CelebrationOverlay({ c }: { c: Celebration }) {
           styles.toast,
           { top: insets.top + spacing.sm, backgroundColor: colors.surface, borderColor: colors.borderStrong },
         ]}>
-        {c.emoji ? <Text style={styles.emoji}>{c.emoji}</Text> : null}
+        {c.emoji ? <Emoji char={c.emoji} size={44} /> : null}
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: colors.text }]}>{c.title.toLocaleUpperCase(locale())}</Text>
           {c.subtitle ? <Text style={[styles.subtitle, { color: colors.textMuted }]}>{c.subtitle}</Text> : null}

@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { duelState, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
+
+test('zoneFor: ilk 5 yükselir, puansız yükselmez, Elmas yükselmez', () => {
+  assert.equal(zoneFor(1, 25, 120, 0), 'up');
+  assert.equal(zoneFor(5, 25, 10, 1), 'up');
+  assert.equal(zoneFor(6, 25, 100, 1), 'stay');
+  assert.equal(zoneFor(1, 25, 0, 0), 'stay');
+  assert.equal(zoneFor(1, 25, 300, 3), 'stay');
+});
+
+test('zoneFor: son 5 düşer (10+ kişi), Bronz düşmez, 0 puan düşer', () => {
+  assert.equal(zoneFor(21, 25, 40, 2), 'down');
+  assert.equal(zoneFor(20, 25, 40, 2), 'stay');
+  assert.equal(zoneFor(25, 25, 0, 0), 'stay');
+  assert.equal(zoneFor(8, 9, 5, 1), 'stay');
+  assert.equal(zoneFor(3, 4, 0, 1), 'down');
+});
+
+test('workoutPoints: 15 dk ve 6 set alt sınırı, 25 set tavanı', () => {
+  assert.equal(workoutPoints(14, 20), 0);
+  assert.equal(workoutPoints(45, 5), 0);
+  assert.equal(workoutPoints(45, 6), 16);
+  assert.equal(workoutPoints(90, 40), 35);
+});
+
+test('nextWeekReset: pazartesi 00:00 TR (pazar 21:00 UTC)', () => {
+  assert.equal(nextWeekReset(new Date('2026-12-09T17:00:00Z')).toISOString(), '2026-12-13T21:00:00.000Z');
+  // Pazar 22:00 UTC = pazartesi 01:00 TR: bir sonraki hafta.
+  assert.equal(nextWeekReset(new Date('2026-12-13T22:00:00Z')).toISOString(), '2026-12-20T21:00:00.000Z');
+  assert.equal(nextWeekReset(new Date('2026-12-13T20:59:00Z')).toISOString(), '2026-12-13T21:00:00.000Z');
+});
+
+test('timeLeft', () => {
+  assert.deepEqual(timeLeft(3 * 86400_000 + 5 * 3600_000 + 59_999), { d: 3, h: 5, m: 0 });
+  assert.deepEqual(timeLeft(-5), { d: 0, h: 0, m: 0 });
+});
+
+test('duelState', () => {
+  const now = new Date('2026-12-09T12:00:00Z');
+  const base = { my_points: 50, their_points: 40 };
+  assert.equal(duelState({ ...base, starts_at: null, ends_at: null }, now), 'open');
+  assert.equal(duelState({ ...base, starts_at: '2026-12-08T00:00:00Z', ends_at: '2026-12-15T00:00:00Z' }, now), 'live');
+  assert.equal(duelState({ ...base, starts_at: '2026-12-01T00:00:00Z', ends_at: '2026-12-08T00:00:00Z' }, now), 'won');
+  assert.equal(duelState({ my_points: 1, their_points: 1, starts_at: '2026-12-01T00:00:00Z', ends_at: '2026-12-08T00:00:00Z' }, now), 'draw');
+});
+
+test('pointsToPass', () => {
+  assert.equal(pointsToPass([90, 70, 70], 0), null);
+  assert.equal(pointsToPass([90, 70, 70], 1), 21);
+  assert.equal(pointsToPass([90, 70, 70], 2), 1);
+});

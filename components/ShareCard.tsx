@@ -1,21 +1,27 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, type Ref } from 'react';
+import { type Ref } from 'react';
+import { Emoji } from '@/components/Emoji';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '@/components/T';
-import Svg, { Defs, Line, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Polygon } from 'react-native-svg';
 
+import { BodyMap } from '@/components/BodyMap';
 import { LOGO_BLUE, LogoMark } from '@/components/Logo';
+import { Text } from '@/components/T';
 import { fonts } from '@/constants/theme';
+import { locale, tx } from '@/lib/i18n';
+import { DIVISION_COLORS, DIVISIONS } from '@/lib/league';
 import { type Macros } from '@/lib/macros';
 import { type WeekSummary } from '@/lib/week';
 import { type WorkoutMeta } from '@/lib/workouts';
-import { BodyMap } from '@/components/BodyMap';
-import { locale, tx } from '@/lib/i18n';
 
 // Instagram hikâyesi boyutunda (9:16) paylaşım kartı. Ekranda 360x640 çizilir,
 // paylaşırken 1080x1920 olarak kaydedilir.
+// Tasarım: spor afişi. Logodaki eğik çizgi kartın arkasından geçen bant olur; tek büyük
+// sayı kartın odağıdır; istatistikler kutusuz, ince çizgilerle ayrılır; altta davet bileti.
 export const CARD_W = 360;
 export const CARD_H = 640;
+
+// Kartın üstündeki Instagram hesabı.
+export const SOCIAL_HANDLE = '@kagainzzfit';
 
 export type CardStyle = 'dark' | 'blue' | 'light';
 
@@ -23,241 +29,297 @@ export type CardData =
   | { kind: 'day'; date: Date; totals: Macros; goals: Macros; water: number; waterGoal: number; streak: number; username?: string | null }
   | { kind: 'workout'; date: Date; meta: WorkoutMeta; streak: number; username?: string | null }
   | { kind: 'week'; week: WeekSummary; username?: string | null }
-  | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null };
+  | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null }
+  | { kind: 'league'; date: Date; division: number; rank: number; size: number; points: number; result: 'up' | 'down' | 'stay'; username?: string | null };
 
 const PALETTE = {
-  dark: { bg: '#08090B', text: '#F4F4F5', muted: '#8B8D98', line: 'rgba(255,255,255,0.10)', tile: 'rgba(255,255,255,0.05)', logo: '#F4F4F5' },
-  blue: { bg: '#061433', text: '#FFFFFF', muted: 'rgba(255,255,255,0.7)', line: 'rgba(255,255,255,0.18)', tile: 'rgba(255,255,255,0.09)', logo: '#FFFFFF' },
-  light: { bg: '#F4F4F6', text: '#0B0C0F', muted: '#5B5E6A', line: 'rgba(0,0,0,0.10)', tile: 'rgba(0,0,0,0.04)', logo: '#0B0C0F' },
+  dark: { bg: '#000000', text: '#FFFFFF', muted: 'rgba(255,255,255,0.56)', line: 'rgba(255,255,255,0.16)', track: 'rgba(255,255,255,0.12)', logo: '#FFFFFF', band: 0.2 },
+  blue: { bg: '#0047D6', text: '#FFFFFF', muted: 'rgba(255,255,255,0.72)', line: 'rgba(255,255,255,0.28)', track: 'rgba(255,255,255,0.2)', logo: '#FFFFFF', band: 0.14 },
+  light: { bg: '#FFFFFF', text: '#000000', muted: 'rgba(0,0,0,0.55)', line: 'rgba(0,0,0,0.14)', track: 'rgba(0,0,0,0.08)', logo: '#000000', band: 0.14 },
 };
+type P = (typeof PALETTE)['dark'];
 const MACRO = { protein: '#60A5FA', carb: '#4ADE80', fat: '#FBBF24' };
 
 const num = (n: number) => Math.round(n).toLocaleString(locale());
+const upper = (s: string) => s.toLocaleUpperCase(locale());
+
+function accentOf(data: CardData, variant: CardStyle) {
+  if (variant === 'blue') return '#FFFFFF';
+  return data.kind === 'league' ? (DIVISION_COLORS[data.division] ?? LOGO_BLUE) : LOGO_BLUE;
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function ShareCard({ data, variant, ref }: { data: CardData; variant: CardStyle; ref?: Ref<any> }) {
+export function ShareCard({ data, variant, ref, duelCode }: { data: CardData; variant: CardStyle; ref?: Ref<any>; duelCode?: string | null }) {
   const p = PALETTE[variant];
-  const date = data.kind === 'week' ? data.week.label : data.date.toLocaleDateString(locale(), { day: 'numeric', month: 'long', weekday: 'long' });
+  const accent = accentOf(data, variant);
+  const date = data.kind === 'week' ? data.week.label : data.date.toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
 
   return (
     <View ref={ref} collapsable={false} style={[styles.card, { backgroundColor: p.bg }]}>
-      <Backdrop variant={variant} />
+      <Bands color={variant === 'blue' ? '#000000' : accent} opacity={p.band} />
+
       <View style={styles.header}>
-        <LogoMark height={30} color={p.logo} />
-        <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <LogoMark height={20} color={p.logo} />
           <Text style={[styles.brand, { color: p.text }]}>KAGAINZ</Text>
-          <Text style={[styles.brandSub, { color: p.muted }]}>ONLINE FİTNESS</Text>
         </View>
+        <Text style={[styles.headerText, { color: p.muted }]}>{date}</Text>
       </View>
 
-      <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-        <Text style={[styles.eyebrow, { color: p.muted }]}>{date.toLocaleUpperCase(locale())}</Text>
-        {data.kind === 'day' && <DayBody data={data} p={p} />}
-        {data.kind === 'workout' && <WorkoutBody data={data} p={p} />}
-        {data.kind === 'week' && <WeekBody data={data} p={p} />}
-        {data.kind === 'badge' && <BadgeBody data={data} p={p} />}
+      <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingVertical: 16 }}>
+        {data.kind === 'day' && <DayBody data={data} p={p} accent={accent} />}
+        {data.kind === 'workout' && <WorkoutBody data={data} p={p} accent={accent} />}
+        {data.kind === 'week' && <WeekBody data={data} p={p} accent={accent} />}
+        {data.kind === 'badge' && <BadgeBody data={data} p={p} accent={accent} />}
+        {data.kind === 'league' && <LeagueBody data={data} p={p} accent={accent} />}
       </View>
 
-      <View style={[styles.footer, { borderTopColor: p.line }]}>
-        <Text style={[styles.footerText, { color: p.muted }]}>{data.username ? `@${data.username}` : 'kagainz'}</Text>
-        <Text style={[styles.footerText, { color: p.muted }]}>@kagainzz</Text>
+      {/* Davet bileti: kartı gören arkadaş kodla katılır. Kod = kullanıcı adı ya da düello kodu. */}
+      <View style={[styles.ticket, { backgroundColor: p.text }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.ticketTitle, { color: p.bg }]}>{duelCode ? tx('Benimle 7 gün düello') : tx('Benimle yarış')}</Text>
+          <Text style={[styles.ticketSub, { color: p.bg }]}>{tx("Kagainz'i indir")} · {SOCIAL_HANDLE}</Text>
+        </View>
+        {(duelCode || data.username) && (
+          <View style={[styles.code, { borderLeftColor: p.bg }]}>
+            <Text style={[styles.codeLabel, { color: p.bg }]}>{duelCode ? tx('Düello kodu') : tx('Davet kodu')}</Text>
+            <Text style={[styles.codeValue, { color: p.bg }]} numberOfLines={1} adjustsFontSizeToFit>
+              {duelCode ? duelCode.toUpperCase() : upper(data.username ?? '')}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-type P = (typeof PALETTE)['dark'];
+// Logodaki iki eğik parça: kartın sağ üstünden sol altına geçen bant.
+function Bands({ color, opacity }: { color: string; opacity: number }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width={CARD_W} height={CARD_H}>
+        <Polygon points={`${CARD_W * 0.62},0 ${CARD_W * 1.05},0 ${CARD_W * 0.18},${CARD_H} ${-CARD_W * 0.25},${CARD_H}`} fill={color} opacity={opacity} />
+        <Polygon points={`${CARD_W * 1.12},0 ${CARD_W * 1.2},0 ${CARD_W * 0.37},${CARD_H} ${CARD_W * 0.29},${CARD_H}`} fill={color} opacity={opacity * 1.6} />
+      </Svg>
+    </View>
+  );
+}
 
-function Big({ value, unit, p }: { value: string; unit: string; p: P }) {
+function Headline({ children, p }: { children: string; p: P }) {
+  return <Text style={[styles.headline, { color: p.text }]}>{upper(children)}</Text>;
+}
+
+function Kicker({ children, color }: { children: string; color: string }) {
+  return <Text style={[styles.kicker, { color }]}>{children}</Text>;
+}
+
+function Big({ value, unit, p, color }: { value: string; unit?: string; p: P; color?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-      <Text style={[styles.big, { color: p.text }]}>{value}</Text>
-      <Text style={[styles.unit, { color: p.muted }]}>{unit}</Text>
+      <Text style={[styles.big, { color: color ?? p.text }]}>{value}</Text>
+      {unit ? <Text style={[styles.unit, { color: p.muted }]}>{unit}</Text> : null}
     </View>
   );
 }
 
-function Tile({ label, value, p, accent }: { label: string; value: string; p: P; accent?: string }) {
+// Kutusuz istatistik satırı: aralarında ince dikey çizgi.
+function Stats({ items, p }: { items: { label: string; value: string }[]; p: P }) {
   return (
-    <View style={[styles.tile, { backgroundColor: p.tile, borderColor: p.line }]}>
-      <Row>
-        {accent && <View style={[styles.dot, { backgroundColor: accent }]} />}
-        <Text style={[styles.tileLabel, { color: p.muted }]}>{tx(label).toLocaleUpperCase(locale())}</Text>
-      </Row>
-      <Text style={[styles.tileValue, { color: p.text }]}>{value}</Text>
+    <View style={[styles.stats, { borderTopColor: p.line, borderBottomColor: p.line }]}>
+      {items.map((it, i) => (
+        <View key={it.label} style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderLeftColor: p.line }]}>
+          <Text style={[styles.statValue, { color: p.text }]} numberOfLines={1} adjustsFontSizeToFit>
+            {it.value}
+          </Text>
+          <Text style={[styles.statLabel, { color: p.muted }]}>{tx(it.label)}</Text>
+        </View>
+      ))}
     </View>
   );
-}
-
-function Row({ children, gap = 6 }: { children: ReactNode; gap?: number }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap }}>{children}</View>;
 }
 
 function Bar({ label, value, goal, color, p }: { label: string; value: number; goal: number; color: string; p: P }) {
   const pct = goal > 0 ? Math.min(1, value / goal) : 0;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[styles.tileLabel, { color: p.muted }]}>{label}</Text>
-        <Text style={[styles.mono, { color: p.text }]}>
-          {num(value)}
-          <Text style={{ color: p.muted }}> / {num(goal)} g</Text>
+        <Text style={[styles.barLabel, { color: p.text }]}>{tx(label)}</Text>
+        <Text style={[styles.barValue, { color: p.muted }]}>
+          {num(value)} / {num(goal)} g
         </Text>
       </View>
-      <View style={[styles.track, { backgroundColor: p.line }]}>
+      <View style={[styles.track, { backgroundColor: p.track }]}>
         <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
       </View>
     </View>
   );
 }
 
-function DayBody({ data, p }: { data: Extract<CardData, { kind: 'day' }>; p: P }) {
+type BodyProps<K extends CardData['kind']> = { data: Extract<CardData, { kind: K }>; p: P; accent: string };
+
+function DayBody({ data, p }: BodyProps<'day'>) {
   return (
     <>
-      <Text style={[styles.title, { color: p.text }]}>{tx('GÜNÜMÜ{0}KAPATTIM', ['\n'])}</Text>
-      <Big value={num(data.totals.kcal)} unit={tx('/ {0} KCAL', [num(data.goals.kcal)])} p={p} />
-      <View style={{ gap: 16 }}>
-        <Bar label="PROTEİN" value={data.totals.protein} goal={data.goals.protein} color={MACRO.protein} p={p} />
-        <Bar label="KARB." value={data.totals.carb} goal={data.goals.carb} color={MACRO.carb} p={p} />
-        <Bar label="YAĞ" value={data.totals.fat} goal={data.goals.fat} color={MACRO.fat} p={p} />
+      <Headline p={p}>{tx('Günümü kapattım')}</Headline>
+      <Big value={num(data.totals.kcal)} unit={tx('/ {0} kcal', [num(data.goals.kcal)])} p={p} />
+      <View style={{ gap: 12 }}>
+        <Bar label="Protein" value={data.totals.protein} goal={data.goals.protein} color={MACRO.protein} p={p} />
+        <Bar label="Karbonhidrat" value={data.totals.carb} goal={data.goals.carb} color={MACRO.carb} p={p} />
+        <Bar label="Yağ" value={data.totals.fat} goal={data.goals.fat} color={MACRO.fat} p={p} />
       </View>
-      <Row gap={8}>
-        <Tile label="Su" value={tx('{0}/{1} bardak', [data.water, data.waterGoal])} p={p} />
-        <Tile label="Seri" value={tx('🔥 {0} gün', [data.streak])} p={p} />
-      </Row>
+      <Stats
+        p={p}
+        items={[
+          { label: 'Su', value: tx('{0}/{1}', [data.water, data.waterGoal]) },
+          { label: 'Seri', value: tx('{0} gün', [data.streak]) },
+        ]}
+      />
     </>
   );
 }
 
-function WorkoutBody({ data, p }: { data: Extract<CardData, { kind: 'workout' }>; p: P }) {
+function WorkoutBody({ data, p }: BodyProps<'workout'>) {
   const m = data.meta;
   return (
     <>
-      <Text style={[styles.title, { color: p.text }]} numberOfLines={2}>
-        {m.title.toLocaleUpperCase(locale())}
+      <Text style={[styles.headline, m.title.length > 12 && styles.headlineSmall, { color: p.text }]} numberOfLines={2}>
+        {upper(m.title)}
       </Text>
-      <Big value={num(m.volume)} unit="KG TOPLAM" p={p} />
-      <Row gap={8}>
-        <Tile label="Süre" value={tx('{0} dk', [m.minutes])} p={p} />
-        <Tile label="Set" value={`${m.sets}`} p={p} />
-        <Tile label="Rekor" value={m.prs.length ? `🏆 ${m.prs.length}` : '–'} p={p} />
-      </Row>
-      {Object.keys(m.heat).length > 0 && <BodyMap heat={m.heat} height={110} labels={false} base={p.tile} stroke={p.bg} />}
-      <View style={[styles.list, { borderColor: p.line }]}>
-        {m.exercises.slice(0, 3).map((e, i) => (
-          <View key={i} style={[styles.listRow, i > 0 && { borderTopWidth: 1, borderTopColor: p.line }]}>
+      <Big value={num(m.volume)} unit={tx('kg kaldırdım')} p={p} />
+      <Stats
+        p={p}
+        items={[
+          { label: 'Süre', value: tx('{0} dk', [m.minutes]) },
+          { label: 'Set', value: `${m.sets}` },
+          { label: 'Rekor', value: m.prs.length ? `${m.prs.length}` : '0' },
+        ]}
+      />
+      {Object.keys(m.heat).length > 0 && <BodyMap heat={m.heat} height={88} labels={false} base={p.track} stroke={p.bg} />}
+      <View style={{ gap: 6 }}>
+        {m.exercises.slice(0, 2).map((e, i) => (
+          <View key={i} style={styles.listRow}>
             <Text style={[styles.listName, { color: p.text }]} numberOfLines={1}>
               {e.name}
             </Text>
-            <Text style={[styles.mono, { color: p.muted }]}>{e.best}</Text>
+            <Text style={[styles.listValue, { color: p.muted }]}>{e.best}</Text>
           </View>
         ))}
-        {m.exercises.length > 3 && <Text style={[styles.more, { color: p.muted }]}>{tx('+{0} hareket daha', [m.exercises.length - 3])}</Text>}
+        {m.exercises.length > 2 && <Text style={[styles.listValue, { color: p.muted }]}>{tx('+{0} hareket daha', [m.exercises.length - 2])}</Text>}
       </View>
     </>
   );
 }
 
-const WEEKDAYS = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+// Pazartesiden başlayan dar gün adları (1 Ocak 2024 pazartesi).
+const weekday = (i: number) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: 'narrow' });
 
-function WeekBody({ data, p }: { data: Extract<CardData, { kind: 'week' }>; p: P }) {
+function WeekBody({ data, p, accent }: BodyProps<'week'>) {
   const w = data.week;
   const delta = w.weightStart != null && w.weightEnd != null ? Math.round((w.weightEnd - w.weightStart) * 10) / 10 : null;
   return (
     <>
-      <Text style={[styles.title, { color: p.text }]}>{tx('HAFTAMIN{0}ÖZETİ', ['\n'])}</Text>
-      <Big value={`${w.workouts}`} unit={w.workouts === 1 ? 'ANTRENMAN' : 'ANTRENMAN'} p={p} />
-      <Row gap={8}>
+      <Kicker color={accent}>{tx('Haftalık özet')}</Kicker>
+      <Headline p={p}>{tx('Bu hafta')}</Headline>
+      <Big value={`${w.workouts}`} unit={tx('antrenman')} p={p} />
+      <View style={{ flexDirection: 'row', gap: 6 }}>
         {w.days.map((d, i) => (
-          <View key={d.day} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+          <View key={d.day} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
             <View
               style={[
-                styles.dayDot,
-                { borderColor: p.line },
-                d.workouts > 0 ? { backgroundColor: LOGO_BLUE, borderColor: LOGO_BLUE } : d.active ? { backgroundColor: p.tile, borderColor: p.muted } : null,
-              ]}>
-              {d.workouts > 0 && <Text style={{ fontSize: 13 }}>💪</Text>}
-            </View>
-            <Text style={[styles.tileLabel, { color: p.muted }]}>{WEEKDAYS[i]}</Text>
+                styles.dayBar,
+                { backgroundColor: d.workouts > 0 ? accent : d.active ? p.line : p.track },
+              ]}
+            />
+            <Text style={[styles.statLabel, { color: p.muted }]}>{weekday(i)}</Text>
           </View>
         ))}
-      </Row>
-      <Row gap={8}>
-        <Tile label="Ort. kalori" value={w.avgKcal ? `${num(w.avgKcal)}` : '–'} p={p} />
-        <Tile label="Ort. protein" value={w.avgProtein ? `${num(w.avgProtein)} g` : '–'} p={p} accent={MACRO.protein} />
-      </Row>
-      <Row gap={8}>
-        <Tile label="Hacim" value={w.volume ? tx('{0} kg', [num(w.volume)]) : '–'} p={p} />
-        <Tile label="Kilo" value={delta == null ? '–' : tx('{0}{1} kg', [delta > 0 ? '+' : '', delta.toLocaleString(locale())])} p={p} />
-        <Tile label="Seri" value={`🔥 ${w.streak}`} p={p} />
-      </Row>
+      </View>
+      <Stats
+        p={p}
+        items={[
+          { label: 'Ort. kalori', value: w.avgKcal ? num(w.avgKcal) : '–' },
+          { label: 'Hacim', value: w.volume ? (w.volume >= 10000 ? tx('{0} t', [(Math.round(w.volume / 100) / 10).toLocaleString(locale())]) : tx('{0} kg', [num(w.volume)])) : '–' },
+          { label: 'Kilo', value: delta == null ? '–' : tx('{0}{1} kg', [delta > 0 ? '+' : '', delta.toLocaleString(locale())]) },
+        ]}
+      />
     </>
   );
 }
 
-function BadgeBody({ data, p }: { data: Extract<CardData, { kind: 'badge' }>; p: P }) {
+function BadgeBody({ data, p, accent }: BodyProps<'badge'>) {
   return (
-    <View style={{ alignItems: 'center', gap: 16 }}>
-      <Text style={[styles.tileLabel, { color: p.muted }]}>YENİ ROZET</Text>
-      <View style={[styles.badgeRing, { borderColor: LOGO_BLUE, backgroundColor: p.tile }]}>
-        <Text style={{ fontSize: 96, lineHeight: 116 }}>{data.emoji}</Text>
+    <View style={{ gap: 20 }}>
+      <Kicker color={accent}>{tx('Yeni rozet')}</Kicker>
+      <View style={[styles.badgeRing, { borderColor: accent }]}>
+        <Emoji char={data.emoji} size={104} />
       </View>
-      <Text style={[styles.title, { color: p.text, textAlign: 'center' }]} numberOfLines={2}>
-        {data.title.toLocaleUpperCase(locale())}
+      <Text style={[styles.headline, { color: p.text }]} numberOfLines={2}>
+        {upper(data.title)}
       </Text>
-      <Text style={[styles.listName, { color: p.muted, textAlign: 'center' }]}>{data.description}</Text>
-      <Text style={[styles.mono, { color: p.muted }]}>{tx('KOLEKSİYON {0}/{1}', [data.earned, data.total])}</Text>
+      <Text style={[styles.body, { color: p.muted }]}>{data.description}</Text>
+      <Stats p={p} items={[{ label: 'Koleksiyon', value: `${data.earned}/${data.total}` }]} />
     </View>
   );
 }
 
-function Backdrop({ variant }: { variant: CardStyle }) {
-  const lineColor = variant === 'light' ? '#000000' : '#FFFFFF';
+function LeagueBody({ data, p, accent }: BodyProps<'league'>) {
+  const head = data.result === 'up' ? tx('Yükseldim') : data.result === 'down' ? tx('Geri döneceğim') : tx('Ligde kaldım');
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {variant === 'blue' && (
-        <LinearGradient colors={['#0B3A9E', '#06204F', '#050B1A']} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
-      )}
-      <Svg width="100%" height="100%">
-        <Defs>
-          <Pattern id={`card-grid-${variant}`} width={24} height={24} patternUnits="userSpaceOnUse">
-            <Line x1={0} y1={0} x2={24} y2={0} stroke={lineColor} strokeOpacity={0.05} strokeWidth={1} />
-            <Line x1={0} y1={0} x2={0} y2={24} stroke={lineColor} strokeOpacity={0.05} strokeWidth={1} />
-          </Pattern>
-          <RadialGradient id={`card-glow-${variant}`} cx="85%" cy="8%" r="70%">
-            <Stop offset="0" stopColor={LOGO_BLUE} stopOpacity={variant === 'light' ? 0.18 : 0.35} />
-            <Stop offset="1" stopColor={LOGO_BLUE} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#card-grid-${variant})`} />
-        <Rect width="100%" height="100%" fill={`url(#card-glow-${variant})`} />
-      </Svg>
-    </View>
+    <>
+      <Kicker color={accent}>{tx('{0} ligi', [tx(DIVISIONS[data.division] ?? DIVISIONS[0])])}</Kicker>
+      <Headline p={p}>{head}</Headline>
+      <Big value={`#${data.rank}`} unit={tx('{0} kişi arasında', [data.size])} p={p} color={accent} />
+      {/* Lig merdiveni: geçilen ligler dolu, şimdiki vurgulu. */}
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {DIVISIONS.map((d, i) => (
+          <View key={d} style={{ flex: 1, gap: 6 }}>
+            <View style={[styles.ladder, { backgroundColor: i <= data.division ? DIVISION_COLORS[i] : p.track, opacity: i < data.division ? 0.45 : 1 }]} />
+            <Text style={[styles.statLabel, { color: i === data.division ? p.text : p.muted }]}>{tx(d)}</Text>
+          </View>
+        ))}
+      </View>
+      <Stats
+        p={p}
+        items={[
+          { label: 'Puan', value: num(data.points) },
+          { label: 'Sıra', value: `${data.rank}/${data.size}` },
+        ]}
+      />
+      <Text style={[styles.dare, { color: p.text }]}>{tx('Bu hafta beni geçebilir misin?')}</Text>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  badgeRing: { width: 180, height: 180, borderRadius: 90, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  card: { width: CARD_W, height: CARD_H, padding: 24, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brand: { fontFamily: fonts.display, fontSize: 20, letterSpacing: 2, lineHeight: 22 },
-  brandSub: { fontFamily: fonts.bodyBold, fontSize: 8, letterSpacing: 2.4 },
-  eyebrow: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 2.2 },
-  title: { fontFamily: fonts.display, fontSize: 46, lineHeight: 48, letterSpacing: 0.5 },
-  big: { fontFamily: fonts.display, fontSize: 64, lineHeight: 68 },
-  unit: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1.6, marginBottom: 16 },
-  tile: { flex: 1, borderRadius: 14, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 16, gap: 4 },
-  tileLabel: { fontFamily: fonts.bodyBold, fontSize: 9.5, letterSpacing: 1.4 },
-  tileValue: { fontFamily: fonts.displayMedium, fontSize: 17 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  mono: { fontFamily: fonts.mono, fontSize: 12 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 3 },
-  list: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16 },
-  listRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, gap: 8 },
+  card: { width: CARD_W, height: CARD_H, paddingHorizontal: 28, paddingTop: 28, paddingBottom: 20, overflow: 'hidden' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { fontFamily: fonts.display, fontSize: 17, lineHeight: 24, letterSpacing: 2 },
+  headerText: { fontFamily: fonts.bodyBold, fontSize: 12 },
+  kicker: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  headline: { fontFamily: fonts.display, fontSize: 50, lineHeight: 64, letterSpacing: 0.3 },
+  headlineSmall: { fontSize: 34, lineHeight: 46 },
+  big: { fontFamily: fonts.display, fontSize: 88, lineHeight: 112 },
+  unit: { fontFamily: fonts.bodyBold, fontSize: 14, marginBottom: 22 },
+  stats: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1 },
+  stat: { flex: 1, paddingVertical: 12, paddingHorizontal: 12, gap: 2 },
+  statValue: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30 },
+  statLabel: { fontFamily: fonts.bodyBold, fontSize: 11 },
+  barLabel: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  barValue: { fontFamily: fonts.body, fontSize: 13 },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 2 },
+  dayBar: { width: '100%', height: 36, borderRadius: 4 },
+  ladder: { height: 8, borderRadius: 2 },
+  listRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   listName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13 },
-  more: { fontFamily: fonts.body, fontSize: 11.5, paddingBottom: 8 },
-  dayDot: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, paddingTop: 16 },
-  footerText: { fontFamily: fonts.mono, fontSize: 11 },
+  listValue: { fontFamily: fonts.body, fontSize: 13 },
+  badgeRing: { width: 156, height: 156, borderRadius: 78, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
+  dare: { fontFamily: fonts.bodyBold, fontSize: 16 },
+  ticket: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingVertical: 12, paddingLeft: 16, paddingRight: 4 },
+  ticketTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
+  ticketSub: { fontFamily: fonts.body, fontSize: 11.5, opacity: 0.7, marginTop: 2 },
+  code: { borderLeftWidth: 1, borderStyle: 'dashed', paddingHorizontal: 12, alignItems: 'center', maxWidth: 130 },
+  codeLabel: { fontFamily: fonts.body, fontSize: 10, opacity: 0.7 },
+  codeValue: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28 },
 });

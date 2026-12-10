@@ -14,7 +14,7 @@ import { tx } from '@/lib/i18n';
 
 const BOARDS: Record<Board, { label: string; unit: string; hint: string }> = {
   streak: { label: 'Seri', unit: 'gün', hint: 'Üst üste kayıt girilen gün sayısı.' },
-  week: { label: 'Bu hafta', unit: 'antrenman', hint: 'Pazartesiden beri bitirilen antrenmanlar.' },
+  week: { label: 'Bu hafta', unit: 'puan', hint: 'Pazartesiden beri kazanılan lig puanı. Puanları sunucu hesaplar.' },
   challenge: { label: 'Meydan okuma', unit: 'tamamlandı', hint: 'Bugüne kadar tamamlanan haftalık meydan okumalar.' },
 };
 const MEDAL = ['🥇', '🥈', '🥉'];
@@ -101,7 +101,7 @@ export default function LeaderboardScreen() {
             </View>
           )}
           {!me && visible && (
-            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [board === 'week' ? 'Bu hafta bir antrenman bitir.' : board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.'])}</Body>
+            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [board === 'week' ? 'Bu hafta ilk puanını kazan.' : board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.'])}</Body>
           )}
         </View>
       )}

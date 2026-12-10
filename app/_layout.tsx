@@ -15,6 +15,7 @@ import { fonts } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CelebrateProvider } from '@/lib/celebrate';
 import { DailyProvider } from '@/lib/daily';
+import { useCompetitionSync } from '@/lib/competition';
 import { useLeaderboardSync } from '@/lib/leaderboard';
 import { useNotificationRouting } from '@/lib/notifications';
 import { ProgressProvider } from '@/lib/progress';
@@ -42,8 +43,8 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin kayıt ekranına döner.
 const MEMBERS_ONLY = new Set([
-  'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'food', 'form-check', 'friends', 'goals', 'invite',
-  'meal-plan', 'my-program', 'profile', 'reminders', 'share', 'u', 'week', 'workout',
+  'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'duel', 'food', 'form-check', 'friends', 'goals', 'invite',
+  'league', 'meal-plan', 'my-program', 'profile', 'reminders', 'share', 'u', 'week', 'workout',
 ]);
 
 function RootLayout() {
@@ -91,6 +92,7 @@ function Navigation() {
   const [lang, , langLoaded] = useLangPref();
   applyLang(lang);
   useLeaderboardSync();
+  useCompetitionSync();
   useWidgetSync();
   useReminderSync();
   useNotificationRouting((route) => router.push(route as Href));
@@ -162,6 +164,9 @@ function Navigation() {
         <Stack.Screen name="compare" options={{ title: translate('ÖNCE / SONRA') }} />
         <Stack.Screen name="share" options={{ title: translate('PAYLAŞ'), presentation: 'modal' }} />
         <Stack.Screen name="leaderboard" options={{ title: translate('SIRALAMA') }} />
+        <Stack.Screen name="league" options={{ title: translate('LİG') }} />
+        <Stack.Screen name="duel/index" options={{ title: translate('DÜELLO') }} />
+        <Stack.Screen name="duel/[code]" options={{ title: translate('DÜELLO') }} />
         <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />
         <Stack.Screen name="checkin/[id]" options={{ title: translate('CHECK-IN') }} />
         <Stack.Screen name="u/[username]" options={{ title: '' }} />
