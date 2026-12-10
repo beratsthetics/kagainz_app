@@ -8,6 +8,7 @@ import { Avatar, Body, Button, Card, Input, Label, Mono, PressScale, Reveal, Row
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { DEFAULT_PROGRAM, type Program } from '@/lib/program';
+import { type Intake } from '@/lib/programGen';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { hasFeature, TIER_INFO, type Tier } from '@/lib/tiers';
@@ -125,6 +126,7 @@ export default function CoachMember() {
       </Reveal>
 
       <Reveal index={2}>
+        <IntakeCard memberId={member.id} />
         <HabitsEditor memberId={member.id} tier={member.tier} />
       </Reveal>
 
@@ -161,6 +163,46 @@ export default function CoachMember() {
 
 // Koçun atadığı günlük makro hedefi; üyenin kendi hesapladığı hedefin yerine geçer (0008).
 // Günlük alışkanlıklar (Max): koç görev ekler ya da kaldırır, son 7 günde kaç gün yapıldığını görür.
+// Üyenin kişiye özel program sihirbazında girdiği bilgiler (0032).
+function IntakeCard({ memberId }: { memberId: string }) {
+  const [intake, setIntake] = useState<Intake | null>(null);
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    supabase
+      .from('program_intakes')
+      .select('data')
+      .eq('user_id', memberId)
+      .maybeSingle()
+      .then(({ data }) => setIntake((data?.data as Intake | undefined) ?? null));
+  }, [memberId]);
+  if (!intake) return null;
+  const ms = intake.measurements;
+  const rows: [string, string][] = [
+    ['Boy', `${intake.heightCm} cm`],
+    ['Kilo', `${intake.weightKg} kg`],
+    ['Yağ oranı', intake.fatPct != null ? `%${intake.fatPct}` : '-'],
+    ['Bel', ms.waist ? `${ms.waist} cm` : '-'],
+    ['Göğüs', ms.chest ? `${ms.chest} cm` : '-'],
+    ['Kol', ms.arm ? `${ms.arm} cm` : '-'],
+    ['Kalça', ms.hip ? `${ms.hip} cm` : '-'],
+    ['Eksik bölgeler', intake.weak.length ? intake.weak.map((g) => tx(g)).join(', ') : '-'],
+  ];
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Label>Program bilgileri</Label>
+        <Mono style={{ fontSize: 12 }}>{new Date(intake.updatedAt).toLocaleDateString(locale())}</Mono>
+      </Row>
+      {rows.map(([k, v]) => (
+        <Row key={k} style={{ justifyContent: 'space-between' }}>
+          <Body muted style={{ fontSize: 13.5 }}>{k}</Body>
+          <Mono style={{ fontSize: 13 }}>{v}</Mono>
+        </Row>
+      ))}
+    </Card>
+  );
+}
+
 function HabitsEditor({ memberId, tier }: { memberId: string; tier: Tier }) {
   const colors = useColors();
   const { habits, weekCount, reload } = useHabits(memberId);

@@ -29,7 +29,8 @@ import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { exerciseById, MUSCLES, type Muscle } from '@/lib/exercises';
 import { todaysDayIndex } from '@/lib/program';
-import { daysAgo } from '@/lib/store';
+import { needsRefresh, type Intake } from '@/lib/programGen';
+import { daysAgo, useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature, LIMITS } from '@/lib/tiers';
 import { doneSets, useWorkouts } from '@/lib/workouts';
@@ -44,6 +45,8 @@ export default function TrainingScreen() {
   // Şablon değişince bugünün gününe dön.
   useEffect(() => setDay(todaysDayIndex(program)), [program]);
   const unlocked = hasFeature(tier, 'training_programs');
+  const [intake] = useStored<Intake | null>('program:intake', null);
+  const refresh = needsRefresh(intake);
   const fullHistory = hasFeature(tier, 'full_history');
   const current = program.days[Math.min(day, program.days.length - 1)];
   const volume = useMemo(() => weeklySets(), [weeklySets]);
@@ -97,6 +100,20 @@ export default function TrainingScreen() {
         </Reveal>
       )}
 
+      {/* Kişiye özel program: hiç doldurmadıysa davet, 4 haftayı geçtiyse yenileme hatırlatması. */}
+      {!assigned && (!intake || refresh) && (
+        <Reveal index={2}>
+          <PressScale onPress={() => router.push(session ? '/program-wizard' : '/auth?reason=account')}>
+            <GradientCard colors={tierColors.pro}>
+              <Heading style={{ fontSize: 20 }}>{refresh ? 'Ölçülerini güncelle, programını yenile' : 'Sana özel programını oluştur'}</Heading>
+              <Body muted style={{ fontSize: 13 }}>
+                {refresh ? '4 hafta oldu. Yeni ölçülerinle programın bir üst seviyeye geçsin.' : 'Kilonu, ölçülerini ve eksik bölgelerini gir, programın 1 dakikada hazır.'}
+              </Body>
+            </GradientCard>
+          </PressScale>
+        </Reveal>
+      )}
+
       {/* Ücretli üye programını seçer: koçun hazır şablonları ya da kendi yazdığı. Koç özel program atadıysa gizli. */}
       {unlocked && !assigned && (
         <Reveal index={2}>
@@ -113,6 +130,7 @@ export default function TrainingScreen() {
               {templates.map((d) => (
                 <Chip key={d} label={tx('{0} gün', [d])} active={templateDays === d} onPress={() => setTemplateDays(d)} />
               ))}
+              <Chip label="Sana özel program" onPress={() => router.push('/program-wizard')} />
               <Chip
                 label="Kendi programım"
                 active={templateDays === 'own'}
