@@ -1492,6 +1492,8 @@ export const EN: Record<string, string> = {
   "{0} öğünü": "{0} meal",
   "Kaldığın yerden": "Pick up where you left off",
   "Programı başlat": "Start your plan",
+  "GİZLİLİK POLİTİKASI": "PRIVACY POLICY",
+  "KULLANIM ŞARTLARI": "TERMS OF USE",
   "Su ekle +{0} ml": "Add water +{0} ml",
   "Bugün girilmedi": "Not logged today",
   "Form fotoğrafı": "Form photo",

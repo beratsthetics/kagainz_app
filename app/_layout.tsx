@@ -174,6 +174,8 @@ function Navigation() {
         <Stack.Screen name="friends" options={{ title: translate('ARKADAŞLAR') }} />
         <Stack.Screen name="invite" options={{ title: translate('DAVET ET') }} />
         <Stack.Screen name="reminders" options={{ title: translate('HATIRLATMALAR') }} />
+        <Stack.Screen name="legal/privacy" options={{ title: translate('GİZLİLİK POLİTİKASI') }} />
+        <Stack.Screen name="legal/terms" options={{ title: translate('KULLANIM ŞARTLARI') }} />
       </Stack>
       <WelcomeTasks />
       <AppSplash ready={!loading} />
