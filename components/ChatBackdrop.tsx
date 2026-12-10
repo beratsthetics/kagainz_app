@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepe
 import Svg, { Circle, Defs, Line, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { GridBackground } from '@/components/ui';
+import type { Tier } from '@/lib/tiers';
 import { useColors, useTheme } from '@/lib/theme';
 
 // Odanın seviyesine göre chat arka planı. Genel oda sitedeki kareli zemini kullanır;
@@ -41,19 +42,32 @@ const LOOKS: Record<string, Look> = {
   },
 };
 
-export function ChatBackdrop({ room }: { room: string }) {
-  const look = LOOKS[room];
+// Kullanıcının seçebildiği arka planlar (sohbet ayarları). Paket temaları o pakete açık.
+export type BackdropId = 'room' | 'plain' | 'grid' | 'pro' | 'plus' | 'max';
+export const BACKDROPS: { id: BackdropId; label: string; tier?: Tier }[] = [
+  { id: 'room', label: 'Oda teması' },
+  { id: 'plain', label: 'Sade' },
+  { id: 'grid', label: 'Kareli' },
+  { id: 'pro', label: 'Mavi elektrik', tier: 'pro' },
+  { id: 'plus', label: 'Mor aurora', tier: 'plus' },
+  { id: 'max', label: 'Altın ışıltı', tier: 'max' },
+];
+
+export function ChatBackdrop({ room, look: choice = 'room' }: { room: string; look?: BackdropId }) {
+  const key = choice === 'room' ? room : choice;
+  const look = LOOKS[key];
   const { mode } = useTheme();
+  if (choice === 'plain') return null;
   if (!look) return <GridBackground glow={false} />;
   const dim = mode === 'dark' ? 1 : 0.6;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {look.blobs.map((b, i) => (
-        <GlowBlob key={i} id={`${room}-${i}`} blob={b} dim={dim} />
+        <GlowBlob key={`${key}-${i}`} id={`${key}-${i}`} blob={b} dim={dim} />
       ))}
-      <PatternLayer id={room} kind={look.pattern} ink={look.ink} dim={dim} />
+      <PatternLayer id={key} kind={look.pattern} ink={look.ink} dim={dim} />
       {look.pattern === 'sparkle' && <Sparkles ink={look.ink} dim={dim} />}
-      <Vignette id={room} />
+      <Vignette id={key} />
     </View>
   );
 }

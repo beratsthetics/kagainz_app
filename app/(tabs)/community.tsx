@@ -30,6 +30,7 @@ import { useProgress } from '@/lib/progress';
 import { hasFeature, type Feature, type Tier } from '@/lib/tiers';
 import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
+import { useUnread } from '@/lib/unread';
 
 const ROOMS: { id: string; name: string; description: string; feature: Feature; minTier: Tier; icon: IconName }[] = [
   {
@@ -70,6 +71,7 @@ export default function CommunityScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { tier, isCoach } = useAuth();
+  const { rooms: unreadRooms } = useUnread();
   const join = useJoinStep();
   const { activity } = useProgress();
   const ch = challengeProgress(activity);
@@ -183,6 +185,7 @@ export default function CommunityScreen() {
 
       {ROOMS.map((room, i) => {
         const open = isCoach || hasFeature(tier, room.feature);
+        const unread = open ? (unreadRooms[room.id]?.unread ?? 0) : 0;
         const c1 = colors.accentBright;
         const content = (
           <>
@@ -202,9 +205,16 @@ export default function CommunityScreen() {
               {room.description}
             </Body>
             <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
-              <Text style={[styles.cta, !open && { color: colors.textMuted }]}>
-                {tx(open ? 'Sohbete gir' : 'Kilidi aç')}
-              </Text>
+              <Row gap={8}>
+                <Text style={[styles.cta, !open && { color: colors.textMuted }]}>
+                  {tx(open ? 'Sohbete gir' : 'Kilidi aç')}
+                </Text>
+                {unread > 0 && (
+                  <View style={styles.unread}>
+                    <Text style={styles.unreadText}>{tx('{0} yeni', [unread > 98 ? '99+' : unread])}</Text>
+                  </View>
+                )}
+              </Row>
               <Icon
                 name={
                   open
@@ -238,4 +248,6 @@ const useStyles = makeStyles((colors) => ({
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
   open: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.success },
   cta: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  unread: { paddingHorizontal: 8, height: 20, borderRadius: 10, backgroundColor: colors.danger, justifyContent: 'center' },
+  unreadText: { fontFamily: fonts.bodyBold, fontSize: 11, color: '#fff' },
 }));
