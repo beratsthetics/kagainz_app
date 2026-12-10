@@ -134,6 +134,7 @@ export default function ChatRoomScreen() {
   const { room } = useLocalSearchParams<{ room: string }>();
   const { session, profile, canPost, isCoach, tier } = useAuth();
   const { lock } = useChatLocks();
+  const photoLock = lock('photo');
   const [locked, setLocked] = useState<ChatFeature | null>(null);
   useUnlockCelebration();
   const { bump } = useProgress();
@@ -1152,31 +1153,34 @@ export default function ChatRoomScreen() {
         </View>
       </Sheet>
 
-      <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Ekle">
-        <View>
-          <ActionRow
-            icon={lock('photo').open ? { ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
-            label="Galeriden fotoğraf"
-            onPress={() => {
-              setAddOpen(false);
-              attach(false);
-            }}
-          />
+      <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Paylaş">
+        <View style={styles.attachGrid}>
           {Platform.OS !== 'web' && (
-            <ActionRow
-              icon={lock('photo').open ? { ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+            <AttachTile
+              icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
               label="Kamera"
+              lockLevel={photoLock.open ? undefined : photoLock.level}
               onPress={() => {
                 setAddOpen(false);
                 attach(true);
               }}
             />
           )}
+          <AttachTile
+            icon={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }}
+            label="Galeri"
+            lockLevel={photoLock.open ? undefined : photoLock.level}
+            onPress={() => {
+              setAddOpen(false);
+              attach(false);
+            }}
+          />
           {KINDS.filter((k) => k.kind !== 'text').map((k) => (
-            <ActionRow
+            <AttachTile
               key={k.kind}
               icon={k.icon}
               label={k.label}
+              tint={k.kind === 'meal' ? colors.carb : k.kind === 'workout' ? colors.accentBright : colors.fat}
               onPress={() => {
                 setKind(k.kind);
                 setAddOpen(false);
@@ -1267,6 +1271,27 @@ function ActionRow({ icon, label, onPress, danger }: { icon: IconName; label: st
     <PressScale onPress={onPress} style={styles.actionRow}>
       <Icon name={icon} size={18} color={danger ? colors.danger : colors.text} />
       <Text style={[styles.actionText, danger && { color: colors.danger }]}>{label}</Text>
+    </PressScale>
+  );
+}
+
+// Ekle menüsündeki kare kutucuk; kilitliyse köşede kilit ve gereken seviye görünür.
+function AttachTile({ icon, label, onPress, tint, lockLevel }: { icon: IconName; label: string; onPress: () => void; tint?: string; lockLevel?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const locked = lockLevel != null;
+  return (
+    <PressScale onPress={onPress} style={styles.attachTile}>
+      <View style={[styles.attachIcon, locked && { opacity: 0.45 }]}>
+        <Icon name={icon} size={24} color={tint ?? colors.text} />
+      </View>
+      {locked && (
+        <View style={styles.attachLock}>
+          <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={9} color={colors.text} />
+          <Text raw style={styles.attachLockText}>{`Lv${lockLevel}`}</Text>
+        </View>
+      )}
+      <Text style={[styles.attachLabel, locked && { color: colors.textMuted }]}>{label}</Text>
     </PressScale>
   );
 }
@@ -1774,4 +1799,10 @@ const useStyles = makeStyles((colors) => ({
   },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   actionText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  attachGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg, paddingBottom: spacing.sm },
+  attachTile: { width: '20%', alignItems: 'center', gap: spacing.xs },
+  attachIcon: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  attachLock: { position: 'absolute', top: -6, right: 2, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 5, height: 16, borderRadius: 8, backgroundColor: colors.surfaceHigh, borderWidth: 1, borderColor: colors.borderStrong },
+  attachLockText: { fontFamily: fonts.bodyBold, fontSize: 9, color: colors.text },
+  attachLabel: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text },
 }));

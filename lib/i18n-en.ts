@@ -1633,6 +1633,7 @@ export const EN: Record<string, string> = {
   "Antrenmana dön": "Back to workout",
   "ör. lahmacun, yoğurt, Ülker": "e.g. lahmacun, yogurt, Ülker",
   "Kamera": "Camera",
+  "Galeri": "Gallery",
   "Antrenman bulunamadı": "Workout not found",
   "Bu antrenman kaydı bu telefonda yok.": "This workout isn't saved on this phone.",
   "Genel chat (yazmak için kullanıcı adı)": "General chat (username to post)",
