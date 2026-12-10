@@ -1489,6 +1489,7 @@ export const EN: Record<string, string> = {
   "Hızlı kayıt": "Quick log",
   "Sete devam": "Back to sets",
   "+1 bardak su": "+1 glass of water",
+  "Su ekle": "Add water",
   "Form fotoğrafı": "Form photo",
   "Bugünkü kilon kaydedildi: {0} kg": "Today's weight saved: {0} kg",
   "Ayrıntı için bir halkaya dokun": "Tap a ring for details",

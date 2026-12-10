@@ -21,7 +21,7 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
   const colors = useColors();
   const styles = useStyles();
   const { session } = useAuth();
-  const { water, waterGoal, setWater } = useDaily();
+  const { water, setWater } = useDaily();
   const { active } = useWorkouts();
   const startWorkout = useStartWorkout();
   const { today: todayWeight, prefill, save } = useWeights();
@@ -54,8 +54,8 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
     {
       key: 'water',
       icon: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' },
-      label: '+1 bardak su',
-      sub: `${((water * GLASS_ML) / 1000).toLocaleString(locale())} / ${((waterGoal * GLASS_ML) / 1000).toLocaleString(locale())} L`,
+      label: 'Su ekle',
+      sub: `+${GLASS_ML} ml`,
       color: colors.water,
       onPress: () => {
         tap();
