@@ -1,5 +1,5 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { QuickAdd } from '@/components/QuickAdd';
@@ -11,7 +11,7 @@ import { fonts } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
 
 // Alt sekme çubuğu: zeminden ayrık, yuvarlak bir kapsül. Her sekmede simge ve adı var; seçili sekmenin
-// simgesi dolu bir hapın içinde durur. Ortadaki + düğmesi hızlı kayıt penceresini açar.
+// simgesi dolu bir hapın içinde durur. Sağdaki + düğmesi hızlı kayıt penceresini açar.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const colors = useColors();
   const styles = useStyles();
@@ -19,19 +19,20 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const { total } = useUnread();
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <View style={styles.capsule}>
-        {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
-          const focused = state.index === index;
-          const color = focused ? colors.primaryText : colors.textDim;
-          const label = typeof options.title === 'string' ? options.title : route.name;
-          function press() {
-            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-          }
-          return (
-            <Fragment key={route.key}>
+      <View style={styles.row}>
+        <View style={styles.capsule}>
+          {state.routes.map((route, index) => {
+            const { options } = descriptors[route.key];
+            const focused = state.index === index;
+            const color = focused ? colors.primaryText : colors.textDim;
+            const label = typeof options.title === 'string' ? options.title : route.name;
+            function press() {
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+            }
+            return (
               <Pressable
+                key={route.key}
                 onPress={press}
                 onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
                 accessibilityRole="tab"
@@ -48,25 +49,26 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                     </View>
                   )}
                 </View>
-                <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.label, { color: focused ? colors.text : colors.textMuted }]}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1}
+                  style={[styles.label, { color: focused ? colors.text : colors.textMuted }]}>
                   {label}
                 </Text>
               </Pressable>
-              {index === 1 && (
-                <Pressable
-                  onPress={() => {
-                    tap();
-                    setQuick(true);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={translate('Hızlı kayıt')}
-                  style={styles.plus}>
-                  <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={26} color={colors.background} />
-                </Pressable>
-              )}
-            </Fragment>
-          );
-        })}
+            );
+          })}
+        </View>
+        <Pressable
+          onPress={() => {
+            tap();
+            setQuick(true);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={translate('Hızlı kayıt')}
+          style={styles.plus}>
+          <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={28} color={colors.background} />
+        </Pressable>
       </View>
       <QuickAdd visible={quick} onClose={() => setQuick(false)} />
     </View>
@@ -74,10 +76,12 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 }
 
 const useStyles = makeStyles((colors) => ({
-  wrap: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: colors.background },
+  wrap: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.background },
+  // Beş sekme kapsülün içinde eşit durur; + düğmesi kapsülün sağında ayrı bir daire.
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   capsule: {
+    flex: 1,
     flexDirection: 'row',
-    gap: 2,
     paddingVertical: 6,
     paddingHorizontal: 4,
     borderRadius: 28,
@@ -109,9 +113,9 @@ const useStyles = makeStyles((colors) => ({
   },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
   plus: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
