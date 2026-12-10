@@ -1,12 +1,16 @@
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { ActivityIndicator, Animated as RNAnimated, AppState, FlatList, KeyboardAvoidingView, PanResponder, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarRing } from '@/components/BadgeMedal';
-import type { Tier } from '@/lib/tiers';
+import { TIER_RANK, type Tier } from '@/lib/tiers';
 import {
   Avatar,
   Body,
@@ -24,19 +28,36 @@ import {
   Sheet,
   SkeletonList,
   Tag,
+  tap,
 } from '@/components/ui';
-import { ChatBackdrop } from '@/components/ChatBackdrop';
+import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
 import { LevelBadge, LevelFrame, LevelName } from '@/components/Level';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
-import { type ChatFeature, hasMention } from '@/lib/chatLocks';
+import {
+  applyMention,
+  buildRows,
+  canEdit,
+  isNetworkError,
+  mentionQuery,
+  newClientId,
+  type Row as ChatRow,
+  type SendStatus,
+  splitMentions,
+  statusOf,
+  suggestUsernames,
+  typingLabel,
+} from '@/lib/chat';
+import { type ChatFeature, hasMention, isStaff } from '@/lib/chatLocks';
 import { bandOf, levelOf, shownXp } from '@/lib/levels';
 import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
 import { useProgress } from '@/lib/progress';
+import { readItem, useStored, writeItem } from '@/lib/store';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { type NotifyMode, refreshUnread, setRoomLocal, useUnread } from '@/lib/unread';
 import { makeStyles, useColors } from '@/lib/theme';
 import type { WorkoutMeta } from '@/lib/workouts';
 import { locale, tx } from '@/lib/i18n';
@@ -55,9 +76,17 @@ type Message = {
   created_at: string;
   user_id: string;
   profiles: { username: string | null; role: string | null; avatar_url?: string | null; xp?: number; tier?: Tier } | null;
-  // Max üyelerin sesli mesajı (0009).
+  // Sesli mesaj (0009).
   audio_path?: string | null;
   audio_ms?: number | null;
+  // 0021: düzenleme, herkesten silme ve tekrar göndermede çift kaydı önleyen kimlik.
+  room_id?: string;
+  edited_at?: string | null;
+  deleted_at?: string | null;
+  client_id?: string | null;
+  // Sadece uygulamada: henüz sunucuya yazılmamış mesajın durumu.
+  status?: 'sending' | 'queued' | 'failed';
+  errorText?: string;
 };
 type Reaction = { message_id: number; user_id: string; emoji: string };
 
@@ -88,44 +117,97 @@ const KINDS: { kind: Kind; label: string; icon: IconName; placeholder: string }[
   },
 ];
 
+
 const ROOM_NAMES: Record<string, string> = { genel: 'GENEL', pro: 'PRO KULÜP', plus: 'PLUS KULÜP', max: 'MAX SALONU' };
+
+const EDITABLE_KINDS: Kind[] = ['text', 'meal', 'workout', 'activity', 'photo'];
+const NOTIFY_OPTIONS: { mode: NotifyMode; label: string; hint: string }[] = [
+  { mode: 'all', label: 'Tüm mesajlar', hint: 'Her yeni mesajda bildirim (10 dakikada en fazla 1).' },
+  { mode: 'mentions', label: 'Bahsetme ve yanıtlar', hint: 'Sadece senden bahsedilince veya mesajın yanıtlanınca.' },
+  { mode: 'none', label: 'Sessiz', hint: 'Bu sohbetten hiç bildirim gelmez.' },
+];
 
 export default function ChatRoomScreen() {
   const colors = useColors();
   const styles = useStyles();
+  const headerHeight = useHeaderHeight();
   const { room } = useLocalSearchParams<{ room: string }>();
-  const { session, profile, canPost, isCoach } = useAuth();
+  const { session, profile, canPost, isCoach, tier } = useAuth();
   const { lock } = useChatLocks();
   const [locked, setLocked] = useState<ChatFeature | null>(null);
   useUnlockCelebration();
   const { bump } = useProgress();
   const join = useJoinStep();
   const me = session?.user.id;
+  const staff = isStaff(profile?.role);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
+  const [hiddenForMe, setHiddenForMe] = useState<number[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState('');
   const [kind, setKind] = useState<Kind>('text');
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
   const [photo, setPhoto] = useState<{ base64: string; uri: string; mime: string } | null>(null);
   const [action, setAction] = useState<Message | null>(null);
+  const [deleting, setDeleting] = useState<Message | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [recMs, setRecMs] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const list = useRef<FlatList<Message>>(null);
+  // Okundu: odaya girerken son okuduğun mesaj (okunmamış çizgisi için) ve başkalarının okuduğu en son mesaj.
+  const [unreadAfter, setUnreadAfter] = useState<number | null>(null);
+  const [seenUpto, setSeenUpto] = useState(0);
+  const [typing, setTyping] = useState<Record<string, { name: string; at: number }>>({});
+  const [online, setOnline] = useState<string[]>([]);
+  const [showOnline, setShowOnline] = useStored('chat:showOnline', true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [backdrop, setBackdrop] = useStored<BackdropId>('chat:backdrop', 'room');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [newBelow, setNewBelow] = useState(0);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
+  const { rooms } = useUnread();
+  const notify: NotifyMode = rooms[room ?? '']?.notify ?? 'mentions';
+  const list = useRef<FlatList<ChatRow<Message>>>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
   const atBottom = useRef(true);
+  const markedUpto = useRef(0);
+  const lastTypingSent = useRef(0);
   const preview = useMemo(() => sumMacros(parseMeal(text)), [text]);
   const mutedUntil = profile?.muted_until ? new Date(profile.muted_until) : null;
   const muted = mutedUntil != null && mutedUntil > new Date();
+  const outboxKey = `chat:outbox:${room}:${me}`;
 
-  const visible = useMemo(() => messages.filter((m) => !blocked.includes(m.user_id)), [messages, blocked]);
+  const visible = useMemo(
+    () => messages.filter((m) => !blocked.includes(m.user_id) && !hiddenForMe.includes(m.id)),
+    [messages, blocked, hiddenForMe],
+  );
   const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
-  const pinned = useMemo(() => [...visible].reverse().find((m) => m.pinned), [visible]);
+  const pinned = useMemo(() => [...visible].reverse().find((m) => m.pinned && !m.deleted_at), [visible]);
+  const rows = useMemo(() => buildRows(visible, { me, unreadAfter, locale: locale() }), [visible, me, unreadAfter]);
+  const reactionsById = useMemo(() => {
+    const map = new Map<number, Reaction[]>();
+    for (const r of reactions) map.set(r.message_id, [...(map.get(r.message_id) ?? []), r]);
+    return map;
+  }, [reactions]);
+  const queued = messages.filter((m) => m.status === 'queued').length;
+  const typingNames = Object.values(typing).map((t) => t.name);
+  const typingText = typingLabel(typingNames);
+  const subtitle = typingText
+    ? tx(typingText.key, typingText.args)
+    : showOnline && online.length > 1
+      ? tx('{0} çevrimiçi', [online.length])
+      : null;
+  const mentionQ = lock('reply').open ? mentionQuery(text) : null;
+  const suggestions = useMemo(
+    () => (mentionQ == null ? [] : suggestUsernames(mentionQ, [...visible].reverse().map((m) => m.profiles?.username), profile?.username)),
+    [mentionQ, visible, profile?.username],
+  );
 
   const loadReactions = useCallback(async (ids: number[]) => {
     if (!ids.length) return;
@@ -133,25 +215,90 @@ export default function ChatRoomScreen() {
     if (data) setReactions((prev) => [...prev.filter((r) => !ids.includes(r.message_id)), ...(data as Reaction[])]);
   }, []);
 
+  // Sunucudan gelen satırı yerleştir: aynı client_id'li bekleyen mesajın yerine geçer.
+  const upsert = useCallback((m: Message) => {
+    setMessages((prev) => {
+      if (prev.some((x) => x.id === m.id)) return prev.map((x) => (x.id === m.id ? m : x));
+      const i = m.client_id ? prev.findIndex((x) => x.client_id === m.client_id) : -1;
+      if (i >= 0) return prev.map((x, j) => (j === i ? m : x));
+      return [...prev, m];
+    });
+  }, []);
+
+  const saveOutbox = useCallback(
+    (all: Message[]) => {
+      writeItem(outboxKey, all.filter((m) => m.status === 'queued').map(({ profiles: _p, ...m }) => m), false);
+    },
+    [outboxKey],
+  );
+
+  // Metin mesajını gönderir: başarılıysa sunucu satırı, bağlantı yoksa kuyruk, diğer hatada "gönderilemedi".
+  const deliver = useCallback(
+    async (p: Message) => {
+      setMessages((prev) => prev.map((x) => (x.client_id === p.client_id ? { ...x, status: 'sending', errorText: undefined } : x)));
+      const { data, error: err } = await supabase
+        .from('messages')
+        .insert({ room_id: p.room_id, user_id: p.user_id, body: p.body, kind: p.kind, macros: p.macros, reply_to: p.reply_to, client_id: p.client_id })
+        .select(SELECT)
+        .single();
+      let row = data as unknown as Message | null;
+      // Önceki deneme aslında yazılmış (yanıt yolda kaybolmuş): kaydı getir.
+      if (err && 'code' in err && err.code === '23505') {
+        const { data: again } = await supabase.from('messages').select(SELECT).eq('user_id', p.user_id).eq('client_id', p.client_id!).single();
+        row = again as unknown as Message | null;
+      }
+      setMessages((prev) => {
+        const next = row
+          ? prev.map((x) => (x.client_id === p.client_id ? row! : x))
+          : prev.map((x) =>
+              x.client_id === p.client_id
+                ? isNetworkError(err)
+                  ? { ...x, status: 'queued' as const }
+                  : { ...x, status: 'failed' as const, errorText: describeError(err) }
+                : x,
+            );
+        saveOutbox(next);
+        return next;
+      });
+      if (row) bump('posts');
+    },
+    [bump, saveOutbox],
+  );
+
+  const flush = useCallback(() => {
+    setMessages((prev) => {
+      prev.filter((m) => m.status === 'queued').forEach((m) => deliver(m));
+      return prev;
+    });
+  }, [deliver]);
+
   useEffect(() => {
     if (!isSupabaseConfigured || !room) return;
     setLoaded(false);
+    atBottom.current = true;
 
-    supabase
-      .from('messages')
-      .select(SELECT)
-      .eq('room_id', room)
-      .order('created_at', { ascending: false })
-      .limit(PAGE)
-      .then(({ data, error: err }) => {
-        if (err) return setLoadError(describeError(err));
-        setLoadError(null);
-        const rows = ((data ?? []) as unknown as Message[]).reverse();
-        setMessages(rows);
-        setLoaded(true);
-        setHasMore(rows.length === PAGE);
-        loadReactions(rows.map((m) => m.id));
-      });
+    Promise.all([
+      supabase.from('messages').select(SELECT).eq('room_id', room).order('created_at', { ascending: false }).limit(PAGE),
+      me ? supabase.from('chat_reads').select('last_read_id').eq('room_id', room).eq('user_id', me).maybeSingle() : null,
+      me ? supabase.rpc('room_seen_upto', { room }) : null,
+      me ? readItem<Message[]>(outboxKey, []) : [],
+    ]).then(([res, read, seen, outbox]) => {
+      if (res.error) return setLoadError(describeError(res.error));
+      setLoadError(null);
+      const rows = ((res.data ?? []) as unknown as Message[]).reverse();
+      const pending = (outbox as Message[]).map((m) => ({ ...m, status: 'queued' as const, profiles: null }));
+      setMessages([...rows, ...pending]);
+      setLoaded(true);
+      setHasMore(rows.length === PAGE);
+      loadReactions(rows.map((m) => m.id));
+      setSeenUpto(Number(seen?.data ?? 0));
+      const lastRead = read?.data ? Number(read.data.last_read_id) : null;
+      const firstUnread = lastRead == null ? undefined : rows.find((m) => m.id > lastRead && m.user_id !== me);
+      setUnreadAfter(firstUnread ? lastRead : null);
+      // Okunmamış varsa en alta değil, okunmamış çizgisine gidilir.
+      if (firstUnread) atBottom.current = false;
+      if (pending.length) pending.forEach((m) => deliver(m));
+    });
 
     if (me) {
       supabase
@@ -159,6 +306,12 @@ export default function ChatRoomScreen() {
         .select('blocked_id')
         .eq('blocker_id', me)
         .then(({ data }) => setBlocked((data ?? []).map((b) => b.blocked_id as string)));
+      supabase
+        .from('message_hides')
+        .select('message_id')
+        .eq('user_id', me)
+        .limit(1000)
+        .then(({ data }) => setHiddenForMe((data ?? []).map((h) => Number(h.message_id))));
     }
 
     const fetchOne = async (id: number) => {
@@ -167,13 +320,37 @@ export default function ChatRoomScreen() {
     };
 
     const channel = supabase
-      .channel(`room:${room}`)
+      .channel(`room:${room}`, { config: { presence: { key: me ?? 'guest' } } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${room}` }, async (p) => {
         const m = await fetchOne(p.new.id as number);
-        if (m) setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        if (!m) return;
+        upsert(m);
+        setTyping((t) => {
+          const { [m.user_id]: _, ...rest } = t;
+          return rest;
+        });
+        if (!atBottom.current && m.user_id !== me) setNewBelow((n) => n + 1);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${room}` }, (p) => {
-        setMessages((prev) => prev.map((x) => (x.id === p.new.id ? { ...x, pinned: Boolean(p.new.pinned), hidden: Boolean(p.new.hidden) } : x)));
+        const n = p.new as Partial<Message> & { id: number };
+        setMessages((prev) =>
+          prev.map((x) =>
+            x.id === n.id
+              ? {
+                  ...x,
+                  body: n.body ?? x.body,
+                  pinned: Boolean(n.pinned),
+                  hidden: Boolean(n.hidden),
+                  edited_at: n.edited_at ?? null,
+                  deleted_at: n.deleted_at ?? null,
+                  image_path: n.image_path ?? null,
+                  audio_path: n.audio_path ?? null,
+                  macros: n.deleted_at ? null : x.macros,
+                  meta: n.deleted_at ? null : x.meta,
+                }
+              : x,
+          ),
+        );
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, (p) => {
         setMessages((prev) => prev.filter((x) => x.id !== p.old.id));
@@ -189,15 +366,83 @@ export default function ChatRoomScreen() {
         const r = p.old as Partial<Reaction>;
         setReactions((prev) => prev.filter((x) => !(x.message_id === r.message_id && x.user_id === r.user_id && x.emoji === r.emoji)));
       })
-      .subscribe();
+      // Yazıyor ve okundu bilgisi veritabanına yazılmaz, sadece odadakilere yayınlanır.
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (!payload?.uid || payload.uid === me) return;
+        setTyping((t) => ({ ...t, [payload.uid]: { name: String(payload.name ?? ''), at: Date.now() } }));
+      })
+      .on('broadcast', { event: 'read' }, ({ payload }) => {
+        if (payload?.uid !== me && typeof payload?.id === 'number') setSeenUpto((s) => Math.max(s, payload.id));
+      })
+      .on('presence', { event: 'sync' }, () => {
+        setOnline(Object.keys(channel.presenceState()));
+      })
+      .subscribe((status) => {
+        // Bağlantı geri gelince kuyruktaki mesajlar gönderilir.
+        if (status === 'SUBSCRIBED') flush();
+      });
+    channelRef.current = channel;
+
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && flush());
+    const timer = setInterval(() => {
+      setTyping((t) => {
+        const now = Date.now();
+        const live = Object.fromEntries(Object.entries(t).filter(([, v]) => now - v.at < 5000));
+        return Object.keys(live).length === Object.keys(t).length ? t : live;
+      });
+    }, 1000);
     return () => {
+      sub.remove();
+      clearInterval(timer);
+      channelRef.current = null;
       supabase.removeChannel(channel);
+      refreshUnread();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, me, loadReactions]);
 
+  // Çevrimiçi görünmeyi kapatan kendini yayınlamaz (ve başkalarını da görmez).
+  useEffect(() => {
+    const ch = channelRef.current;
+    if (!ch || !me) return;
+    if (showOnline) ch.track({ name: profile?.username ?? '' }).catch(() => {});
+    else ch.untrack().catch(() => {});
+  }, [showOnline, me, profile?.username, loaded]);
+
+  // Kuyrukta mesaj varken 15 saniyede bir yeniden dene.
+  useEffect(() => {
+    if (!queued) return;
+    const t = setInterval(flush, 15_000);
+    return () => clearInterval(t);
+  }, [queued, flush]);
+
+  // En alttayken görülen son mesajı okundu say.
+  const markRead = useCallback(() => {
+    if (!me || !room || !atBottom.current) return;
+    const last = [...visible].reverse().find((m) => m.id > 0);
+    if (!last || last.id <= markedUpto.current) return;
+    markedUpto.current = last.id;
+    supabase.rpc('mark_read', { room, last_id: last.id }).then(() => {});
+    channelRef.current?.send({ type: 'broadcast', event: 'read', payload: { uid: me, id: last.id } });
+    setRoomLocal(room, { unread: 0, lastReadId: last.id });
+  }, [me, room, visible]);
+
+  useEffect(() => {
+    const t = setTimeout(markRead, 600);
+    return () => clearTimeout(t);
+  }, [markRead]);
+
+  // İlk açılışta okunmamış çizgisine kaydır.
+  useEffect(() => {
+    if (!loaded || unreadAfter == null) return;
+    const index = rows.findIndex((r) => r.type === 'unread');
+    if (index >= 0) setTimeout(() => list.current?.scrollToIndex({ index, viewPosition: 0.1, animated: false }), 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
+
   async function loadOlder() {
-    const first = messages[0];
-    if (!first || loadingMore) return;
+    const first = messages.find((m) => m.id > 0);
+    if (!first || loadingMore || !hasMore) return 0;
     setLoadingMore(true);
     const { data } = await supabase
       .from('messages')
@@ -206,12 +451,21 @@ export default function ChatRoomScreen() {
       .lt('created_at', first.created_at)
       .order('created_at', { ascending: false })
       .limit(PAGE);
-    const rows = ((data ?? []) as unknown as Message[]).reverse();
-    atBottom.current = false;
-    setMessages((prev) => [...rows, ...prev]);
-    setHasMore(rows.length === PAGE);
+    const older = ((data ?? []) as unknown as Message[]).reverse();
+    setMessages((prev) => [...older, ...prev]);
+    setHasMore(older.length === PAGE);
     setLoadingMore(false);
-    loadReactions(rows.map((m) => m.id));
+    loadReactions(older.map((m) => m.id));
+    return older.length;
+  }
+
+  function onType(value: string) {
+    setText(value);
+    const now = Date.now();
+    if (value.trim() && now - lastTypingSent.current > 3000) {
+      lastTypingSent.current = now;
+      channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: me, name: profile?.username ?? '' } });
+    }
   }
 
   async function attach(camera: boolean) {
@@ -225,36 +479,78 @@ export default function ChatRoomScreen() {
     if ((!body && !photo) || !session || !room) return;
     // Sunucu da reddeder; burada önce kilit ekranını gösterelim.
     if ((replyTo || hasMention(body)) && !lock('reply').open) return setLocked('reply');
-    setSending(true);
     setError(null);
-    try {
-      let image_path: string | null = null;
-      if (photo) {
-        const ext = photo.mime.includes('png') ? 'png' : 'jpg';
-        image_path = await uploadBase64('chat', `${room}/${session.user.id}/${Date.now()}.${ext}`, photo.base64, photo.mime);
-      }
-      // Öğün paylaşımında makrolar otomatik hesaplanıp mesaja eklenir.
-      const macros = kind === 'meal' && body ? sumMacros(parseMeal(body)) : null;
-      const { data: sent, error: err } = await supabase.from('messages').insert({
+
+    if (editing) {
+      setSending(true);
+      const { error: err } = await supabase.rpc('edit_message', { mid: editing.id, new_body: body });
+      setSending(false);
+      if (err) return setError(describeError(err));
+      setMessages((prev) => prev.map((x) => (x.id === editing.id ? { ...x, body, edited_at: new Date().toISOString() } : x)));
+      setEditing(null);
+      setText('');
+      return;
+    }
+
+    // Öğün paylaşımında makrolar otomatik hesaplanıp mesaja eklenir.
+    const macros = kind === 'meal' && body ? sumMacros(parseMeal(body)) : null;
+
+    if (!photo) {
+      // Metin: hemen ekranda "gönderiliyor" olarak görünür, bağlantı yoksa kuyruğa girer.
+      const pending: Message = {
+        id: -Date.now(),
+        client_id: newClientId(),
         room_id: room,
         user_id: session.user.id,
-        body: body || '📷',
-        kind: photo && kind === 'text' ? 'photo' : kind,
+        body,
+        kind,
         macros,
-        image_path,
+        meta: null,
+        image_path: null,
         reply_to: replyTo?.id ?? null,
-      }).select(SELECT).single();
+        pinned: false,
+        hidden: false,
+        created_at: new Date().toISOString(),
+        profiles: profile ? { username: profile.username, role: profile.role ?? null, avatar_url: profile.avatar_url, xp: profile.xp, tier: profile.tier } : null,
+        status: 'sending',
+      };
+      setMessages((prev) => [...prev, pending]);
+      tap();
+      atBottom.current = true;
+      setText('');
+      setReplyTo(null);
+      deliver(pending);
+      return;
+    }
+
+    setSending(true);
+    try {
+      const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+      const image_path = await uploadBase64('chat', `${room}/${session.user.id}/${Date.now()}.${ext}`, photo.base64, photo.mime);
+      const { data: sent, error: err } = await supabase
+        .from('messages')
+        .insert({
+          room_id: room,
+          user_id: session.user.id,
+          body: body || '📷',
+          kind: kind === 'text' ? 'photo' : kind,
+          macros,
+          image_path,
+          reply_to: replyTo?.id ?? null,
+          client_id: newClientId(),
+        })
+        .select(SELECT)
+        .single();
       if (err) throw err;
-      // Canlı güncelleme gecikse bile kendi mesajın hemen görünsün.
-      const m = sent as unknown as Message;
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      upsert(sent as unknown as Message);
       atBottom.current = true;
       bump('posts');
       setText('');
       setPhoto(null);
       setReplyTo(null);
     } catch (e) {
-      setError(describeError(e));
+      // Fotoğraf yazı alanında kalır: tekrar göndere basmak yeniden dener.
+      setError(isNetworkError(e) ? tx('Bağlantı yok. Fotoğraf duruyor, bağlanınca tekrar gönder.') : describeError(e));
     } finally {
       setSending(false);
     }
@@ -269,12 +565,11 @@ export default function ChatRoomScreen() {
       const audio_path = await uploadFile('chat', `${room}/${session.user.id}/${Date.now()}.${mime === 'audio/webm' ? 'webm' : 'm4a'}`, uri, mime);
       const { data: sent, error: err } = await supabase
         .from('messages')
-        .insert({ room_id: room, user_id: session.user.id, body: '🎤', kind: 'text', audio_path, audio_ms: ms, reply_to: replyTo?.id ?? null })
+        .insert({ room_id: room, user_id: session.user.id, body: '🎤', kind: 'text', audio_path, audio_ms: ms, reply_to: replyTo?.id ?? null, client_id: newClientId() })
         .select(SELECT)
         .single();
       if (err) throw err;
-      const m = sent as unknown as Message;
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+      upsert(sent as unknown as Message);
       atBottom.current = true;
       bump('posts');
       setReplyTo(null);
@@ -286,7 +581,7 @@ export default function ChatRoomScreen() {
   }
 
   async function toggleReaction(m: Message, emoji: string) {
-    if (!me || !canPost) return;
+    if (!me || !canPost || m.id < 0) return;
     const mine = reactions.find((r) => r.message_id === m.id && r.user_id === me && r.emoji === emoji);
     if (mine) {
       setReactions((prev) => prev.filter((r) => r !== mine));
@@ -298,11 +593,22 @@ export default function ChatRoomScreen() {
     }
   }
 
-  // Mesaj işlemleri: tepki, yanıt, şikayet, engelle; koç için sabitle, sil, sustur.
-  async function run(what: 'reply' | 'report' | 'block' | 'pin' | 'unhide' | 'delete' | 'mute', m: Message) {
+  // Mesaj işlemleri: yanıt, düzenle, kopyala, şikayet, engelle; koç için sabitle, sustur.
+  async function run(what: 'reply' | 'edit' | 'copy' | 'report' | 'block' | 'pin' | 'unhide' | 'mute', m: Message) {
     setAction(null);
     if (!me) return;
     if (what === 'reply') return lock('reply').open ? setReplyTo(m) : setLocked('reply');
+    if (what === 'edit') {
+      setEditing(m);
+      setReplyTo(null);
+      setPhoto(null);
+      setText(m.body === '📷' ? '' : m.body);
+      return;
+    }
+    if (what === 'copy') {
+      await Clipboard.setStringAsync(m.body);
+      return setNotice(tx('Kopyalandı.'));
+    }
     let err: { message: string } | null = null;
     if (what === 'report') {
       ({ error: err } = await supabase.from('reports').insert({ message_id: m.id, reporter_id: me, reason: 'uygunsuz' }));
@@ -321,9 +627,6 @@ export default function ChatRoomScreen() {
     } else if (what === 'unhide') {
       ({ error: err } = await supabase.from('messages').update({ hidden: false }).eq('id', m.id));
       if (!err) setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, hidden: false } : x)));
-    } else if (what === 'delete') {
-      ({ error: err } = await supabase.from('messages').delete().eq('id', m.id));
-      if (!err) setMessages((prev) => prev.filter((x) => x.id !== m.id));
     } else if (what === 'mute') {
       ({ error: err } = await supabase.rpc('mute_user', { target: m.user_id, minutes: 60 * 24 }));
       if (!err) setNotice(tx('@{0} 24 saat susturuldu.', [m.profiles?.username ?? 'kullanıcı']));
@@ -331,19 +634,136 @@ export default function ChatRoomScreen() {
     if (err) setNotice(err.message);
   }
 
-  function scrollTo(id: number) {
-    const index = visible.findIndex((m) => m.id === id);
-    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.3, animated: true });
+  async function remove(m: Message, forAll: boolean) {
+    setDeleting(null);
+    if (!me) return;
+    // Gönderilemeyen mesaj sadece yerelde durur.
+    if (m.id < 0) {
+      setMessages((prev) => {
+        const next = prev.filter((x) => x.client_id !== m.client_id);
+        saveOutbox(next);
+        return next;
+      });
+      return;
+    }
+    if (!forAll) {
+      const { error: err } = await supabase.from('message_hides').insert({ user_id: me, message_id: m.id });
+      if (err && !('code' in err && err.code === '23505')) return setNotice(describeError(err));
+      setHiddenForMe((h) => [...h, m.id]);
+      return;
+    }
+    // Kendi dosyanı depodan da sil (başkasının dosyasını koç 5. aşamadaki temizlikle siler).
+    const files = [m.image_path, m.audio_path].filter((p): p is string => !!p && m.user_id === me);
+    if (files.length) await supabase.storage.from('chat').remove(files);
+    const { error: err } = await supabase.rpc('delete_message', { mid: m.id });
+    if (err) return setNotice(describeError(err));
+    setMessages((prev) =>
+      prev.map((x) =>
+        x.id === m.id ? { ...x, deleted_at: new Date().toISOString(), body: '—', image_path: null, audio_path: null, macros: null, meta: null, pinned: false } : x,
+      ),
+    );
   }
 
+  async function setNotify(mode: NotifyMode) {
+    if (!room) return;
+    setRoomLocal(room, { notify: mode });
+    const { error: err } = await supabase.rpc('set_room_notify', { room, mode });
+    if (err) setNotice(describeError(err));
+  }
+
+  function rowIndexOf(id: number) {
+    return rows.findIndex((r) => r.type === 'msg' && r.message.id === id);
+  }
+
+  function scrollTo(id: number) {
+    const index = rowIndexOf(id);
+    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.3, animated: true });
+    return index >= 0;
+  }
+
+  // Aramada bulunan eski mesaja git: yüklü değilse eski sayfaları yükleyerek bulur (en fazla 20 sayfa).
+  async function jumpTo(id: number) {
+    setSearchOpen(false);
+    atBottom.current = false;
+    if (byId.has(id)) return setTimeout(() => scrollTo(id), 50);
+    for (let i = 0; i < 20; i++) {
+      const got = await loadOlder();
+      if (!got) break;
+      const { data } = await supabase.from('messages').select('id').eq('room_id', room).eq('id', id).maybeSingle();
+      if (!data) break;
+      const first = await new Promise<number>((resolve) => setMessages((prev) => (resolve(prev.find((m) => m.id > 0)?.id ?? 0), prev)));
+      if (first <= id) break;
+    }
+    setTimeout(() => scrollTo(id), 150);
+  }
+
+  function toBottom() {
+    atBottom.current = true;
+    setNewBelow(0);
+    setAwayFromBottom(false);
+    list.current?.scrollToEnd({ animated: true });
+  }
+
+  // Liste satırlarının her render'da değişmeyen işleyicileri (MessageBubble memo'su bozulmasın).
+  const latest = useRef({ toggleReaction, setAction, scrollTo, deliver, run });
+  latest.current = { toggleReaction, setAction, scrollTo, deliver, run };
+  const handlers = useMemo(
+    () => ({
+      react: (m: Message, e: string) => latest.current.toggleReaction(m, e),
+      longPress: (m: Message) => latest.current.setAction(m),
+      replyPress: (m: Message) => m.reply_to && latest.current.scrollTo(m.reply_to),
+      retry: (m: Message) => latest.current.deliver(m),
+      // Sağa kaydırınca yanıtla, çift dokununca 💪.
+      swipeReply: (m: Message) => latest.current.run('reply', m),
+      doubleTap: (m: Message) => latest.current.toggleReaction(m, '💪'),
+    }),
+    [],
+  );
+
   const canSend = (text.trim().length > 0 || photo != null) && !sending;
+  const editable = (m: Message) => m.user_id === me && m.id > 0 && EDITABLE_KINDS.includes(m.kind) && canEdit(m);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ChatBackdrop room={room ?? ''} />
-      <Stack.Screen options={{ title: tx(ROOM_NAMES[room ?? ''] ?? 'CHAT'), headerTransparent: false }} />
+      <ChatBackdrop room={room ?? ''} look={backdrop} />
+      <Stack.Screen
+        options={{
+          headerTransparent: false,
+          headerTitle: () => (
+            <View style={{ alignItems: Platform.OS === 'ios' ? 'center' : 'flex-start' }}>
+              <Text style={styles.headerTitle}>{tx(ROOM_NAMES[room ?? ''] ?? 'CHAT')}</Text>
+              {subtitle && (
+                <Text numberOfLines={1} style={[styles.headerSub, typingText && { color: colors.accentBright }]}>
+                  {subtitle}
+                </Text>
+              )}
+            </View>
+          ),
+          headerRight: () => (
+            <Row gap={spacing.md}>
+              <PressScale onPress={() => setSearchOpen(true)}>
+                <Icon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={20} color={colors.text} />
+              </PressScale>
+              {me && (
+                <PressScale onPress={() => setMenuOpen(true)}>
+                  <Icon
+                    name={
+                      notify === 'none'
+                        ? { ios: 'bell.slash.fill', android: 'notifications_off', web: 'notifications_off' }
+                        : { ios: 'bell.fill', android: 'notifications', web: 'notifications' }
+                    }
+                    size={20}
+                    color={colors.text}
+                  />
+                </PressScale>
+              )}
+            </Row>
+          ),
+        }}
+      />
       <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+        {/* Android uçtan uca (edge-to-edge) olduğu için iki platformda da padding gerekir. */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
           {pinned && (
             <PressScale onPress={() => scrollTo(pinned.id)} style={styles.pinned}>
               <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={15} color={colors.fat} />
@@ -357,19 +777,36 @@ export default function ChatRoomScreen() {
           )}
           <FlatList
             ref={list}
-            data={visible}
-            keyExtractor={(m) => String(m.id)}
-            contentContainerStyle={{ padding: spacing.md, gap: spacing.md, flexGrow: 1 }}
-            onScrollToIndexFailed={() => {}}
+            data={rows}
+            keyExtractor={(r) => (r.type === 'msg' && r.message.client_id && r.message.id < 0 ? `c${r.message.client_id}` : r.key)}
+            contentContainerStyle={{ padding: spacing.md, flexGrow: 1 }}
+            initialNumToRender={20}
+            maxToRenderPerBatch={12}
+            windowSize={11}
+            removeClippedSubviews={Platform.OS === 'android'}
+            // Eski mesajlar üste eklenince görünen yer kaymasın.
+            maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
+            onScrollToIndexFailed={(info) => {
+              list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+              setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.2, animated: false }), 100);
+            }}
             onScroll={(e) => {
               const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-              atBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 120;
+              const bottom = contentOffset.y + layoutMeasurement.height >= contentSize.height - 120;
+              atBottom.current = bottom;
+              if (bottom !== !awayFromBottom) setAwayFromBottom(!bottom);
+              if (bottom) {
+                if (newBelow) setNewBelow(0);
+                markRead();
+              }
+              // Üste yaklaşınca eski mesajlar kendiliğinden yüklenir.
+              if (contentOffset.y < 200 && hasMore && !loadingMore && loaded) loadOlder();
             }}
             scrollEventThrottle={64}
             onContentSizeChange={() => atBottom.current && list.current?.scrollToEnd({ animated: false })}
             ListHeaderComponent={
               hasMore ? (
-                <View style={{ alignItems: 'center' }}>
+                <View style={{ alignItems: 'center', paddingBottom: spacing.md }}>
                   {loadingMore ? (
                     <ActivityIndicator color={colors.textMuted} />
                   ) : (
@@ -378,6 +815,7 @@ export default function ChatRoomScreen() {
                 </View>
               ) : undefined
             }
+            ListFooterComponent={typingNames.length > 0 ? <TypingBubble /> : undefined}
             ListEmptyComponent={
               !loaded && isSupabaseConfigured && !loadError ? (
                 <SkeletonList variant="chat" count={6} />
@@ -398,24 +836,51 @@ export default function ChatRoomScreen() {
                 </View>
               )
             }
-            renderItem={({ item }) => (
-              <MessageBubble
-                message={item}
-                mine={item.user_id === me}
-                reply={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
-                hasReply={item.reply_to != null}
-                reactions={reactions.filter((r) => r.message_id === item.id)}
-                me={me}
-                onReact={(e) => toggleReaction(item, e)}
-                onLongPress={() => me && setAction(item)}
-                onReplyPress={() => item.reply_to && scrollTo(item.reply_to)}
-              />
-            )}
+            renderItem={({ item }) =>
+              item.type === 'date' ? (
+                <View style={styles.dateRow}>
+                  <Text style={styles.dateText}>{tx(item.label)}</Text>
+                </View>
+              ) : item.type === 'unread' ? (
+                <View style={styles.unreadRow}>
+                  <View style={styles.unreadLine} />
+                  <Text style={styles.unreadText}>{tx('Okunmamış mesajlar')}</Text>
+                  <View style={styles.unreadLine} />
+                </View>
+              ) : (
+                <MessageBubble
+                  message={item.message}
+                  first={item.first}
+                  last={item.last}
+                  mine={item.message.user_id === me}
+                  online={showOnline && online.includes(item.message.user_id)}
+                  status={item.message.user_id === me ? statusOf(item.message, seenUpto) : null}
+                  reply={item.message.reply_to ? (byId.get(item.message.reply_to) ?? null) : null}
+                  reactions={reactionsById.get(item.message.id)}
+                  me={me}
+                  handlers={handlers}
+                />
+              )
+            }
           />
+
+          {(newBelow > 0 || awayFromBottom) && loaded && (
+            <PressScale onPress={toBottom} style={styles.toBottom}>
+              {newBelow > 0 && <Text style={styles.toBottomText}>{tx('{0} yeni', [newBelow])}</Text>}
+              <Icon name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} size={18} color={colors.text} />
+            </PressScale>
+          )}
 
           {loadError && (
             <View style={styles.notice}>
               <Body style={{ flex: 1, fontSize: 13, color: colors.danger }}>{loadError}</Body>
+            </View>
+          )}
+
+          {queued > 0 && (
+            <View style={styles.notice}>
+              <Icon name={{ ios: 'wifi.slash', android: 'wifi_off', web: 'wifi_off' }} size={14} color={colors.textMuted} />
+              <Body style={{ flex: 1, fontSize: 13 }}>{tx('{0} mesaj bağlantı bekliyor, bağlanınca gönderilecek.', [queued])}</Body>
             </View>
           )}
 
@@ -428,15 +893,22 @@ export default function ChatRoomScreen() {
 
           {canPost && !muted ? (
             <View style={styles.composer}>
-              {replyTo && (
+              {(replyTo || editing) && (
                 <Row gap={spacing.sm} style={styles.replyBar}>
                   <View style={{ flex: 1 }}>
-                    <Label style={{ color: colors.accentBright }}>{tx('@{0} yanıtlanıyor', [replyTo.profiles?.username ?? 'anonim'])}</Label>
+                    <Label style={{ color: colors.accentBright }}>
+                      {editing ? tx('Mesajı düzenliyorsun') : tx('@{0} yanıtlanıyor', [replyTo!.profiles?.username ?? 'anonim'])}
+                    </Label>
                     <Text numberOfLines={1} style={styles.replyText}>
-                      {replyTo.body}
+                      {(editing ?? replyTo)!.body}
                     </Text>
                   </View>
-                  <PressScale onPress={() => setReplyTo(null)}>
+                  <PressScale
+                    onPress={() => {
+                      if (editing) setText('');
+                      setEditing(null);
+                      setReplyTo(null);
+                    }}>
                     <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={18} color={colors.textMuted} />
                   </PressScale>
                 </Row>
@@ -452,22 +924,31 @@ export default function ChatRoomScreen() {
                   </PressScale>
                 </Row>
               )}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.xs }}>
-                {KINDS.map((k) => (
-                  <Chip key={k.kind} label={k.label} icon={k.icon} active={kind === k.kind} onPress={() => setKind(k.kind)} />
-                ))}
-              </ScrollView>
-              {kind === 'meal' && preview.kcal > 0 && (
+              {suggestions.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: spacing.xs }}>
+                  {suggestions.map((u) => (
+                    <Chip key={u} label={`@${u}`} onPress={() => setText((t) => applyMention(t, u))} />
+                  ))}
+                </ScrollView>
+              )}
+              {kind !== 'text' && !editing && (
+                <Row gap={spacing.xs}>
+                  <Chip label={KINDS.find((k) => k.kind === kind)?.label ?? ''} icon={KINDS.find((k) => k.kind === kind)?.icon} active onPress={() => setKind('text')} />
+                  <Icon name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} size={16} color={colors.textMuted} />
+                </Row>
+              )}
+              {kind === 'meal' && preview.kcal > 0 && !editing && (
                 <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
                   ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>P {preview.protein}</Text> ·{' '}
                   <Text style={{ color: colors.carb }}>K {preview.carb}</Text> · <Text style={{ color: colors.fat }}>Y {preview.fat}</Text>
                 </Mono>
               )}
-              <Row gap={spacing.sm} style={{ alignItems: 'flex-end' }}>
-                <PressScale onPress={() => attach(false)} onLongPress={() => attach(true)} style={styles.attach}>
-                  <Icon name={{ ios: 'photo.on.rectangle', android: 'add_photo_alternate', web: 'add_photo_alternate' }} size={20} color={lock('photo').open ? colors.text : colors.textMuted} />
-                  {!lock('photo').open && <LockDot />}
-                </PressScale>
+              <View style={styles.capsule}>
+                {!editing && (
+                  <PressScale onPress={() => setAddOpen(true)} style={styles.attach}>
+                    <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={22} color={colors.text} />
+                  </PressScale>
+                )}
                 <View style={{ flex: 1 }}>
                   {recMs != null ? (
                     <Row gap={spacing.sm} style={styles.recording}>
@@ -478,17 +959,20 @@ export default function ChatRoomScreen() {
                       </Body>
                     </Row>
                   ) : (
-                    <Input
+                    <TextInput
                       value={text}
-                      onChangeText={setText}
-                      placeholder={KINDS.find((k) => k.kind === kind)?.placeholder}
+                      onChangeText={onType}
+                      placeholder={tx(editing ? 'Mesajı düzenle' : (KINDS.find((k) => k.kind === kind)?.placeholder ?? ''))}
+                      placeholderTextColor={colors.textDim}
                       multiline
+                      // Web'de çok satırlı alan varsayılan 2 satır açılıyor.
+                      numberOfLines={Platform.OS === 'web' ? 1 : undefined}
                       maxLength={2000}
-                      style={{ maxHeight: 120 }}
+                      style={styles.input}
                     />
                   )}
                 </View>
-                {!canSend && !sending && !text.trim() && !photo ? (
+                {!canSend && !sending && !text.trim() && !photo && !editing ? (
                   lock('voice').open ? (
                     <VoiceRecordButton style={styles.send} onDone={sendVoice} onTick={setRecMs} onError={setError} />
                   ) : (
@@ -503,11 +987,15 @@ export default function ChatRoomScreen() {
                     {sending ? (
                       <ActivityIndicator color={colors.primaryText} />
                     ) : (
-                      <Icon name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} size={20} color={colors.primaryText} />
+                      <Icon
+                        name={editing ? { ios: 'checkmark', android: 'check', web: 'check' } : { ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }}
+                        size={20}
+                        color={colors.primaryText}
+                      />
                     )}
                   </PressScale>
                 )}
-              </Row>
+              </View>
               {error && <Label style={{ color: colors.danger }}>{error}</Label>}
             </View>
           ) : (
@@ -531,7 +1019,7 @@ export default function ChatRoomScreen() {
       <Sheet visible={action != null} onClose={() => setAction(null)}>
         {action && (
           <>
-            {canPost && (
+            {canPost && action.id > 0 && !action.deleted_at && (
               <Row style={{ justifyContent: 'space-around' }}>
                 {EMOJIS.map((e) => (
                   <PressScale
@@ -547,8 +1035,16 @@ export default function ChatRoomScreen() {
               </Row>
             )}
             <View>
-              {canPost && <ActionRow icon={lock('reply').open ? { ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Yanıtla" onPress={() => run('reply', action)} />}
-              {isCoach && (
+              {canPost && action.id > 0 && !action.deleted_at && (
+                <ActionRow icon={lock('reply').open ? { ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }} label="Yanıtla" onPress={() => run('reply', action)} />
+              )}
+              {editable(action) && !action.deleted_at && (
+                <ActionRow icon={{ ios: 'pencil', android: 'edit', web: 'edit' }} label="Düzenle" onPress={() => run('edit', action)} />
+              )}
+              {!action.deleted_at && action.body !== '📷' && action.body !== '🎤' && (
+                <ActionRow icon={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }} label="Kopyala" onPress={() => run('copy', action)} />
+              )}
+              {staff && action.id > 0 && !action.deleted_at && (
                 <>
                   <ActionRow
                     icon={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }}
@@ -563,9 +1059,15 @@ export default function ChatRoomScreen() {
                   )}
                 </>
               )}
-              {(isCoach || action.user_id === me) && (
-                <ActionRow icon={{ ios: 'trash.fill', android: 'delete', web: 'delete' }} label="Mesajı sil" danger onPress={() => run('delete', action)} />
-              )}
+              <ActionRow
+                icon={{ ios: 'trash.fill', android: 'delete', web: 'delete' }}
+                label="Sil"
+                danger
+                onPress={() => {
+                  setDeleting(action);
+                  setAction(null);
+                }}
+              />
               {action.user_id !== me && action.profiles?.username && (
                 <ActionRow
                   icon={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }}
@@ -577,7 +1079,7 @@ export default function ChatRoomScreen() {
                   }}
                 />
               )}
-              {action.user_id !== me && (
+              {action.user_id !== me && !action.deleted_at && (
                 <>
                   <ActionRow icon={{ ios: 'flag.fill', android: 'flag', web: 'flag' }} label="Şikayet et" danger onPress={() => run('report', action)} />
                   <ActionRow icon={{ ios: 'hand.raised.fill', android: 'block', web: 'block' }} label="Kullanıcıyı engelle" danger onPress={() => run('block', action)} />
@@ -587,7 +1089,154 @@ export default function ChatRoomScreen() {
           </>
         )}
       </Sheet>
+
+      <Sheet visible={deleting != null} onClose={() => setDeleting(null)} title="Mesajı sil">
+        {deleting && (
+          <View>
+            {(deleting.user_id === me || staff) && !deleting.deleted_at && (
+              <ActionRow icon={{ ios: 'trash.fill', android: 'delete_forever', web: 'delete_forever' }} label="Herkesten sil" danger onPress={() => remove(deleting, true)} />
+            )}
+            {deleting.id > 0 && (
+              <ActionRow icon={{ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' }} label="Benden sil" onPress={() => remove(deleting, false)} />
+            )}
+            {deleting.id < 0 && (
+              <ActionRow icon={{ ios: 'trash', android: 'delete', web: 'delete' }} label="Gönderilmeyen mesajı sil" danger onPress={() => remove(deleting, true)} />
+            )}
+            <ActionRow icon={{ ios: 'xmark', android: 'close', web: 'close' }} label="Vazgeç" onPress={() => setDeleting(null)} />
+          </View>
+        )}
+      </Sheet>
+
+      <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Sohbet ayarları">
+        <View style={{ gap: spacing.md }}>
+          <Label>Bildirimler</Label>
+          {NOTIFY_OPTIONS.map((o) => (
+            <PressScale key={o.mode} onPress={() => setNotify(o.mode)} style={[styles.option, notify === o.mode && styles.optionActive]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.optionTitle}>{o.label}</Text>
+                <Body muted style={{ fontSize: 12.5 }}>
+                  {o.hint}
+                </Body>
+              </View>
+              {notify === o.mode && <Icon name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={18} color={colors.accentBright} />}
+            </PressScale>
+          ))}
+          <Row gap={spacing.md}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.optionTitle}>Çevrimiçi görün</Text>
+              <Body muted style={{ fontSize: 12.5 }}>
+                Kapatırsan çevrimiçi olduğun görünmez, sen de başkalarınınkini görmezsin.
+              </Body>
+            </View>
+            <Switch value={showOnline} onValueChange={setShowOnline} />
+          </Row>
+          <Label>Arka plan</Label>
+          <Row gap={spacing.xs} style={{ flexWrap: 'wrap' }}>
+            {BACKDROPS.map((b) => {
+              const open = !b.tier || isCoach || TIER_RANK[tier] >= TIER_RANK[b.tier];
+              return (
+                <Chip
+                  key={b.id}
+                  label={b.label}
+                  icon={open ? undefined : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+                  active={backdrop === b.id}
+                  onPress={() => {
+                    if (open) return setBackdrop(b.id);
+                    setMenuOpen(false);
+                    router.push('/plans');
+                  }}
+                />
+              );
+            })}
+          </Row>
+        </View>
+      </Sheet>
+
+      <Sheet visible={addOpen} onClose={() => setAddOpen(false)} title="Ekle">
+        <View>
+          <ActionRow
+            icon={lock('photo').open ? { ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+            label="Galeriden fotoğraf"
+            onPress={() => {
+              setAddOpen(false);
+              attach(false);
+            }}
+          />
+          {Platform.OS !== 'web' && (
+            <ActionRow
+              icon={lock('photo').open ? { ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' } : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+              label="Kamera"
+              onPress={() => {
+                setAddOpen(false);
+                attach(true);
+              }}
+            />
+          )}
+          {KINDS.filter((k) => k.kind !== 'text').map((k) => (
+            <ActionRow
+              key={k.kind}
+              icon={k.icon}
+              label={k.label}
+              onPress={() => {
+                setKind(k.kind);
+                setAddOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
+
+      <ChatSearchSheet visible={searchOpen} room={room ?? ''} onClose={() => setSearchOpen(false)} onPick={jumpTo} />
     </View>
+  );
+}
+
+// Sohbette arama: metinde geçen kelimeyle eski mesajları bulur, dokununca oraya gider.
+function ChatSearchSheet({ visible, room, onClose, onPick }: { visible: boolean; room: string; onClose: () => void; onPick: (id: number) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<Message[] | null>(null);
+
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) return setResults(null);
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('messages')
+        .select(SELECT)
+        .eq('room_id', room)
+        .is('deleted_at', null)
+        .ilike('body', `%${term.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      setResults((data ?? []) as unknown as Message[]);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, room]);
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Sohbette ara">
+      <View style={{ gap: spacing.md }}>
+        <Input value={q} onChangeText={setQ} placeholder="Kelime yaz" autoFocus returnKeyType="search" />
+        {results && results.length === 0 && <Body muted>Sonuç yok.</Body>}
+        <ScrollView style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled">
+          {results?.map((m) => (
+            <PressScale key={m.id} onPress={() => onPick(m.id)} style={styles.searchRow}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text style={styles.username}>@{m.profiles?.username ?? 'anonim'}</Text>
+                <Text style={[styles.time, { color: colors.textDim }]}>
+                  {new Date(m.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
+                </Text>
+              </Row>
+              <Text raw numberOfLines={2} style={styles.replyText}>
+                {m.body}
+              </Text>
+            </PressScale>
+          ))}
+        </ScrollView>
+      </View>
+    </Sheet>
   );
 }
 
@@ -622,26 +1271,37 @@ function ActionRow({ icon, label, onPress, danger }: { icon: IconName; label: st
   );
 }
 
-function MessageBubble({
+type BubbleHandlers = {
+  react: (m: Message, emoji: string) => void;
+  longPress: (m: Message) => void;
+  replyPress: (m: Message) => void;
+  retry: (m: Message) => void;
+  swipeReply: (m: Message) => void;
+  doubleTap: (m: Message) => void;
+};
+
+const MessageBubble = memo(function MessageBubble({
   message,
+  first,
+  last,
   mine,
+  online,
+  status,
   reply,
-  hasReply,
   reactions,
   me,
-  onReact,
-  onLongPress,
-  onReplyPress,
+  handlers,
 }: {
   message: Message;
+  first: boolean;
+  last: boolean;
   mine: boolean;
+  online: boolean;
+  status: SendStatus | null;
   reply: Message | null;
-  hasReply: boolean;
-  reactions: Reaction[];
+  reactions?: Reaction[];
   me?: string;
-  onReact: (emoji: string) => void;
-  onLongPress: () => void;
-  onReplyPress: () => void;
+  handlers: BubbleHandlers;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -651,84 +1311,190 @@ function MessageBubble({
   const framed = bandOf(levelOf(xp)).frame != null;
   const time = new Date(message.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   const ink = mine ? colors.primaryText : colors.text;
+  const deleted = message.deleted_at != null;
   const grouped = EMOJIS.map((e) => ({
     emoji: e,
-    count: reactions.filter((r) => r.emoji === e).length,
-    mine: reactions.some((r) => r.emoji === e && r.user_id === me),
+    count: reactions?.filter((r) => r.emoji === e).length ?? 0,
+    mine: reactions?.some((r) => r.emoji === e && r.user_id === me) ?? false,
   })).filter((g) => g.count > 0);
 
+  // Sağa kaydırınca yanıtla (WhatsApp gibi). Ek paket gerekmesin diye PanResponder.
+  const dx = useRef(new RNAnimated.Value(0)).current;
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => !deleted && message.id > 0 && g.dx > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+        onPanResponderMove: (_, g) => dx.setValue(Math.max(0, Math.min(72, g.dx))),
+        onPanResponderRelease: (_, g) => {
+          if (g.dx > 56) {
+            tap();
+            handlers.swipeReply(message);
+          }
+          RNAnimated.spring(dx, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
+        },
+        onPanResponderTerminate: () => RNAnimated.spring(dx, { toValue: 0, useNativeDriver: true }).start(),
+      }),
+    [dx, deleted, message, handlers],
+  );
+  const lastTap = useRef(0);
+  const press = () => {
+    if (status === 'failed') return handlers.retry(message);
+    const now = Date.now();
+    if (now - lastTap.current < 280 && message.id > 0 && !deleted) {
+      tap();
+      handlers.doubleTap(message);
+      lastTap.current = 0;
+    } else lastTap.current = now;
+  };
+  // Yeni gelen mesaj aşağıdan kayarak girer; geçmiş mesajlar hareketsiz yüklenir.
+  const fresh = Date.now() - new Date(message.created_at).getTime() < 8000;
+
+  // Kısa yazı mesajında saat yazının yanına sığar (ayrı satır kaplamaz).
+  const inline = deleted || (!message.audio_path && !(message.kind === 'workout' && message.meta) && !message.macros && !message.image_path);
+  const metaRow = (
+    <Row gap={4} style={{ alignSelf: 'flex-end', marginLeft: 'auto', paddingTop: 2 }}>
+      {message.edited_at && !deleted && <Text style={[styles.time, mine && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
+      <Text style={[styles.time, mine && !deleted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
+      {status && !deleted && <StatusMark status={status} />}
+    </Row>
+  );
+
   return (
-    <Row gap={spacing.sm} style={{ alignItems: 'flex-end', flexDirection: mine ? 'row-reverse' : 'row' }}>
-      {!mine && (
-        <AvatarRing tier={message.profiles?.tier} xp={xp} size={32} still>
-          <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={32} />
-        </AvatarRing>
-      )}
+    <Animated.View entering={fresh ? FadeInDown.duration(220) : undefined}>
+    <RNAnimated.View {...swipe.panHandlers} style={{ transform: [{ translateX: dx }] }}>
+    <RNAnimated.View pointerEvents="none" style={[styles.swipeIcon, { opacity: dx.interpolate({ inputRange: [0, 56], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
+      <Icon name={{ ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' }} size={16} color={colors.text} />
+    </RNAnimated.View>
+    <Row gap={spacing.sm} style={{ alignItems: 'flex-end', flexDirection: mine ? 'row-reverse' : 'row', marginTop: first ? spacing.sm : 2 }}>
+      {!mine &&
+        (last ? (
+          <View>
+            <AvatarRing tier={message.profiles?.tier} xp={xp} size={28} still>
+              <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={28} />
+            </AvatarRing>
+            {online && <View style={[styles.onlineDot, { borderColor: colors.background }]} />}
+          </View>
+        ) : (
+          <View style={{ width: 28 }} />
+        ))}
       <View style={{ maxWidth: '80%', gap: 4, alignItems: mine ? 'flex-end' : 'flex-start' }}>
-        <LevelFrame xp={xp} radius={mine ? styles.frameMine : styles.frameOther}>
-        <PressScale
-          onLongPress={onLongPress}
-          delayLongPress={300}
-          style={[message.hidden && { opacity: 0.55 }, styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther, coach && !mine && styles.bubbleCoach, framed && { borderWidth: 0 }]}>
-          <Row style={{ justifyContent: 'space-between', gap: spacing.md }}>
-            {!mine && (
-              <Row gap={8}>
-                {message.profiles?.username ? (
-                  <LevelName username={message.profiles.username} xp={xp} style={styles.username} />
-                ) : (
-                  <Text style={styles.username}>@anonim</Text>
+        <LevelFrame xp={deleted ? 0 : xp} radius={mine ? styles.frameMine : styles.frameOther}>
+          <PressScale
+            onLongPress={() => me && handlers.longPress(message)}
+            onPress={press}
+            delayLongPress={300}
+            style={[
+              message.hidden && { opacity: 0.55 },
+              styles.bubble,
+              mine ? styles.bubbleMine : styles.bubbleOther,
+              coach && !mine && styles.bubbleCoach,
+              framed && !deleted && { borderWidth: 0 },
+              deleted && styles.bubbleDeleted,
+              !last && (mine ? { borderBottomRightRadius: 18 } : { borderBottomLeftRadius: 18 }),
+            ]}>
+            {(!mine && first) || message.hidden || message.pinned || (meta && message.kind !== 'text' && message.kind !== 'photo' && !deleted) ? (
+              <Row style={{ justifyContent: 'space-between', gap: spacing.md }}>
+                {!mine && first && (
+                  <Row gap={8}>
+                    {message.profiles?.username ? (
+                      <LevelName username={message.profiles.username} xp={xp} style={styles.username} />
+                    ) : (
+                      <Text style={styles.username}>@anonim</Text>
+                    )}
+                    <LevelBadge xp={xp} />
+                    {coach && (
+                      <Tag color={colors.primaryText} bg={colors.fat}>
+                        Koç
+                      </Tag>
+                    )}
+                  </Row>
                 )}
-                <LevelBadge xp={xp} />
-                {coach && (
-                  <Tag color={colors.primaryText} bg={colors.fat}>
-                    Koç
+                {message.hidden && (
+                  <Tag color={colors.danger} bg={colors.dangerSoft}>
+                    Şikayetle gizlendi
+                  </Tag>
+                )}
+                {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={mine ? colors.primaryText : colors.fat} />}
+                {message.kind !== 'text' && message.kind !== 'photo' && meta && !deleted && (
+                  <Tag color={mine ? colors.primaryText : colors.accentBright} bg={mine ? colors.overlay : colors.accentSoft}>
+                    {meta.label}
                   </Tag>
                 )}
               </Row>
+            ) : null}
+            {deleted ? (
+              <View style={styles.inline}>
+                <Row gap={6}>
+                  <Icon name={{ ios: 'nosign', android: 'block', web: 'block' }} size={13} color={colors.textMuted} />
+                  <Text style={[styles.text, styles.deletedText]}>Bu mesaj silindi</Text>
+                </Row>
+                {metaRow}
+              </View>
+            ) : (
+              <>
+                {message.reply_to != null && (
+                  <PressScale onPress={() => handlers.replyPress(message)} style={[styles.quote, mine && { borderLeftColor: colors.primaryText }]}>
+                    <Text style={[styles.quoteUser, mine && { color: colors.primaryText }]}>@{reply?.profiles?.username ?? '...'}</Text>
+                    <Text raw numberOfLines={2} style={[styles.quoteText, mine && { color: colors.primaryText }]}>
+                      {reply?.deleted_at ? tx('Bu mesaj silindi') : (reply?.body ?? tx('Önceki bir mesaj'))}
+                    </Text>
+                  </PressScale>
+                )}
+                {message.image_path && <ChatImage path={message.image_path} />}
+                {message.audio_path ? (
+                  <VoicePlayer path={message.audio_path} ms={message.audio_ms ?? null} mine={mine} />
+                ) : message.kind === 'workout' && message.meta ? (
+                  <WorkoutCard meta={message.meta} mine={mine} />
+                ) : inline ? (
+                  <View style={styles.inline}>
+                    <Text raw style={[styles.text, { color: ink }]}>
+                      {splitMentions(message.body).map((p, i) =>
+                        p.mention ? (
+                          <Text raw key={i} style={[styles.mention, { color: mine ? ink : colors.accentBright }, mine && { textDecorationLine: 'underline' }]}>
+                            {p.text}
+                          </Text>
+                        ) : (
+                          p.text
+                        ),
+                      )}
+                    </Text>
+                    {metaRow}
+                  </View>
+                ) : message.body !== '📷' || !message.image_path ? (
+                  <Text raw style={[styles.text, { color: ink }]}>
+                    {splitMentions(message.body).map((p, i) =>
+                      p.mention ? (
+                        <Text raw key={i} style={[styles.mention, { color: mine ? ink : colors.accentBright }, mine && { textDecorationLine: 'underline' }]}>
+                          {p.text}
+                        </Text>
+                      ) : (
+                        p.text
+                      ),
+                    )}
+                  </Text>
+                ) : null}
+                {message.macros && (
+                  <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 4 }}>
+                    <MacroPill label="kcal" value={message.macros.kcal} color={ink} />
+                    <MacroPill label="P" value={message.macros.protein} color={colors.protein} />
+                    <MacroPill label="K" value={message.macros.carb} color={colors.carb} />
+                    <MacroPill label="Y" value={message.macros.fat} color={colors.fat} />
+                  </Row>
+                )}
+              </>
             )}
-            {message.hidden && (
-              <Tag color={colors.danger} bg={colors.dangerSoft}>
-                Şikayetle gizlendi
-              </Tag>
-            )}
-            {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={mine ? colors.primaryText : colors.fat} />}
-            {message.kind !== 'text' && message.kind !== 'photo' && meta && (
-              <Tag color={mine ? colors.primaryText : colors.accentBright} bg={mine ? colors.overlay : colors.accentSoft}>
-                {meta.label}
-              </Tag>
-            )}
-          </Row>
-          {hasReply && (
-            <PressScale onPress={onReplyPress} style={[styles.quote, mine && { borderLeftColor: colors.primaryText }]}>
-              <Text style={[styles.quoteUser, mine && { color: colors.primaryText }]}>@{reply?.profiles?.username ?? '...'}</Text>
-              <Text numberOfLines={2} style={[styles.quoteText, mine && { color: colors.primaryText }]}>
-                {reply?.body ?? 'Önceki bir mesaj'}
-              </Text>
-            </PressScale>
-          )}
-          {message.image_path && <ChatImage path={message.image_path} />}
-          {message.audio_path ? (
-            <VoicePlayer path={message.audio_path} ms={message.audio_ms ?? null} mine={mine} />
-          ) : message.kind === 'workout' && message.meta ? (
-            <WorkoutCard meta={message.meta} mine={mine} />
-          ) : message.body !== '📷' || !message.image_path ? (
-            <Text raw style={[styles.text, { color: ink }]}>{message.body}</Text>
-          ) : null}
-          {message.macros && (
-            <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 4 }}>
-              <MacroPill label="kcal" value={message.macros.kcal} color={ink} />
-              <MacroPill label="P" value={message.macros.protein} color={colors.protein} />
-              <MacroPill label="K" value={message.macros.carb} color={colors.carb} />
-              <MacroPill label="Y" value={message.macros.fat} color={colors.fat} />
-            </Row>
-          )}
-          <Text style={[styles.time, mine && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
-        </PressScale>
+            {!inline && metaRow}
+          </PressScale>
         </LevelFrame>
+        {status === 'failed' && (
+          <PressScale onPress={() => handlers.retry(message)}>
+            <Text style={styles.failed}>{message.errorText ? tx('Gönderilemedi: {0} · Tekrar dene', [message.errorText]) : tx('Gönderilemedi · Tekrar dene')}</Text>
+          </PressScale>
+        )}
         {grouped.length > 0 && (
           <Row gap={4} style={{ flexWrap: 'wrap' }}>
             {grouped.map((g) => (
-              <PressScale key={g.emoji} onPress={() => onReact(g.emoji)} style={[styles.reaction, g.mine && styles.reactionMine]}>
+              <PressScale key={g.emoji} onPress={() => handlers.react(message, g.emoji)} style={[styles.reaction, g.mine && styles.reactionMine]}>
                 <Text style={{ fontSize: 13 }}>{g.emoji}</Text>
                 <Text style={styles.reactionCount}>{g.count}</Text>
               </PressScale>
@@ -737,6 +1503,44 @@ function MessageBubble({
         )}
       </View>
     </Row>
+    </RNAnimated.View>
+    </Animated.View>
+  );
+});
+
+// Listenin altında üç noktalı "yazıyor" balonu.
+function TypingBubble() {
+  const styles = useStyles();
+  return (
+    <View style={styles.typing}>
+      {[0, 1, 2].map((i) => (
+        <TypingDot key={i} delay={i * 160} />
+      ))}
+    </View>
+  );
+}
+
+function TypingDot({ delay }: { delay: number }) {
+  const styles = useStyles();
+  const y = useSharedValue(0);
+  useEffect(() => {
+    y.value = withDelay(delay, withRepeat(withSequence(withTiming(-3, { duration: 260 }), withTiming(0, { duration: 260 })), -1));
+  }, [y, delay]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={[styles.typingDot, style]} />;
+}
+
+// Kendi mesajında durum: saat (gönderiliyor/kuyrukta), tek tik (gönderildi), çift tik (okundu), ünlem (hata).
+function StatusMark({ status }: { status: SendStatus }) {
+  const colors = useColors();
+  if (status === 'sending' || status === 'queued') {
+    return <Icon name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={11} color={colors.primaryText} />;
+  }
+  if (status === 'failed') return <Icon name={{ ios: 'exclamationmark.circle.fill', android: 'error', web: 'error' }} size={12} color={colors.danger} />;
+  return (
+    <Text accessibilityLabel={tx(status === 'read' ? 'Okundu' : 'Gönderildi')} style={{ fontSize: 11, fontFamily: fonts.bodyBold, color: status === 'read' ? colors.accent : colors.primaryText, opacity: status === 'read' ? 1 : 0.6 }}>
+      {status === 'read' ? '✓✓' : '✓'}
+    </Text>
   );
 }
 
@@ -790,12 +1594,12 @@ function MacroPill({ label, value, color }: { label: string; value: number; colo
 
 const useStyles = makeStyles((colors) => ({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xl * 2 },
+  // Alt sekme çubuğu gibi zeminden ayrık kapsül.
   composer: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-    backgroundColor: colors.overlay,
+    paddingHorizontal: spacing.sm,
+    paddingTop: 4,
+    paddingBottom: 8,
+    gap: 6,
   },
   pinned: {
     flexDirection: 'row',
@@ -823,44 +1627,123 @@ const useStyles = makeStyles((colors) => ({
   replyBar: { paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: colors.accent },
   replyText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   attach: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceHigh,
     alignItems: 'center',
     justifyContent: 'center',
   },
   send: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bubble: {
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    gap: 8,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    gap: 4,
   },
+  input: {
+    minHeight: 40,
+    maxHeight: 120,
+    paddingHorizontal: 8,
+    paddingTop: 10,
+    paddingBottom: 10,
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+  },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 8 },
   bubbleOther: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceHigh,
     borderBottomLeftRadius: 6,
   },
-  bubbleCoach: { borderColor: colors.fat },
+  bubbleCoach: { borderWidth: 1, borderColor: colors.fat },
+  swipeIcon: {
+    position: 'absolute',
+    left: -36,
+    bottom: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  capsule: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 4,
+    padding: 4,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  typing: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: spacing.sm, marginLeft: 36, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh },
+  typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted },
   bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  frameOther: { borderRadius: radius.lg + 1.5, borderBottomLeftRadius: 7.5 },
-  frameMine: { borderRadius: radius.lg + 1.5, borderBottomRightRadius: 7.5 },
-  recording: { minHeight: 52, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
+  bubbleDeleted: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
+  deletedText: { fontStyle: 'italic', color: colors.textMuted, fontSize: 14 },
+  mention: { fontFamily: fonts.bodyBold },
+  failed: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.danger },
+  onlineDot: { position: 'absolute', right: -1, bottom: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.success, borderWidth: 2 },
+  headerTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text, letterSpacing: 0.5 },
+  headerSub: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
+  dateRow: { alignItems: 'center', marginTop: spacing.md },
+  dateText: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.overlay,
+    overflow: 'hidden',
+  },
+  unreadRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
+  unreadLine: { flex: 1, height: 1, backgroundColor: colors.accent },
+  unreadText: { fontFamily: fonts.bodyBold, fontSize: 11.5, color: colors.accentBright },
+  toBottom: {
+    position: 'absolute',
+    right: spacing.md,
+    bottom: 180,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  toBottomText: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  optionActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  optionTitle: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
+  frameOther: { borderRadius: 19.5, borderBottomLeftRadius: 7.5 },
+  frameMine: { borderRadius: 19.5, borderBottomRightRadius: 7.5 },
+  recording: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
   username: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
-  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
-  time: { fontFamily: fonts.mono, fontSize: 10.5, color: colors.textDim, alignSelf: 'flex-end' },
+  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.text, flexShrink: 1 },
+  time: { fontFamily: fonts.mono, fontSize: 10, color: colors.textDim },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: spacing.sm, gap: 4 },
   quoteUser: { fontFamily: fonts.bodyBold, fontSize: 11.5, color: colors.accentBright },
   quoteText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },

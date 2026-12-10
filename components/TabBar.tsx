@@ -6,6 +6,7 @@ import { QuickAdd } from '@/components/QuickAdd';
 import { Text } from '@/components/T';
 import { Icon, tap } from '@/components/ui';
 import { translate } from '@/lib/i18n';
+import { useUnread } from '@/lib/unread';
 import { fonts } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
 
@@ -15,6 +16,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const colors = useColors();
   const styles = useStyles();
   const [quick, setQuick] = useState(false);
+  const { total } = useUnread();
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.capsule}>
@@ -36,7 +38,16 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={label}
                 style={styles.tab}>
-                <View style={[styles.pill, focused && styles.pillActive]}>{options.tabBarIcon?.({ focused, color, size: 22 })}</View>
+                <View style={[styles.pill, focused && styles.pillActive]}>
+                  {options.tabBarIcon?.({ focused, color, size: 22 })}
+                  {route.name === 'community' && total > 0 && (
+                    <View style={styles.badge}>
+                      <Text maxFontSizeMultiplier={1} style={styles.badgeText}>
+                        {total > 99 ? '99+' : String(total)}
+                      </Text>
+                    </View>
+                  )}
+                </View>
                 <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.label, { color: focused ? colors.text : colors.textMuted }]}>
                   {label}
                 </Text>
@@ -83,6 +94,20 @@ const useStyles = makeStyles((colors) => ({
   pill: { width: 44, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.primary },
   label: { fontFamily: fonts.bodyBold, fontSize: 10.5 },
+  // Topluluk sekmesinde okunmamış chat mesajı sayısı.
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
   plus: {
     width: 46,
     height: 46,
