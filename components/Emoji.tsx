@@ -9,6 +9,9 @@ const IMAGES: Record<string, number> = {
   // Kilo: Fluent'te KG ağırlığı yok, aynı tarzda çizildi.
   '⚖': require('@/assets/emoji/kg_weight.png'),
   '⚡': require('@/assets/emoji/high_voltage.png'),
+  '☀': require('@/assets/emoji/sun.png'),
+  '🌙': require('@/assets/emoji/crescent_moon.png'),
+  '🌅': require('@/assets/emoji/sunrise.png'),
   '⭐': require('@/assets/emoji/star.png'),
   '🌋': require('@/assets/emoji/volcano.png'),
   '🍗': require('@/assets/emoji/poultry_leg.png'),
