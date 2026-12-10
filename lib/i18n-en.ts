@@ -1900,4 +1900,5 @@ export const EN: Record<string, string> = {
   "Yağ oranı": "Body fat",
   "ör. 3 yumurta, 1 dilim ekmek": "e.g. 3 eggs, 1 slice of bread",
   "Miktarı yazarsan daha doğru hesaplarım: 200 g, 2 adet, 1 kase": "Add amounts for a more accurate count: 200 g, 2 pieces, 1 bowl",
+  "Günlük hedefin {0} kcal ve {1} g protein. Boyuna, kilona ve amacına göre hesaplanır; dokunup değiştirebilirsin.": "Your daily target is {0} kcal and {1} g protein, based on your height, weight and goal. Tap to change it.",
 };

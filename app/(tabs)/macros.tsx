@@ -173,6 +173,14 @@ function MacroCalculator() {
               Bir gün fazla olması sorun değil. Önemli olan haftalık ortalaman.
             </Body>
           )}
+          {/* "Hedef" ne demek: kullanıcılar sordu, kartın altında kısa açıklama */}
+          <PressScale onPress={() => router.push('/goals')} style={styles.goalInfo}>
+            <Icon name={{ ios: 'info.circle', android: 'info', web: 'info' }} size={16} color={colors.textMuted} />
+            <Text style={styles.goalInfoText}>
+              {tx('Günlük hedefin {0} kcal ve {1} g protein. Boyuna, kilona ve amacına göre hesaplanır; dokunup değiştirebilirsin.', [goals.kcal, goals.protein])}
+            </Text>
+            <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={16} color={colors.textDim} />
+          </PressScale>
         </Card>
       </Reveal>
 
@@ -526,6 +534,15 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 999,
     backgroundColor: colors.accentSoft,
   },
+  goalInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  goalInfoText: { flex: 1, fontFamily: fonts.body, fontSize: 12.5, lineHeight: 17, color: colors.textMuted },
   goalBtnText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   tool: {
     alignItems: 'center',

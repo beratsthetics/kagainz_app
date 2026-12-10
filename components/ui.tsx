@@ -188,13 +188,13 @@ export function ScreenHeader({ eyebrow, title, right }: { eyebrow?: string; titl
     <View
       style={{
         flexDirection: 'row',
-        alignItems: 'flex-end',
+        alignItems: 'center',
         justifyContent: 'space-between',
         marginBottom: spacing.xs,
       }}>
       <View style={{ flex: 1 }}>
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { fontSize: 38, lineHeight: 38 * DISPLAY_LINE }]}>
+        <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { fontSize: 32, lineHeight: 32 * DISPLAY_LINE }]}>
           {upper(title)}
         </Text>
       </View>
