@@ -41,8 +41,8 @@ export function TodaySummary() {
     : active
       ? tx('Devam ediyor')
       : restDay
-        ? tx('Dinlenme günü')
-        : tx('{0} günü', [tx(program.days[todaysDayIndex(program)].focus)]);
+        ? tx('Dinlenme')
+        : tx(program.days[todaysDayIndex(program)].focus);
 
   // Kalori, protein, su ve antrenman birlikte dolunca günde bir kez kutlama.
   const allDone =
@@ -63,11 +63,19 @@ export function TodaySummary() {
     <Card>
       <PressScale onPress={() => router.push('/macros')} accessibilityLabel={tx('Beslenmeye git')}>
         <Row gap={spacing.lg} style={{ alignItems: 'center' }}>
-          <Ring value={totals.kcal / goals.kcal} size={128} stroke={11} color={kcal.over ? colors.textMuted : colors.accent}>
+          <Ring
+            value={totals.kcal / goals.kcal}
+            size={140}
+            stroke={13}
+            color={colors.textMuted}
+            gradient={kcal.over ? undefined : [colors.accent, colors.water]}>
             <Text raw maxFontSizeMultiplier={1.2} style={styles.big}>
               {n(kcal.over ? kcal.over : kcal.left)}
             </Text>
             <Text style={styles.small}>{kcal.over ? 'kcal fazla' : 'kcal kaldı'}</Text>
+            <Text raw maxFontSizeMultiplier={1.2} style={styles.ringSub}>
+              {`${n(Math.round(totals.kcal))} / ${n(goals.kcal)}`}
+            </Text>
           </Ring>
           <View style={{ flex: 1, gap: spacing.sm }}>
             {macros.map((m) => {
@@ -75,12 +83,15 @@ export function TodaySummary() {
               return (
                 <View key={m.label} style={{ gap: 4 }}>
                   <Row style={{ justifyContent: 'space-between' }}>
-                    <Text style={styles.macroLabel}>{m.label}</Text>
+                    <Row gap={6}>
+                      <View style={[styles.dot, { backgroundColor: m.color }]} />
+                      <Text style={styles.macroLabel}>{m.label}</Text>
+                    </Row>
                     <Text raw style={styles.macroValue}>
                       {r.over ? tx('+{0} g', [r.over]) : tx('{0} g kaldı', [r.left])}
                     </Text>
                   </Row>
-                  <ProgressBar value={m.eaten / m.goal} color={r.over ? colors.textMuted : m.color} height={5} />
+                  <ProgressBar value={m.eaten / m.goal} color={r.over ? colors.textMuted : m.color} height={8} />
                 </View>
               );
             })}
@@ -92,35 +103,72 @@ export function TodaySummary() {
         <Tile
           icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
           label="Kilo"
+          tint={colors.silver}
           value={todayWeight ? `${n(todayWeight.kg)} kg` : tx('Gir')}
           onPress={() => (session ? setWeightOpen(true) : router.push('/auth'))}
         />
         <Tile
           icon={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
           label="Antrenman"
+          tint={trainedToday ? colors.success : colors.accentBright}
           value={workoutText}
           onPress={() => router.push(active ? '/workout' : '/training')}
         />
         <Tile
           icon={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }}
           label="Su"
+          tint={colors.water}
+          fill={water / waterGoal}
           value={`${n((water * GLASS_ML) / 1000)}/${n((waterGoal * GLASS_ML) / 1000)} L`}
           onPress={() => setWater(water + 1)}
           a11y={tx('+1 bardak su')}
         />
-        <Tile icon={{ ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' }} label="Seri" value={tx('{0} gün', [stats.streak])} onPress={() => router.push('/progress')} />
+        <Tile
+          icon={{ ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' }}
+          label="Seri"
+          tint={colors.gold}
+          value={tx('{0} gün', [stats.streak])}
+          onPress={() => router.push('/progress')}
+        />
       </Row>
       <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Card>
   );
 }
 
-function Tile({ icon, label, value, onPress, a11y }: { icon: IconName; label: string; value: string; onPress: () => void; a11y?: string }) {
-  const colors = useColors();
+function Tile({
+  icon,
+  label,
+  value,
+  tint,
+  fill,
+  onPress,
+  a11y,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  tint: string;
+  /** Verilirse ikonun etrafında küçük bir ilerleme halkası çizilir (0-1). */
+  fill?: number;
+  onPress: () => void;
+  a11y?: string;
+}) {
   const styles = useStyles();
+  const chip = (
+    <View style={[styles.chip, { backgroundColor: tint + '22' }]}>
+      <Icon name={icon} size={16} color={tint} />
+    </View>
+  );
   return (
     <PressScale flex onPress={onPress} style={styles.tile} accessibilityLabel={a11y ?? `${tx(label)}: ${value}`}>
-      <Icon name={icon} size={16} color={colors.accentBright} />
+      {fill === undefined ? (
+        chip
+      ) : (
+        <Ring value={fill} size={36} stroke={3} color={tint}>
+          <Icon name={icon} size={16} color={tint} />
+        </Ring>
+      )}
       <Text style={styles.tileLabel}>{label}</Text>
       <Text raw numberOfLines={1} adjustsFontSizeToFit style={styles.tileValue}>
         {value}
@@ -130,12 +178,22 @@ function Tile({ icon, label, value, onPress, a11y }: { icon: IconName; label: st
 }
 
 const useStyles = makeStyles((colors) => ({
-  big: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
+  big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 44, color: colors.text },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  ringSub: { fontFamily: fonts.mono, fontSize: 10.5, color: colors.textDim, marginTop: 2 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   macroLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   macroValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
   rule: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
-  tile: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, minHeight: 72, borderRadius: 14 },
+  tile: {
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: spacing.sm,
+    minHeight: 84,
+    borderRadius: 14,
+    backgroundColor: colors.sheen,
+  },
+  chip: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
   tileValue: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text },
 }));
