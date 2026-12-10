@@ -7,6 +7,7 @@ import { QuickAdd } from '@/components/QuickAdd';
 import { Text } from '@/components/T';
 import { Icon, tap } from '@/components/ui';
 import { translate } from '@/lib/i18n';
+import { useUnread } from '@/lib/unread';
 import { fonts } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
 
@@ -16,6 +17,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const colors = useColors();
   const styles = useStyles();
   const [quick, setQuick] = useState(false);
+  const { total } = useUnread();
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.capsule}>
@@ -39,6 +41,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                   accessibilityLabel={label}
                   style={[styles.tab, focused && styles.tabActive]}>
                   {options.tabBarIcon?.({ focused, color, size: 22 })}
+                  {route.name === 'community' && total > 0 && (
+                    <View style={styles.badge}>
+                      <Text maxFontSizeMultiplier={1} style={styles.badgeText}>
+                        {total > 99 ? '99+' : String(total)}
+                      </Text>
+                    </View>
+                  )}
                   {focused && (
                     <Animated.View entering={FadeIn.duration(220)}>
                       <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.label, { color }]}>
@@ -88,6 +97,20 @@ const useStyles = makeStyles((colors) => ({
   tab: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
   tabActive: { backgroundColor: colors.primary },
   label: { fontFamily: fonts.bodyBold, fontSize: 12 },
+  // Topluluk sekmesinde okunmamış chat mesajı sayısı.
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 6,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
   plus: {
     width: 46,
     height: 46,
