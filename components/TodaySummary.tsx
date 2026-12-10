@@ -4,8 +4,9 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
-import { Card, Icon, PressScale, ProgressBar, Ring, Row, type IconName } from '@/components/ui';
+import { Card, PressScale, ProgressBar, Ring, Row } from '@/components/ui';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -101,21 +102,21 @@ export function TodaySummary() {
       <View style={styles.rule} />
       <Row gap={spacing.xs}>
         <Tile
-          icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
+          emoji="⚖"
           label="Kilo"
           tint={colors.silver}
           value={todayWeight ? `${n(todayWeight.kg)} kg` : tx('Gir')}
           onPress={() => (session ? setWeightOpen(true) : router.push('/auth'))}
         />
         <Tile
-          icon={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
+          emoji="🏋"
           label="Antrenman"
           tint={trainedToday ? colors.success : colors.accentBright}
           value={workoutText}
           onPress={() => router.push(active ? '/workout' : '/training')}
         />
         <Tile
-          icon={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }}
+          emoji="💧"
           label="Su"
           tint={colors.water}
           fill={water / waterGoal}
@@ -124,7 +125,7 @@ export function TodaySummary() {
           a11y={tx('+1 bardak su')}
         />
         <Tile
-          icon={{ ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' }}
+          emoji="🔥"
           label="Seri"
           tint={colors.gold}
           value={tx('{0} gün', [stats.streak])}
@@ -137,7 +138,7 @@ export function TodaySummary() {
 }
 
 function Tile({
-  icon,
+  emoji,
   label,
   value,
   tint,
@@ -145,7 +146,7 @@ function Tile({
   onPress,
   a11y,
 }: {
-  icon: IconName;
+  emoji: string;
   label: string;
   value: string;
   tint: string;
@@ -157,7 +158,7 @@ function Tile({
   const styles = useStyles();
   const chip = (
     <View style={[styles.chip, { backgroundColor: tint + '22' }]}>
-      <Icon name={icon} size={16} color={tint} />
+      <Emoji char={emoji} size={24} />
     </View>
   );
   return (
@@ -165,8 +166,8 @@ function Tile({
       {fill === undefined ? (
         chip
       ) : (
-        <Ring value={fill} size={36} stroke={3} color={tint}>
-          <Icon name={icon} size={16} color={tint} />
+        <Ring value={fill} size={40} stroke={3} color={tint}>
+          <Emoji char={emoji} size={22} />
         </Ring>
       )}
       <Text style={styles.tileLabel}>{label}</Text>
@@ -193,7 +194,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 14,
     backgroundColor: colors.sheen,
   },
-  chip: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  chip: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
   tileValue: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text },
 }));
