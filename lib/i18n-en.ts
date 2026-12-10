@@ -1898,4 +1898,6 @@ export const EN: Record<string, string> = {
   "Program bilgileri": "Program details",
   "Eksik bölgeler": "Weak spots",
   "Yağ oranı": "Body fat",
+  "ör. 3 yumurta, 1 dilim ekmek": "e.g. 3 eggs, 1 slice of bread",
+  "Miktarı yazarsan daha doğru hesaplarım: 200 g, 2 adet, 1 kase": "Add amounts for a more accurate count: 200 g, 2 pieces, 1 bowl",
 };

@@ -112,13 +112,24 @@ export function MacroBar({ label, value, goal, color }: { label: string; value: 
   );
 }
 
-export function MacroLine({ p, c, f, kcal }: { p: number; c: number; f: number; kcal?: number }) {
+// Makrolar kısaltmasız yazılır (P/K/Y herkes için anlaşılır değil): renkli nokta + ad + gram.
+export function MacroLine({ p, c, f }: { p: number; c: number; f: number }) {
   const colors = useColors();
+  const items = [
+    { label: 'Protein', value: p, color: colors.protein },
+    { label: 'Karbonhidrat', value: c, color: colors.carb },
+    { label: 'Yağ', value: f, color: colors.fat },
+  ];
   return (
-    <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted }}>
-      {kcal != null ? tx('{0} kcal · ', [kcal]) : ''}
-      <Text style={{ color: colors.protein }}>P {Math.round(p)}</Text> · <Text style={{ color: colors.carb }}>K {Math.round(c)}</Text> ·{' '}
-      <Text style={{ color: colors.fat }}>Y {Math.round(f)}</Text>
-    </Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 2, marginTop: 3 }}>
+      {items.map((m) => (
+        <View key={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: m.color }} />
+          <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>
+            {tx(m.label)} <Text style={{ fontFamily: fonts.bodyBold, color: colors.text }}>{Math.round(m.value)} g</Text>
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }
