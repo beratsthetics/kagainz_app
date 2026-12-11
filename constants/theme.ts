@@ -85,5 +85,9 @@ export const fonts = {
   mono: 'JetBrainsMono_500Medium',
 };
 
+// Yazı boyu ölçeği: ekranlarda bu adımların dışına (12.5, 17 gibi) çıkma.
+// Büyük Oswald başlıklar ve sayılar (24+) ekrana göre seçilir.
+export const textSize = { caption: 11, small: 12, label: 13, bodySm: 14, body: 15, button: 16, heading: 18, section: 20 };
+
 export const radius = { sm: 10, md: 14, lg: 22, xl: 28 };
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };

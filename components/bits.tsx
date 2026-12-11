@@ -50,7 +50,7 @@ export function WaterTracker() {
           <Icon name={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }} size={16} color={colors.water} />
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>Su</Text>
         </Row>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 12.5, color: colors.textMuted }}>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted }}>
           <Text style={{ color: colors.text }}>{((water * GLASS_ML) / 1000).toLocaleString(locale())} L</Text> /{' '}
           {((waterGoal * GLASS_ML) / 1000).toLocaleString(locale())} L
         </Text>
@@ -125,7 +125,7 @@ export function MacroLine({ p, c, f }: { p: number; c: number; f: number }) {
       {items.map((m) => (
         <View key={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: m.color }} />
-          <Text style={{ fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>
             {tx(m.label)} <Text style={{ fontFamily: fonts.bodyBold, color: colors.text }}>{Math.round(m.value)} g</Text>
           </Text>
         </View>

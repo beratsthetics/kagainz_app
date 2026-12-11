@@ -138,7 +138,7 @@ export default function CheckinScreen() {
         <Card glow>
           <Label>{weekTitle(week)}</Label>
           <Heading style={{ fontSize: 24 }}>{current ? 'Bu haftayı kaydettin ✓' : 'Bu haftanın check-in\'i'}</Heading>
-          <Body muted style={{ fontSize: 13.5 }}>
+          <Body muted style={{ fontSize: 14 }}>
             {current
               ? coachReviews
                 ? current.coach_note
@@ -161,11 +161,11 @@ export default function CheckinScreen() {
               <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
                 <View style={{ flex: 1, gap: 4 }}>
                   <CheckinPhoto path={first.photos[0]} width="100%" />
-                  <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>{weekTitle(first.week_start)}</Mono>
+                  <Mono style={{ fontSize: 12, color: colors.textMuted }}>{weekTitle(first.week_start)}</Mono>
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
                   <CheckinPhoto path={last.photos[0]} width="100%" />
-                  <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>{weekTitle(last.week_start)}</Mono>
+                  <Mono style={{ fontSize: 12, color: colors.textMuted }}>{weekTitle(last.week_start)}</Mono>
                 </View>
               </Row>
             )}
@@ -201,7 +201,7 @@ export default function CheckinScreen() {
                   )}
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{weekTitle(c.week_start)}</Text>
-                    <Mono style={{ fontSize: 12.5, color: colors.textMuted }}>{tx('{0} kg · bel {1} cm', [fmt(c.weight), fmt(c.waist)])}</Mono>
+                    <Mono style={{ fontSize: 13, color: colors.textMuted }}>{tx('{0} kg · bel {1} cm', [fmt(c.weight), fmt(c.waist)])}</Mono>
                   </View>
                   {c.coach_note && (
                     <Tag color={colors.success} bg={colors.successSoft}>
@@ -254,7 +254,7 @@ export default function CheckinScreen() {
             </View>
           </Row>
         )}
-        <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>{tx('Fotoğrafları sadece sen{0} görebilir.', [coachReviews ? tx(' ve koçun') : ''])}</Mono>
+        <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Fotoğrafları sadece sen{0} görebilir.', [coachReviews ? tx(' ve koçun') : ''])}</Mono>
         <Label>Not (isteğe bağlı)</Label>
         <Input value={form.note} onChangeText={(note) => setForm({ ...form, note })} placeholder="ör. Bu hafta 2 antrenman kaçırdım, uykum iyiydi" multiline maxLength={1000} />
         {error && <Text style={{ fontFamily: fonts.bodyBold, color: colors.danger }}>{error}</Text>}

@@ -58,7 +58,7 @@ export function FoodSheet({
           </Text>
           <Row gap={8}>
             {food.brand ? <Tag color={colors.textMuted} bg={colors.surfaceAlt}>{food.brand}</Tag> : null}
-            <Text style={{ fontFamily: fonts.mono, fontSize: 11.5, color: colors.textDim }}>{tx('100 g: {0} kcal', [food.per100g.kcal])}</Text>
+            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textDim }}>{tx('100 g: {0} kcal', [food.per100g.kcal])}</Text>
           </Row>
         </View>
       </Row>

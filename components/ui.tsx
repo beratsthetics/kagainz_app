@@ -21,7 +21,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSegments } from 'expo-router';
 import Svg, { Circle, Defs, Line, LinearGradient as SvgLinearGradient, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { fonts, radius, spacing, tierColors } from '@/constants/theme';
+import { fonts, radius, spacing, textSize, tierColors } from '@/constants/theme';
 import { avatarUrl } from '@/lib/media';
 import { TIER_INFO, type Tier } from '@/lib/tiers';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -455,7 +455,7 @@ export function Stat({ label, value, color }: { label: string; value: string; co
         {color && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
         <Label>{label}</Label>
       </View>
-      <Mono fit style={{ fontSize: 17, marginTop: 8 }}>{value}</Mono>
+      <Mono fit style={{ fontSize: 18, marginTop: 8 }}>{value}</Mono>
     </View>
   );
 }
@@ -808,7 +808,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   const colors = useColors();
   return (
     <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
-      <Heading style={{ fontSize: 20 }}>{title}</Heading>
+      <Heading style={{ fontSize: textSize.section }}>{title}</Heading>
       {action && (
         <PressScale onPress={onAction}>
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>{action} →</Text>
@@ -823,7 +823,7 @@ export function EmptyState({ icon, title, body }: { icon: IconName; title: strin
   return (
     <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }}>
       <IconBox name={icon} color={colors.accentBright} bg={colors.accentSoft} size={56} />
-      <Heading style={{ textAlign: 'center', fontSize: 19 }}>{title}</Heading>
+      <Heading style={{ textAlign: 'center', fontSize: textSize.section }}>{title}</Heading>
       {body && (
         <Body muted style={{ textAlign: 'center', maxWidth: 300, fontSize: 14 }}>
           {body}
@@ -859,8 +859,8 @@ export function LockedCard({
           <View style={[{ gap: 8, opacity: 0.8 }, Platform.OS === 'web' && ({ filter: 'blur(2.5px)' } as ViewStyle)]}>
             {preview.map(([a, b], i) => (
               <Row key={i} style={{ justifyContent: 'space-between', padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceAlt }}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text }}>{a}</Text>
-                <Text style={{ fontFamily: fonts.mono, fontSize: 12.5, color: colors.accentBright }}>{b}</Text>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text }}>{a}</Text>
+                <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.accentBright }}>{b}</Text>
               </Row>
             ))}
           </View>
@@ -898,11 +898,11 @@ const useStyles = makeStyles((colors) => ({
     alignSelf: 'center',
   },
   title: { fontFamily: fonts.display, fontSize: 40, lineHeight: 40 * DISPLAY_LINE, color: colors.text, letterSpacing: 0.3 },
-  eyebrow: { fontFamily: fonts.bodyBold, fontSize: 13, marginBottom: 4 },
-  heading: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
-  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.text },
-  label: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
-  mono: { fontFamily: fonts.mono, fontSize: 13, color: colors.text },
+  eyebrow: { fontFamily: fonts.bodyBold, fontSize: textSize.label, marginBottom: 4 },
+  heading: { fontFamily: fonts.bodyBold, fontSize: textSize.heading, color: colors.text },
+  body: { fontFamily: fonts.body, fontSize: textSize.body, lineHeight: 22, color: colors.text },
+  label: { fontFamily: fonts.bodyBold, fontSize: textSize.label, color: colors.textMuted },
+  mono: { fontFamily: fonts.mono, fontSize: textSize.label, color: colors.text },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -914,9 +914,9 @@ const useStyles = makeStyles((colors) => ({
   },
   cardGlow: { borderColor: colors.borderStrong },
   tag: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  tagText: { fontFamily: fonts.bodyBold, fontSize: 12 },
+  tagText: { fontFamily: fonts.bodyBold, fontSize: textSize.small },
   tierBadge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, alignSelf: 'flex-start' },
-  tierBadgeText: { fontFamily: fonts.bodyBold, fontSize: 10.5, letterSpacing: 1.2, color: '#08090B' },
+  tierBadgeText: { fontFamily: fonts.bodyBold, fontSize: textSize.caption, letterSpacing: 1.2, color: '#08090B' },
   button: {
     minHeight: 54,
     borderRadius: radius.sm,
@@ -934,7 +934,7 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 4 },
   },
   buttonOutline: { borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: 'rgba(255,255,255,0.02)' },
-  buttonText: { fontFamily: fonts.bodyBold, fontSize: 16 },
+  buttonText: { fontFamily: fonts.bodyBold, fontSize: textSize.button },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -974,7 +974,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
+  chipText: { fontFamily: fonts.bodyBold, fontSize: textSize.label, color: colors.text },
 }));
 
 // Yüklenirken içeriğin yerini tutan, nefes alan gri bloklar.

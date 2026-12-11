@@ -89,10 +89,10 @@ export default function CompareScreen() {
       </Row>
       <Slider before={b.photos[pose]} after={a.photos[pose]} />
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text raw style={{ fontFamily: fonts.mono, fontSize: 12.5, color: colors.textMuted }}>
+        <Text raw style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted }}>
           {date(b.created_at)}
         </Text>
-        <Text raw style={{ fontFamily: fonts.mono, fontSize: 12.5, color: colors.textMuted }}>
+        <Text raw style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted }}>
           {date(a.created_at)}
         </Text>
       </Row>

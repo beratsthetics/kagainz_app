@@ -5,7 +5,7 @@ import { Share, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { Body, Button, Card, EmptyState, GradientCard, Input, Label, Mono, Reveal, Row, Screen } from '@/components/ui';
-import { fonts, spacing, tierColors } from '@/constants/theme';
+import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { redeemCode } from '@/lib/refcode';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
@@ -100,7 +100,7 @@ export default function InviteScreen() {
         <Reveal index={2}>
           <Card style={{ borderColor: colors.accent }}>
             <Label>Hediye Pro</Label>
-            <Body style={{ fontSize: 14.5 }}>{tx('{0} tarihine kadar Pro özellikler açık.', [bonus.toLocaleDateString(locale(), { day: 'numeric', month: 'long' })])}</Body>
+            <Body style={{ fontSize: 15 }}>{tx('{0} tarihine kadar Pro özellikler açık.', [bonus.toLocaleDateString(locale(), { day: 'numeric', month: 'long' })])}</Body>
           </Card>
         </Reveal>
       )}
@@ -125,7 +125,7 @@ export default function InviteScreen() {
 function Count({ label, value }: { label: string; value: number | string | undefined }) {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
       <Mono style={{ fontSize: 22, color: colors.text }}>{value ?? '–'}</Mono>
       <Label>{label}</Label>
     </View>

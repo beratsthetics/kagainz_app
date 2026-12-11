@@ -112,7 +112,7 @@ export default function ProgressScreen() {
             </Text>
           )}
           {goal && (
-            <Body muted raw style={{ fontSize: 13.5 }}>
+            <Body muted raw style={{ fontSize: 14 }}>
               {goal.direction === 'done'
                 ? tx('Hedef kilona ulaştın: {0} kg.', [n1(body!.targetKg!)])
                 : tx('Hedef {0} kg · {1} kg kaldı', [n1(body!.targetKg!), n1(goal.kg)])}
@@ -130,7 +130,7 @@ export default function ProgressScreen() {
               En az iki gün kilo girince değişim çizgisi çıkar.
             </Body>
           )}
-          <Body muted style={{ fontSize: 12.5 }}>
+          <Body muted style={{ fontSize: 13 }}>
             Tartı günden güne 1-2 kg oynayabilir; su, tuz ve sindirim yüzünden. Kalın çizgi 7 günün ortalaması, asıl yönü o gösterir.
           </Body>
           <Row gap={spacing.sm}>

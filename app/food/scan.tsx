@@ -98,13 +98,13 @@ export default function ScanScreen() {
                 <Text style={[styles.panelTitle, { color: colors.text }]}>Günlük tarama hakkın bitti</Text>
                 <TierBadge tier="pro" />
               </Row>
-              <Body muted style={{ fontSize: 13.5 }}>{tx('Ücretsiz pakette günde {0} tarama var. Pro ile sınırsız tara.', [LIMITS.freeScansPerDay])}</Body>
+              <Body muted style={{ fontSize: 14 }}>{tx('Ücretsiz pakette günde {0} tarama var. Pro ile sınırsız tara.', [LIMITS.freeScansPerDay])}</Body>
               <Button title="Pro'ya geç" arrow onPress={() => router.push('/plans')} />
             </>
           ) : !permission?.granted ? (
             <>
               <Text style={[styles.panelTitle, { color: colors.text }]}>Kamera izni</Text>
-              <Body muted style={{ fontSize: 13.5 }}>
+              <Body muted style={{ fontSize: 14 }}>
                 Barkodu okumak için kameraya izin ver. Görüntü kaydedilmez.
               </Body>
               <Button title="Kamerayı aç" arrow onPress={requestPermission} />
@@ -171,6 +171,6 @@ const styles = StyleSheet.create({
     width: '92%',
     alignSelf: 'center',
   },
-  panelTitle: { fontFamily: fonts.bodyBold, fontSize: 17 },
+  panelTitle: { fontFamily: fonts.bodyBold, fontSize: 18 },
   go: { width: 54, height: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
 });

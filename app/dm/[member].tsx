@@ -142,7 +142,7 @@ const useStyles = makeStyles((colors) => ({
   other: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 6 },
   name: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.fat },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
-  time: { fontFamily: fonts.mono, fontSize: 10.5, color: colors.textDim, alignSelf: 'flex-end' },
+  time: { fontFamily: fonts.mono, fontSize: 11, color: colors.textDim, alignSelf: 'flex-end' },
   composer: { borderTopWidth: 1, borderTopColor: colors.border, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.overlay },
   send: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 }));

@@ -274,7 +274,7 @@ export default function TrainingScreen() {
       <Reveal index={7}>
         <SectionHeader title="Geçmiş" />
         {visible.length === 0 ? (
-          <Body muted style={{ fontSize: 13.5 }}>
+          <Body muted style={{ fontSize: 14 }}>
             İlk antrenmanını bitirdiğinde burada görünecek.
           </Body>
         ) : (
@@ -336,7 +336,7 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: spacing.md,
   },
   index: { fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
-  name: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   muscle: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 4 },
   muscleName: { fontFamily: fonts.body, fontSize: 13, color: colors.text },
   lockOverlay: {

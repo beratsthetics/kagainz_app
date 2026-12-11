@@ -121,7 +121,7 @@ export default function NewExercise() {
       <Reveal index={4}>
         <Card>
           <Label>Nasıl yapılır</Label>
-          <Body muted style={{ fontSize: 12.5 }}>
+          <Body muted style={{ fontSize: 13 }}>
             Her adımı ayrı satıra yaz.
           </Body>
           <Input value={steps} onChangeText={setSteps} multiline placeholder={'Koltuğa otur...\nTutamakları kavra...'} />
