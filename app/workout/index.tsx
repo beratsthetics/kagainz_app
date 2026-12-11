@@ -6,6 +6,7 @@ import { Modal, Platform, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { MAX_FONT_SCALE, Text } from '@/components/T';
 
+import { Emoji } from '@/components/Emoji';
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
 import { MovementAnim } from '@/components/MovementAnim';
 import { Body, Button, Card, Chip, EmptyState, Heading, Icon, Label, Mono, PressScale, ProgressBar, Ring, Row, Screen, Sheet } from '@/components/ui';
@@ -47,6 +48,8 @@ export default function WorkoutScreen() {
 
   const elapsed = (now - new Date(active.startedAt).getTime()) / 1000;
   const totalDone = doneSets(active);
+  const totalSets = active.exercises.reduce((a, e) => a + e.sets.length, 0);
+  const exDone = active.exercises.filter((e) => e.sets.length > 0 && e.sets.every((s) => s.done)).length;
 
   function finish() {
     const done = w.finish();
@@ -74,11 +77,16 @@ export default function WorkoutScreen() {
             </PressScale>
           </Row>
         }>
-        <Row gap={spacing.sm}>
-          <Mini label="Set" value={`${totalDone}`} />
-          <Mini label="Hacim" value={tx('{0} kg', [Math.round(sessionVolume(active)).toLocaleString(locale())])} />
-          <Mini label="Hareket" value={`${active.exercises.length}`} />
-        </Row>
+        <Card>
+          <Row gap={spacing.md} style={{ alignItems: 'center' }}>
+            <Ring value={totalSets ? totalDone / totalSets : 0} size={64} stroke={7} gradient={[colors.accent, colors.water]}>
+              <Text raw maxFontSizeMultiplier={1.2} style={styles.ringNum}>{`${totalDone}/${totalSets}`}</Text>
+              <Text style={styles.ringSub}>set</Text>
+            </Ring>
+            <Stat wide emoji="⚖" tint={colors.silver} label="Hacim" value={tx('{0} kg', [Math.round(sessionVolume(active)).toLocaleString(locale())])} />
+            <Stat emoji="💪" tint={colors.accentBright} label="Hareket" value={`${exDone}/${active.exercises.length}`} />
+          </Row>
+        </Card>
 
         {active.exercises.map((e, ei) => (
           <ExerciseCard key={`${e.exerciseId}-${ei}`} index={ei} />
@@ -119,13 +127,19 @@ export default function WorkoutScreen() {
   );
 }
 
-function Mini({ label, value }: { label: string; value: string }) {
+// Üst özetteki küçük istatistik: renkli ikon + değer (Bugün kartındaki karolarla aynı dil).
+function Stat({ emoji, tint, label, value, wide }: { emoji: string; tint: string; label: string; value: string; wide?: boolean }) {
   const styles = useStyles();
   return (
-    <View style={styles.mini}>
-      <Label>{label}</Label>
-      <Mono fit style={{ fontSize: 16, marginTop: 4 }}>{value}</Mono>
-    </View>
+    <Row gap={spacing.sm} style={{ flex: wide ? 1.3 : 1 }}>
+      <View style={[styles.chip, { backgroundColor: tint + '22' }]}>
+        <Emoji char={emoji} size={18} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.statLabel}>{label}</Text>
+        <Mono fit style={{ fontSize: 15 }}>{value}</Mono>
+      </View>
+    </Row>
   );
 }
 
@@ -167,10 +181,12 @@ function ExerciseCard({ index }: { index: number }) {
 
   // Isınma setleri numara almaz (I); çalışma setleri 1'den sayılır.
   let n = 0;
+  const setsDone = e.sets.filter((s) => s.done).length;
+  const complete = e.sets.length > 0 && setsDone === e.sets.length;
   const marks = e.sets.map((s) => (s.type === 'warmup' ? 'I' : s.type === 'drop' ? 'D' : s.type === 'failure' ? 'T' : String(++n)));
 
   return (
-    <Card style={(linkedNext || linkedPrev) && { borderColor: colors.accent }}>
+    <Card style={[(linkedNext || linkedPrev) && { borderColor: colors.accent }, complete && { borderColor: colors.success }]}>
       {(linkedNext || linkedPrev) && (
         <Row gap={6}>
           <Icon name={{ ios: 'link', android: 'link', web: 'link' }} size={14} color={colors.accentBright} />
@@ -189,7 +205,10 @@ function ExerciseCard({ index }: { index: number }) {
           ) : null}
         </PressScale>
         <PressScale flex onPress={() => router.push(`/exercise/${e.exerciseId}`)}>
-          <Heading style={{ fontSize: 19 }}>{ex?.trName ?? e.exerciseId}</Heading>
+          <Row gap={6}>
+            <Heading style={{ fontSize: 19, flexShrink: 1 }}>{ex?.trName ?? e.exerciseId}</Heading>
+            {complete && <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} color={colors.success} />}
+          </Row>
           <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
             {e.target ? tx('Hedef {0}×{1}', [e.target.sets, e.target.reps]) : 'Serbest'}
             {rec ? tx(' · Rekor {0} kg × {1}', [rec.kg, rec.reps]) : ''}
@@ -199,6 +218,7 @@ function ExerciseCard({ index }: { index: number }) {
           <Icon name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} color={colors.textDim} />
         </PressScale>
       </Row>
+      <ProgressBar value={e.sets.length ? setsDone / e.sets.length : 0} color={complete ? colors.success : colors.accent} height={6} />
 
       {big && (
         // Kartın tüm genişliğini kullanır, hareket rahat görünsün.
@@ -215,7 +235,9 @@ function ExerciseCard({ index }: { index: number }) {
       )}
 
       {next && !e.sets.some((s) => s.done) && (
-        <Text style={{ fontFamily: fonts.body, fontSize: 13, color: next.reason === 'up' ? colors.accentBright : colors.textMuted }}>
+        <Row gap={spacing.sm} style={[styles.tip, next.reason === 'up' && { backgroundColor: colors.accent + '1F' }]}>
+          <Emoji char={next.reason === 'up' ? '⚡' : '🎯'} size={18} />
+          <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: next.reason === 'up' ? colors.accentBright : colors.textMuted }}>
           {tx(
             next.reason === 'up'
               ? 'Kiloyu artır: bugün {0} kg × {1}. Geçen sefer bütün tekrarlar tamamdı.'
@@ -224,7 +246,8 @@ function ExerciseCard({ index }: { index: number }) {
                 : 'Aynı kiloda kal: {0} kg × {1}. Önce tekrarları tamamla.',
             [next.kg.toLocaleString(locale()), next.reps],
           )}
-        </Text>
+          </Text>
+        </Row>
       )}
       <Row style={styles.headRow}>
         <Text style={[styles.head, { width: 26 }]}>SET</Text>
@@ -237,7 +260,7 @@ function ExerciseCard({ index }: { index: number }) {
         const p = prev?.[si];
         return (
           <Row key={si} style={[styles.setRow, s.done && { backgroundColor: colors.successSoft }, missing === si && { borderWidth: 1, borderColor: colors.danger }]}>
-            <PressScale onPress={() => setEdit(si)} style={{ width: 26, alignItems: 'center' }}>
+            <PressScale onPress={() => setEdit(si)} style={[styles.setBadge, s.done && { backgroundColor: colors.success + '33' }]}>
               <Text raw style={[styles.setIndex, s.type && { color: s.type === 'warmup' ? colors.textMuted : colors.accentBright }]}>{marks[si]}</Text>
               {s.rpe != null && <Text raw style={{ fontFamily: fonts.mono, fontSize: 9.5, color: colors.textMuted }}>@{s.rpe}</Text>}
             </PressScale>
@@ -502,9 +525,19 @@ function RestBar() {
       <Modal visible={resting && !minimized} transparent animationType="fade" onRequestClose={() => setMinimized(true)}>
         <View style={[styles.restFull, { backgroundColor: colors.background }]}>
           <View style={{ alignItems: 'center', gap: spacing.md }}>
-            <Label>Dinlen</Label>
-            <Ring value={rest ? left / rest.total : 0} size={260} stroke={16} color={secs <= 3 ? colors.fat : colors.accent}>
+            <Row gap={spacing.sm}>
+              <Emoji char="💧" size={22} />
+              <Text style={styles.restTitle}>DİNLEN</Text>
+            </Row>
+            {rest?.exercise ? <Text raw style={styles.restSub}>{rest.exercise}</Text> : null}
+            <Ring
+              value={rest ? left / rest.total : 0}
+              size={260}
+              stroke={18}
+              color={colors.fat}
+              gradient={secs <= 3 ? undefined : [colors.accent, colors.water]}>
               <Text style={[styles.restBig, { color: secs <= 3 ? colors.fat : colors.text }]}>{fmt(secs)}</Text>
+              <Text raw style={styles.restTotal}>{`/ ${fmt(rest?.total ?? 0)}`}</Text>
             </Ring>
           </View>
           <Row gap={spacing.sm}>
@@ -532,7 +565,7 @@ function RestBar() {
               <Chip label="Geç" onPress={stopRest} />
             </Row>
           </Row>
-          <ProgressBar value={left / rest.total} color={colors.accent} height={4} />
+          <ProgressBar value={left / rest.total} color={secs <= 3 ? colors.fat : colors.accent} height={6} />
         </>
       ) : (
         <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', rowGap: spacing.sm }}>
@@ -582,7 +615,12 @@ const useStyles = makeStyles((colors) => ({
   clock: { fontFamily: fonts.mono, fontSize: 20, color: colors.text, marginTop: 4 },
   finish: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: colors.success },
   finishText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#08090B' },
-  mini: { flex: 1, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  ringNum: { fontFamily: fonts.display, fontSize: 16, lineHeight: 22, color: colors.text },
+  ringSub: { fontFamily: fonts.body, fontSize: 10.5, color: colors.textMuted },
+  chip: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  statLabel: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
+  tip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.sheen },
+  setBadge: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheen },
   headRow: { gap: spacing.sm, paddingHorizontal: 8 },
   head: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2, color: colors.textDim },
   setRow: { gap: spacing.sm, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.sm },
@@ -625,5 +663,8 @@ const useStyles = makeStyles((colors) => ({
   },
   restClock: { fontFamily: fonts.mono, fontSize: 24, color: colors.text },
   restFull: { flex: 1, justifyContent: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg },
-  restBig: { fontFamily: fonts.display, fontSize: 72, lineHeight: 80 },
+  restBig: { fontFamily: fonts.display, fontSize: 72, lineHeight: 94 },
+  restTotal: { fontFamily: fonts.mono, fontSize: 13, color: colors.textDim },
+  restTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.text },
+  restSub: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: -8 },
 }));

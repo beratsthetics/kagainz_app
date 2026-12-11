@@ -205,6 +205,7 @@ export const EN: Record<string, string> = {
   "MAKRO": "MACROS",
   "ANTRENMAN": "WORKOUT",
   "PROFİL": "PROFILE",
+  "DİNLEN": "REST",
   "Genel": "General",
   "Öğünlerini, antrenmanlarını ve gününü paylaş. Herkese açık.": "Share your meals, workouts and day. Open to everyone.",
   "Pro Kulüp": "Pro Club",
