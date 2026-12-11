@@ -28,7 +28,7 @@ import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
-const PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
+const ALL_PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
 const POPULAR: Tier = 'plus';
 
 // Paket karşılaştırma tablosu: satır başına bir özellik, sütun başına bir paket.
@@ -56,6 +56,9 @@ export default function PlansScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<Tier | null>(null);
   const [compare, setCompare] = useState(false);
+  // Fiyatı belli olmayan paket satılamaz; mağaza incelemesinde eksik özellik sayılmasın diye gösterilmez.
+  // Koçun elle verdiği paket fiyatsız olsa da üyeye kendi kartı görünür.
+  const PLANS = ALL_PLANS.filter((t) => t === 'free' || PRICES[t] != null || t === tier);
 
   // Paketi mağaza onayından sonra sunucu (RevenueCat webhook) açar; profil birkaç saniye sonra yenilenir.
   async function run(target: Tier | 'restore') {
