@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
@@ -93,16 +93,6 @@ export default function CoachMember() {
               <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Üye: {0}', [new Date(member.created_at).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })])}</Mono>
             </View>
             <TierBadge tier={member.tier} />
-          </Row>
-          <Row gap={spacing.sm}>
-            <View style={{ flex: 1 }}>
-              <Button
-                title="Mesaj"
-                variant="outline"
-                icon={{ ios: 'bubble.left.fill', android: 'chat', web: 'chat' }}
-                onPress={() => router.push({ pathname: '/dm/[member]', params: { member: member.id } })}
-              />
-            </View>
           </Row>
         </Card>
       </Reveal>

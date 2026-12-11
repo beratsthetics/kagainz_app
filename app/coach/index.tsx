@@ -13,7 +13,7 @@ import { useColors } from '@/lib/theme';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 
-type Tab = 'forms' | 'checkins' | 'dms' | 'reports' | 'members';
+type Tab = 'forms' | 'checkins' | 'reports' | 'members';
 type Report = {
   id: number;
   message_id: number | null;
@@ -22,16 +22,14 @@ type Report = {
   created_at: string;
   reported: { username: string | null } | null;
 };
-type Thread = { member_id: string; body: string; created_at: string; sender_id: string; member: { username: string | null; tier: Tier; avatar_url?: string | null } | null };
 type Member = { id: string; username: string | null; tier: Tier; role: string | null; created_at: string; avatar_url?: string | null };
 
 export default function CoachPanel() {
   const colors = useColors();
-  const { isCoach, session } = useAuth();
+  const { isCoach } = useAuth();
   const [tab, setTab] = useState<Tab>('forms');
   const [forms, setForms] = useState<FormCheck[] | null>(null);
   const [checkins, setCheckins] = useState<Checkin[] | null>(null);
-  const [threads, setThreads] = useState<Thread[] | null>(null);
   const [members, setMembers] = useState<Member[] | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
   const [q, setQ] = useState('');
@@ -53,22 +51,6 @@ export default function CoachPanel() {
       .then(({ data }) =>
         setCheckins(((data ?? []) as Checkin[]).filter((c) => c.profiles && TIER_RANK[c.profiles.tier] >= TIER_RANK.plus)),
       );
-    supabase
-      .from('coach_messages')
-      .select('member_id, body, created_at, sender_id, member:profiles!coach_messages_member_id_fkey(*)')
-      .order('created_at', { ascending: false })
-      .limit(400)
-      .then(({ data }) => {
-        // Her üyenin en son mesajı.
-        const seen = new Set<string>();
-        const out: Thread[] = [];
-        for (const m of (data ?? []) as unknown as Thread[]) {
-          if (seen.has(m.member_id)) continue;
-          seen.add(m.member_id);
-          out.push(m);
-        }
-        setThreads(out);
-      });
     supabase
       .from('reports')
       .select('id, message_id, reported_user_id, body_snapshot, created_at, reported:profiles!reports_reported_user_id_fkey(username)')
@@ -111,11 +93,10 @@ export default function CoachPanel() {
     );
   }
 
-  const unanswered = threads?.filter((t) => t.sender_id === t.member_id).length ?? 0;
   const waitingCheckins = checkins?.filter((c) => !c.coach_note).length ?? 0;
   const paid = members?.filter((m) => m.tier !== 'free').length ?? 0;
-  const todo = pending.length + unanswered + waitingCheckins + (reports?.length ?? 0);
-  const TITLES: Record<Tab, string> = { forms: 'Form check', checkins: "Check-in'ler", dms: 'Mesajlar', reports: 'Şikayetler', members: 'Üyeler' };
+  const todo = pending.length + waitingCheckins + (reports?.length ?? 0);
+  const TITLES: Record<Tab, string> = { forms: 'Form check', checkins: "Check-in'ler", reports: 'Şikayetler', members: 'Üyeler' };
 
   return (
     <Screen edges={[]}>
@@ -132,7 +113,6 @@ export default function CoachPanel() {
       <Reveal index={1}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
           <Kpi tab="forms" active={tab} onPress={setTab} icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} label="Bekleyen form" value={pending.length} color={colors.fat} />
-          <Kpi tab="dms" active={tab} onPress={setTab} icon={{ ios: 'bubble.left.fill', android: 'chat', web: 'chat' }} label="Yanıt bekleyen" value={unanswered} color={colors.accentBright} />
           <Kpi tab="checkins" active={tab} onPress={setTab} icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} label="Bekleyen check-in" value={waitingCheckins} color={colors.success} />
           <Kpi tab="reports" active={tab} onPress={setTab} icon={{ ios: 'exclamationmark.shield.fill', android: 'report', web: 'report' }} label="Açık şikayet" value={reports?.length ?? 0} color={colors.danger} />
           <Kpi
@@ -243,35 +223,6 @@ export default function CoachPanel() {
           ))
         ))}
 
-      {tab === 'dms' &&
-        (threads == null ? (
-          <SkeletonList />
-        ) : threads.length === 0 ? (
-          <EmptyState icon={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} title="Mesaj yok" body="Max üyeler yazınca burada görünür." />
-        ) : (
-          threads.map((t) => (
-            <PressScale key={t.member_id} onPress={() => router.push({ pathname: '/dm/[member]', params: { member: t.member_id } })}>
-              <Card>
-                <Row gap={spacing.sm}>
-                  <Avatar name={t.member?.username} path={t.member?.avatar_url} size={36} />
-                  <View style={{ flex: 1 }}>
-                    <Row gap={8}>
-                      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{t.member?.username ?? 'üye'}</Text>
-                      {t.sender_id === t.member_id && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />}
-                    </Row>
-                    <Body muted numberOfLines={1} style={{ fontSize: 13 }}>
-                      {t.sender_id === session?.user.id ? 'Sen: ' : ''}
-                      {t.body}
-                    </Body>
-                  </View>
-                  <Mono style={{ fontSize: 11, color: colors.textMuted }}>
-                    {new Date(t.created_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
-                  </Mono>
-                </Row>
-              </Card>
-            </PressScale>
-          ))
-        ))}
 
       {tab === 'reports' &&
         (reports == null ? (

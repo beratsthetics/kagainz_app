@@ -6,7 +6,6 @@ import { Text } from '@/components/T';
 import { MacroLine } from '@/components/bits';
 import {
   Body,
-  Button,
   Card,
   Chip,
   Heading,
@@ -20,7 +19,6 @@ import {
   Row,
   Screen,
   Segmented,
-  Tag,
   type IconName,
 } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
@@ -30,7 +28,6 @@ import { MEALS, useDaily } from '@/lib/daily';
 import { generateDay, shoppingList } from '@/lib/mealplan';
 import { WEEKDAYS } from '@/lib/program';
 import { useStored } from '@/lib/store';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { tx } from '@/lib/i18n';
@@ -41,15 +38,13 @@ const FRESH_SEEDS = [1, 2, 3, 4, 5, 6, 7];
 
 export default function MealPlanScreen() {
   const colors = useColors();
-  const { tier, session } = useAuth();
+  const { tier } = useAuth();
   const { goals, hasCustomGoals, add } = useDaily();
   const week = weekId().id;
   const [seeds, setSeeds] = useStored<{ week: string; seeds: number[] }>('mealplan', { week, seeds: FRESH_SEEDS });
   const [day, setDay] = useState((new Date().getDay() + 6) % 7);
   const [tab, setTab] = useState<'menu' | 'list'>('menu');
   const [listDays, setListDays] = useState(7);
-  const [sent, setSent] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
   const base = Number(week.replace('-W', ''));
   const daySeeds = seeds.week === week ? seeds.seeds : FRESH_SEEDS;
   const plan = useMemo(() => daySeeds.map((s, i) => generateDay(goals, base + s * 31 + i)), [daySeeds, goals, base]);
@@ -75,19 +70,6 @@ export default function MealPlanScreen() {
     const next = [...daySeeds];
     next[day] = next[day] + 7;
     setSeeds({ week, seeds: next });
-  }
-
-  // Max: planı koçun onayına gönder.
-  async function sendToCoach() {
-    if (!session || !isSupabaseConfigured) return;
-    const text =
-      tx('Yemek planım ({0}) için onayını rica ediyorum:\n', [tx(WEEKDAYS[ORDER[day]].day)]) +
-      current.meals.map((m) => `${MEALS[m.slot].label}: ${m.items.map((i) => i.label).join(', ')}`).join('\n') +
-      tx('\nToplam: {0} kcal, P {1} / K {2} / Y {3}', [current.totals.kcal, Math.round(current.totals.protein), Math.round(current.totals.carb), Math.round(current.totals.fat)]);
-    setSendError(null);
-    const { error } = await supabase.from('coach_messages').insert({ member_id: session.user.id, sender_id: session.user.id, body: text });
-    if (error) return setSendError(tx('Gönderilemedi. İnternetini kontrol edip tekrar dene.'));
-    setSent(true);
   }
 
   return (
@@ -164,25 +146,6 @@ export default function MealPlanScreen() {
             </Card>
           ))}
 
-          {hasFeature(tier, 'coach_dm') ? (
-            <>
-              <Button
-                title={sent ? 'Koçuna gönderildi' : 'Koçumun onayına gönder'}
-                variant="outline"
-                icon={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }}
-                disabled={sent}
-                onPress={sendToCoach}
-              />
-              {sendError && <Body raw style={{ fontSize: 13, color: colors.danger, textAlign: 'center' }}>{sendError}</Body>}
-            </>
-          ) : (
-            <Row gap={spacing.sm} style={{ justifyContent: 'center' }}>
-              <Tag>Max</Tag>
-              <Body muted style={{ fontSize: 13 }}>
-                Max üyeler planı koç onayına gönderebilir.
-              </Body>
-            </Row>
-          )}
         </>
       ) : (
         <>
