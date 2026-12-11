@@ -40,7 +40,6 @@ const COMPARE: [string, Feature][] = [
   ['Tüm hareket kütüphanesi', 'full_library'],
   ['Plus chat', 'plus_chat'],
   ['Ayda bir form check', 'form_check'],
-  ['Koçla birebir mesaj', 'coach_dm'],
   ['Önce / sonra karşılaştırması', 'before_after'],
   ['Koçun günlük görevleri', 'habits'],
 ];

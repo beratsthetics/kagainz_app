@@ -15,7 +15,6 @@ export type Feature =
   | 'full_history'
   | 'unlimited_scans'
   | 'all_badges'
-  | 'coach_dm'
   | 'adaptive_kcal'
   | 'before_after'
   | 'habits';
@@ -34,7 +33,6 @@ const FEATURE_MIN_TIER: Record<Feature, Tier> = {
   plus_chat: 'plus',
   form_check: 'max',
   max_chat: 'max',
-  coach_dm: 'max',
   adaptive_kcal: 'pro',
   before_after: 'max',
   habits: 'max',
@@ -100,15 +98,13 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
   },
   max: {
     name: 'Max',
-    tagline: 'Birebir koçluk',
+    tagline: 'Koç yorumu ve tam erişim',
     perks: [
       "Plus'taki her şey",
-      'Koçla birebir mesajlaşma',
       'Haftalık check-in (kilo, ölçü, fotoğraf) ve koç yorumu',
       'Ayda bir form check (ön, yan, arka fotoğraf) ve koç yorumu',
       'Önce ve sonra fotoğraf karşılaştırması',
       'Koçun verdiği günlük alışkanlık görevleri',
-      'Koç onaylı yemek planı',
       'Max chat ve özel rozetler',
       "Chat'te sesli mesaj",
     ],

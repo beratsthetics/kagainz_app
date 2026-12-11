@@ -75,7 +75,6 @@ export default function CommunityScreen() {
   const join = useJoinStep();
   const { activity } = useProgress();
   const ch = challengeProgress(activity);
-  const dmOpen = hasFeature(tier, 'coach_dm') || isCoach;
 
   return (
     <Screen>
@@ -147,34 +146,26 @@ export default function CommunityScreen() {
         </PressScale>
       </Reveal>
 
-      <Reveal index={3}>
-        <PressScale onPress={() => router.push(isCoach ? '/coach' : dmOpen ? '/dm/me' : '/plans')}>
-          <GradientCard colors={tierColors.max}>
-            <Row gap={spacing.md}>
-              <IconBox
-                name={{ ios: 'bubble.left.and.text.bubble.right.fill', android: 'forum', web: 'forum' }}
-                color={colors.accentBright}
-                bg={colors.accentSoft}
-              />
-              <View style={{ flex: 1 }}>
-                <Heading style={{ fontSize: 18 }}>{isCoach ? 'Koç paneli' : 'Koçuna yaz'}</Heading>
-                <Body muted style={{ fontSize: 13 }}>
-                  {isCoach
-                    ? 'Form check, mesajlar ve üyeler.'
-                    : dmOpen
-                      ? 'Birebir mesajlaş, programını ve öğünlerini sor.'
-                      : 'Max üyelere koçla birebir mesajlaşma.'}
-                </Body>
-              </View>
-              {dmOpen ? (
+      {isCoach && (
+        <Reveal index={3}>
+          <PressScale onPress={() => router.push('/coach')}>
+            <GradientCard colors={tierColors.max}>
+              <Row gap={spacing.md}>
+                <IconBox
+                  name={{ ios: 'bubble.left.and.text.bubble.right.fill', android: 'forum', web: 'forum' }}
+                  color={colors.accentBright}
+                  bg={colors.accentSoft}
+                />
+                <View style={{ flex: 1 }}>
+                  <Heading style={{ fontSize: 18 }}>Koç paneli</Heading>
+                  <Body muted style={{ fontSize: 13 }}>Form check, check-in ve üyeler.</Body>
+                </View>
                 <Icon name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} size={16} />
-              ) : (
-                <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.textMuted} />
-              )}
-            </Row>
-          </GradientCard>
-        </PressScale>
-      </Reveal>
+              </Row>
+            </GradientCard>
+          </PressScale>
+        </Reveal>
+      )}
 
       <Reveal index={3}>
         <Group title="Arkadaşlar">
