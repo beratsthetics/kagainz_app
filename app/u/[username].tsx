@@ -7,7 +7,7 @@ import { shownXp } from '@/lib/levels';
 
 import { AvatarRing } from '@/components/BadgeMedal';
 import { Avatar, Body, Button, Card, EmptyState, Label, PressScale, Reveal, Row, Screen, SkeletonList, Tag, TierBadge } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useProgress } from '@/lib/progress';
 import { KUDOS, sendKudos, setFollowing, usePublicProfile } from '@/lib/social';
@@ -112,7 +112,7 @@ export default function UserProfile() {
                     style={{
                       alignItems: 'center',
                       paddingVertical: spacing.sm,
-                      borderRadius: 12,
+                      borderRadius: radius.md,
                       borderWidth: 1,
                       borderColor: colors.border,
                       backgroundColor: colors.surfaceAlt,
@@ -131,7 +131,7 @@ export default function UserProfile() {
 
       {self && <Button title="Arkadaşlarını gör" variant="outline" arrow onPress={() => router.push('/friends')} />}
       {profile.streak == null && profile.week_workouts == null && (
-        <Body muted style={{ fontSize: 12.5, textAlign: 'center' }}>
+        <Body muted style={{ fontSize: 13, textAlign: 'center' }}>
           Seri ve antrenman sayısı, kullanıcı sıralamada görünmeyi açtıysa gösterilir.
         </Body>
       )}
@@ -142,7 +142,7 @@ export default function UserProfile() {
 function Box({ label, value, suffix = '' }: { label: string; value: number | string; suffix?: string }) {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
       <Text style={{ fontFamily: fonts.display, fontSize: 22, color: colors.text }}>
         {value}
         {suffix}

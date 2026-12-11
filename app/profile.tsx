@@ -33,7 +33,7 @@ import {
   TierBadge,
   type IconName,
 } from '@/components/ui';
-import { fonts, spacing, tierColors } from '@/constants/theme';
+import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { HEALTH_NAME, useHealth } from '@/lib/health';
 import { useDaily } from '@/lib/daily';
@@ -330,8 +330,8 @@ function Settings() {
       />
       <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
         <View style={{ flex: 1 }}>
-          <Body style={{ fontSize: 14.5 }}>Sıralamada görün</Body>
-          <Body muted style={{ fontSize: 12.5 }}>
+          <Body style={{ fontSize: 15 }}>Sıralamada görün</Body>
+          <Body muted style={{ fontSize: 13 }}>
             Kapatırsan serin ve antrenmanların sıralamada gösterilmez.
           </Body>
         </View>
@@ -380,13 +380,13 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 3,
     borderColor: colors.background,
   },
-  removePhoto: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
-  photoError: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger, textAlign: 'center' },
+  removePhoto: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
+  photoError: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger, textAlign: 'center' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   linkBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
-  linkSub: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 4 },
-  summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  linkSub: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 4 },
+  summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   summaryValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
   username: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: colors.text },
   publicBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44 },
@@ -433,7 +433,7 @@ function Journey({ since }: { since?: string }) {
             <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} color={colors.textDim} />
           </Row>
         ) : (
-          <Body muted style={{ fontSize: 13.5 }}>
+          <Body muted style={{ fontSize: 14 }}>
             Kilonu birkaç gün girince değişimin burada görünür.
           </Body>
         )}

@@ -154,7 +154,7 @@ export function NextUp() {
           <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 20, lineHeight: 26, color: colors.text }}>
             {tx(next.title)}
           </Text>
-          <Body muted style={{ fontSize: 13.5 }}>
+          <Body muted style={{ fontSize: 14 }}>
             {next.body}
           </Body>
         </View>

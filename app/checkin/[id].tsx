@@ -107,7 +107,7 @@ export default function CheckinDetail() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Ölçüm</Label>
-            {prev && <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>önceki hafta ile</Mono>}
+            {prev && <Mono style={{ fontSize: 12, color: colors.textMuted }}>önceki hafta ile</Mono>}
           </Row>
           <Line label="Kilo" unit="kg" now={item.weight} before={prev?.weight} />
           {MEASURES.map((m) => (
@@ -120,7 +120,7 @@ export default function CheckinDetail() {
         <Reveal index={3}>
           <Card>
             <Label>{mine ? 'Notun' : 'Üyenin notu'}</Label>
-            <Body raw style={{ fontSize: 14.5 }}>{item.note}</Body>
+            <Body raw style={{ fontSize: 15 }}>{item.note}</Body>
           </Card>
         </Reveal>
       )}
@@ -136,9 +136,9 @@ export default function CheckinDetail() {
         ) : item.coach_note ? (
           <Card style={{ borderColor: colors.accent }}>
             <Label>Koçun yorumu</Label>
-            <Body raw style={{ fontSize: 14.5 }}>{item.coach_note}</Body>
+            <Body raw style={{ fontSize: 15 }}>{item.coach_note}</Body>
             {item.reviewed_at && (
-              <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>
+              <Mono style={{ fontSize: 12, color: colors.textMuted }}>
                 {new Date(item.reviewed_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}
               </Mono>
             )}
@@ -154,10 +154,10 @@ function Line({ label, unit, now, before }: { label: string; unit: string; now: 
   const d = now != null && before != null ? Math.round((now - before) * 10) / 10 : null;
   return (
     <Row style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-      <Body style={{ fontSize: 14.5 }}>{label}</Body>
+      <Body style={{ fontSize: 15 }}>{label}</Body>
       <Row gap={8}>
         {d != null && d !== 0 && (
-          <Mono style={{ fontSize: 12.5, color: colors.textMuted }}>
+          <Mono style={{ fontSize: 13, color: colors.textMuted }}>
             {d > 0 ? '▲' : '▼'} {fmt(Math.abs(d))}
           </Mono>
         )}

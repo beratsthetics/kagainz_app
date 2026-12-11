@@ -104,7 +104,7 @@ export default function FriendsScreen() {
                       borderColor: ids.has(u.id) ? colors.borderStrong : colors.primary,
                       backgroundColor: ids.has(u.id) ? 'transparent' : colors.primary,
                     }}>
-                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: ids.has(u.id) ? colors.text : colors.primaryText }}>
+                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: ids.has(u.id) ? colors.text : colors.primaryText }}>
                       {ids.has(u.id) ? 'Takiptesin' : 'Takip et'}
                     </Text>
                   </View>
@@ -118,7 +118,7 @@ export default function FriendsScreen() {
       <Reveal index={3}>
         <Card>
           <Label>Arkadaşını getir</Label>
-          <Body muted style={{ fontSize: 13.5 }}>
+          <Body muted style={{ fontSize: 14 }}>
             Davet kodunla katılan biri ücretli pakete geçerse sana 1 hafta Pro hediye.
           </Body>
           <Button title="Davet kodumu paylaş" variant="outline" arrow onPress={() => router.push('/invite')} />

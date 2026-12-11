@@ -57,12 +57,12 @@ export default function MyProgram() {
             <Label>Program adı</Label>
             {ownProgram && (
               <PressScale onPress={remove}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger }}>Sil</Text>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>Sil</Text>
               </PressScale>
             )}
           </Row>
           <Input value={draft.name} onChangeText={(name) => setDraft({ ...draft, name })} />
-          <Body muted style={{ fontSize: 12.5 }}>
+          <Body muted style={{ fontSize: 13 }}>
             Günleri, hareketleri, set ve tekrarları kendin belirle. Kaydedince Antrenman sekmesinde bu program görünür.
           </Body>
         </Card>

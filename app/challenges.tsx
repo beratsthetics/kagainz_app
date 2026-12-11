@@ -93,7 +93,7 @@ export default function ChallengesScreen() {
                     }}>
                     <Text style={{ fontSize: 12 }}>{(a.w ?? 0) > 0 ? '💪' : active ? '✓' : ''}</Text>
                   </View>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: colors.textMuted }}>{DAY_SHORT[i]}</Text>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: colors.textMuted }}>{DAY_SHORT[i]}</Text>
                 </View>
               );
             })}
@@ -115,13 +115,13 @@ export default function ChallengesScreen() {
                 <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: f.user_id === session?.user.id ? colors.accentBright : colors.text }}>
                   @{f.profiles?.username ?? 'anonim'}
                 </Text>
-                <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>
+                <Mono style={{ fontSize: 12, color: colors.textMuted }}>
                   {new Date(f.created_at).toLocaleDateString(locale(), { weekday: 'short' })}
                 </Mono>
               </Row>
             ))
           ) : (
-            <Body muted style={{ fontSize: 13.5 }}>
+            <Body muted style={{ fontSize: 14 }}>
               Henüz kimse bitirmedi. İlk sen ol.
             </Body>
           )}
@@ -135,8 +135,8 @@ export default function ChallengesScreen() {
             <Row key={`${c.code}-${i}`} gap={spacing.md}>
               <Emoji char={c.emoji} size={28} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>{c.title}</Text>
-                <Body muted style={{ fontSize: 12.5 }}>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{c.title}</Text>
+                <Body muted style={{ fontSize: 13 }}>
                   {c.description}
                 </Body>
               </View>

@@ -63,7 +63,7 @@ function MacrosLocked() {
             </Ring>
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Heading>Önce hesabını oluştur</Heading>
-              <Body muted style={{ fontSize: 13.5 }}>
+              <Body muted style={{ fontSize: 14 }}>
                 30 saniyede ücretsiz kayıt ol, yediklerinin makrolarını anında gör.
               </Body>
             </View>
@@ -235,7 +235,7 @@ function MacroCalculator() {
               <Text style={styles.suggestionName} numberOfLines={1}>
                 {f.name}
               </Text>
-              <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>{tx('{0} kcal/100g', [f.per100g.kcal])}</Mono>
+              <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('{0} kcal/100g', [f.per100g.kcal])}</Mono>
               <Icon name={{ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }} size={20} color={colors.accentBright} />
             </PressScale>
           ))}
@@ -453,7 +453,7 @@ function MacroCalculator() {
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <IconBox name={{ ios: 'list.bullet.rectangle.fill', android: 'menu_book', web: 'menu_book' }} color={colors.accentBright} bg={colors.accentSoft} />
             <View style={{ flex: 1 }}>
-              <Heading style={{ fontSize: 17 }}>Haftalık yemek planı</Heading>
+              <Heading style={{ fontSize: 18 }}>Haftalık yemek planı</Heading>
               <Body muted style={{ fontSize: 13 }}>
                 Hedefine göre menü ve alışveriş listesi.
               </Body>
@@ -502,7 +502,7 @@ function TargetUpdate({ proposal, apply, skip }: { proposal: Proposal; apply: ()
     <Card style={{ borderColor: colors.accent }}>
       <Row gap={spacing.sm}>
         <Icon name={{ ios: 'arrow.triangle.2.circlepath', android: 'autorenew', web: 'autorenew' }} size={18} color={colors.accentBright} />
-        <Heading style={{ fontSize: 17, flex: 1 }}>Haftalık hedef güncellemesi</Heading>
+        <Heading style={{ fontSize: 18, flex: 1 }}>Haftalık hedef güncellemesi</Heading>
       </Row>
       <Body muted style={{ fontSize: 14 }}>
         {tx('Son 2 haftada günde ortalama {0} kcal yedin ve {1}.', [n(proposal.avgKcal), change])}
@@ -542,7 +542,7 @@ const useStyles = makeStyles((colors) => ({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  goalInfoText: { flex: 1, fontFamily: fonts.body, fontSize: 12.5, lineHeight: 17, color: colors.textMuted },
+  goalInfoText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.textMuted },
   goalBtnText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   tool: {
     alignItems: 'center',
@@ -561,9 +561,9 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.md,
     backgroundColor: colors.surfaceAlt,
   },
-  lineName: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text, marginBottom: 4 },
+  lineName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, marginBottom: 4 },
   shelfRow: { gap: 2, paddingVertical: spacing.xs },
-  itemName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  itemName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   itemKcal: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   addBtn: {
     width: 34,
@@ -600,7 +600,7 @@ const useStyles = makeStyles((colors) => ({
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  composerHint: { flex: 1, fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
+  composerHint: { flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   scanBtn: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -36,7 +36,7 @@ export function LegalDoc({ updated, intro, sections }: { updated: string; intro:
 }
 
 const useStyles = makeStyles((colors) => ({
-  updated: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textDim },
+  updated: { fontFamily: fonts.body, fontSize: 13, color: colors.textDim },
   h: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.text },
   p: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.textMuted },
 }));

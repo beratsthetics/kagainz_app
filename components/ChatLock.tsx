@@ -131,7 +131,7 @@ export function ChatLockSheet({ feature, onClose }: { feature: ChatFeature | nul
           <View style={{ gap: 4 }}>
             {XP_WAYS.map(([label, xp]) => (
               <Row key={label} gap={spacing.sm}>
-                <Body style={{ flex: 1, fontSize: 13.5 }}>{label}</Body>
+                <Body style={{ flex: 1, fontSize: 14 }}>{label}</Body>
                 <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.accentBright }}>{xp}</Text>
               </Row>
             ))}

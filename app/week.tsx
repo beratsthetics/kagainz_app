@@ -236,6 +236,6 @@ const useStyles = makeStyles((colors) => ({
   dayLabel: { fontFamily: fonts.bodyBold, fontSize: 11, color: colors.textMuted },
   box: { flex: 1, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, gap: 4 },
   boxValue: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
-  hint: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
-  link: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.accentBright, marginTop: spacing.xs },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.accentBright, marginTop: spacing.xs },
 }));

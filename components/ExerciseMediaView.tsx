@@ -88,7 +88,7 @@ function Failed({ size, message }: { size: number; message: string }) {
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>
         Animasyon oynatılamadı. Koç dosyayı MP4 ya da GIF olarak yeniden yüklemeli.
       </Text>
-      <Text style={{ fontFamily: fonts.mono, fontSize: 10.5, color: colors.textDim, textAlign: 'center' }}>{message}</Text>
+      <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.textDim, textAlign: 'center' }}>{message}</Text>
     </View>
   );
 }

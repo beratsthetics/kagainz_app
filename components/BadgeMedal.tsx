@@ -211,6 +211,6 @@ const styles = StyleSheet.create({
   shine: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.22)' },
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
   levelCell: { alignItems: 'center', gap: 4, flex: 1 },
-  levelName: { fontFamily: fonts.bodyBold, fontSize: 11.5, marginTop: 4 },
+  levelName: { fontFamily: fonts.bodyBold, fontSize: 12, marginTop: 4 },
   levelFrom: { fontFamily: fonts.mono, fontSize: 10 },
 });

@@ -76,7 +76,7 @@ export default function CoachTemplates() {
   return (
     <Screen edges={[]}>
       <Reveal index={0}>
-        <Body muted style={{ fontSize: 13.5 }}>
+        <Body muted style={{ fontSize: 14 }}>
           Hazırladığın şablonları ücretli üyeler Antrenman sekmesinden seçer. Bir üyeye özel program atarsan o üye için özel program önce gelir.
         </Body>
       </Reveal>
@@ -98,7 +98,7 @@ export default function CoachTemplates() {
                   Yayında
                 </Tag>
                 <PressScale onPress={remove}>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger }}>Kaldır</Text>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>Kaldır</Text>
                 </PressScale>
               </Row>
             ) : (
