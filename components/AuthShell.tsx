@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandSlash } from '@/components/AnimatedLogo';
 import { GridBackground, Icon, PressScale, Row } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -14,7 +15,7 @@ function StepDot({ active, done }: { active: boolean; done: boolean }) {
   const colors = useColors();
   const style = useAnimatedStyle(() => ({
     width: withTiming(active ? 28 : 8, { duration: 300 }),
-    backgroundColor: withTiming(active || done ? colors.text : colors.borderStrong, { duration: 300 }),
+    backgroundColor: withTiming(active ? colors.accent : done ? colors.text : colors.borderStrong, { duration: 300 }),
   }));
   return <Animated.View style={[{ height: 8, borderRadius: 4 }, style]} />;
 }
@@ -26,12 +27,15 @@ export function AuthShell({
   children,
   footer,
   onBack,
+  brand,
 }: {
   step?: number;
   steps?: number;
   children: ReactNode;
   footer?: ReactNode;
   onBack?: () => void;
+  /** Logodaki mavi kesiğin dev kopyası sağ üstte (karşılama ekranları). */
+  brand?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -41,6 +45,7 @@ export function AuthShell({
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <GridBackground />
+      {brand && <BrandSlash />}
       <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.top}>

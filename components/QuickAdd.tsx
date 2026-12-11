@@ -7,6 +7,7 @@ import { Emoji } from '@/components/Emoji';
 import { Button, PressScale, ProgressBar, Row, Sheet, Stepper, tap } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { askAccount } from '@/lib/guestGate';
 import { MEALS, mealForNow, useDaily } from '@/lib/daily';
 import { GLASS_ML } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
@@ -32,7 +33,9 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
 
   function go(path: Parameters<typeof router.push>[0]) {
     onClose();
-    router.push(session ? path : '/auth');
+    if (session) router.push(path);
+    // iOS kapanan pencerenin üstüne yenisini açamaz: hesap penceresi bu kapandıktan sonra gelir.
+    else setTimeout(() => askAccount(), 400);
   }
 
   const tiles: Tile[] = [
@@ -74,7 +77,7 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
       sub: todayWeight ? `${todayWeight.kg.toLocaleString(locale())} kg` : tx('Bugün girilmedi'),
       color: colors.silver,
       onPress: () => {
-        if (!session) return go('/auth');
+        if (!session) return go('/macros');
         setWeight(prefill);
         setWeightOpen((o) => !o);
       },

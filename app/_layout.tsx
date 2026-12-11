@@ -11,6 +11,8 @@ import 'react-native-reanimated';
 
 import { AppSplash } from '@/components/AppSplash';
 import { WelcomeTasks } from '@/components/WelcomeTasks';
+import { AccountPrompt } from '@/components/AccountPrompt';
+import { askAccount } from '@/lib/guestGate';
 import { fonts } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { CelebrateProvider } from '@/lib/celebrate';
@@ -41,7 +43,7 @@ SplashScreen.preventAutoHideAsync();
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
 Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii: false });
 
-// Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin kayıt ekranına döner.
+// Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin geri döner ve hesap penceresi açılır.
 const MEMBERS_ONLY = new Set([
   'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'duel', 'food', 'form-check', 'friends', 'goals', 'invite',
   'league', 'meal-plan', 'my-program', 'profile', 'program-wizard', 'reminders', 'share', 'u', 'week', 'workout',
@@ -102,7 +104,10 @@ function Navigation() {
     if (!loading) identify(userId).catch(() => undefined);
   }, [loading, userId]);
   useEffect(() => {
-    if (guestBlocked) router.replace('/auth?reason=account');
+    if (!guestBlocked) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+    askAccount('account');
   }, [guestBlocked]);
   const navTheme = useMemo(() => {
     const base = mode === 'dark' ? DarkTheme : DefaultTheme;
@@ -178,6 +183,7 @@ function Navigation() {
         <Stack.Screen name="legal/terms" options={{ title: translate('KULLANIM ŞARTLARI') }} />
       </Stack>
       <WelcomeTasks />
+      <AccountPrompt />
       <AppSplash ready={!loading} />
     </ThemeProvider>
   );
