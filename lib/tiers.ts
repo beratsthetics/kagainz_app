@@ -98,7 +98,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
   },
   max: {
     name: 'Max',
-    tagline: 'Koç yorumu ve tam erişim',
+    tagline: 'Kagainz form yorumlama',
     perks: [
       "Plus'taki her şey",
       'Haftalık check-in (kilo, ölçü, fotoğraf) ve koç yorumu',
