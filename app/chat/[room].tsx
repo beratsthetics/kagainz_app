@@ -1003,7 +1003,7 @@ export default function ChatRoomScreen() {
             <View style={styles.composer}>
               <Row gap={spacing.sm}>
                 <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.textMuted} />
-                <Body muted style={{ flex: 1, fontSize: 13.5 }}>
+                <Body muted style={{ flex: 1, fontSize: 14 }}>
                   {muted
                     ? tx('Bir moderatör seni {0} saatine kadar susturdu.', [mutedUntil!.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })])
                     : join?.hint}
@@ -1115,7 +1115,7 @@ export default function ChatRoomScreen() {
             <PressScale key={o.mode} onPress={() => setNotify(o.mode)} style={[styles.option, notify === o.mode && styles.optionActive]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.optionTitle}>{o.label}</Text>
-                <Body muted style={{ fontSize: 12.5 }}>
+                <Body muted style={{ fontSize: 13 }}>
                   {o.hint}
                 </Body>
               </View>
@@ -1125,7 +1125,7 @@ export default function ChatRoomScreen() {
           <Row gap={spacing.md}>
             <View style={{ flex: 1 }}>
               <Text style={styles.optionTitle}>Çevrimiçi görün</Text>
-              <Body muted style={{ fontSize: 12.5 }}>
+              <Body muted style={{ fontSize: 13 }}>
                 Kapatırsan çevrimiçi olduğun görünmez, sen de başkalarınınkini görmezsin.
               </Body>
             </View>
@@ -1598,7 +1598,7 @@ function WorkoutCard({ meta, mine }: { meta: WorkoutMeta; mine: boolean }) {
         </Row>
       ))}
       {meta.prs.map((p) => (
-        <Text key={p} style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: mine ? colors.primaryText : colors.fat }}>
+        <Text key={p} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: mine ? colors.primaryText : colors.fat }}>
           🏆 {p}
         </Text>
       ))}
@@ -1634,7 +1634,7 @@ const useStyles = makeStyles((colors) => ({
     borderBottomColor: colors.border,
     backgroundColor: colors.overlay,
   },
-  pinnedText: { fontFamily: fonts.body, fontSize: 13.5, color: colors.text },
+  pinnedText: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1717,12 +1717,12 @@ const useStyles = makeStyles((colors) => ({
   mention: { fontFamily: fonts.bodyBold },
   failed: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.danger },
   onlineDot: { position: 'absolute', right: -1, bottom: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.success, borderWidth: 2 },
-  headerTitle: { fontFamily: fonts.display, fontSize: 17, color: colors.text, letterSpacing: 0.5 },
-  headerSub: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
+  headerTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text, letterSpacing: 0.5 },
+  headerSub: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   dateRow: { alignItems: 'center', marginTop: spacing.md },
   dateText: {
     fontFamily: fonts.bodyBold,
-    fontSize: 11.5,
+    fontSize: 12,
     color: colors.textMuted,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -1732,7 +1732,7 @@ const useStyles = makeStyles((colors) => ({
   },
   unreadRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   unreadLine: { flex: 1, height: 1, backgroundColor: colors.accent },
-  unreadText: { fontFamily: fonts.bodyBold, fontSize: 11.5, color: colors.accentBright },
+  unreadText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
   toBottom: {
     position: 'absolute',
     right: spacing.md,
@@ -1747,7 +1747,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  toBottomText: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text },
+  toBottomText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1758,17 +1758,17 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   optionActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  optionTitle: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  optionTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
   frameOther: { borderRadius: 19.5, borderBottomLeftRadius: 7.5 },
   frameMine: { borderRadius: 19.5, borderBottomRightRadius: 7.5 },
   recording: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
-  username: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
+  username: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.text, flexShrink: 1 },
   time: { fontFamily: fonts.mono, fontSize: 10, color: colors.textDim },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: spacing.sm, gap: 4 },
-  quoteUser: { fontFamily: fonts.bodyBold, fontSize: 11.5, color: colors.accentBright },
+  quoteUser: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
   quoteText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   workout: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.sm, gap: 8, minWidth: 220 },
   workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 16 },
@@ -1786,7 +1786,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   reactionMine: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  reactionCount: { fontFamily: fonts.mono, fontSize: 11.5, color: colors.text },
+  reactionCount: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
   emojiBtn: {
     width: 52,
     height: 52,

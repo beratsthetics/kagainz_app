@@ -181,7 +181,7 @@ function Tile({
 const useStyles = makeStyles((colors) => ({
   big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 44, color: colors.text },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  ringSub: { fontFamily: fonts.mono, fontSize: 10.5, color: colors.textDim, marginTop: 2 },
+  ringSub: { fontFamily: fonts.mono, fontSize: 11, color: colors.textDim, marginTop: 2 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   macroLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   macroValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
@@ -195,6 +195,6 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.sheen,
   },
   chip: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
-  tileValue: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text },
+  tileLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  tileValue: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
 }));

@@ -117,9 +117,8 @@ function BadgeTile({ badge, earned, locked, delay, onPress }: { badge: Badge; ea
 
 const useStyles = makeStyles((colors) => ({
   tile: {
-    width: 100,
-    flexGrow: 1,
-    maxWidth: 140,
+    // 3 eşit sütun (aradaki iki boşluk 8px): satırın sağında boşluk kalmasın.
+    width: '31.8%',
     aspectRatio: 0.9,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -130,5 +129,5 @@ const useStyles = makeStyles((colors) => ({
     gap: 8,
     padding: spacing.sm,
   },
-  tileText: { fontFamily: fonts.bodyBold, fontSize: 11.5, textAlign: 'center' },
+  tileText: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: 'center' },
 }));

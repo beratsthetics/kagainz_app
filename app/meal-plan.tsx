@@ -107,7 +107,7 @@ export default function MealPlanScreen() {
         <PressScale onPress={() => router.push('/goals')}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <Icon name={{ ios: 'target', android: 'my_location', web: 'my_location' }} size={20} color={colors.accentBright} />
-            <Body style={{ flex: 1, fontSize: 13.5 }}>Plan varsayılan hedefe göre. Kendi hedefini hesapla →</Body>
+            <Body style={{ flex: 1, fontSize: 14 }}>Plan varsayılan hedefe göre. Kendi hedefini hesapla →</Body>
           </Card>
         </PressScale>
       )}
@@ -178,7 +178,7 @@ export default function MealPlanScreen() {
           ) : (
             <Row gap={spacing.sm} style={{ justifyContent: 'center' }}>
               <Tag>Max</Tag>
-              <Body muted style={{ fontSize: 12.5 }}>
+              <Body muted style={{ fontSize: 13 }}>
                 Max üyeler planı koç onayına gönderebilir.
               </Body>
             </Row>
@@ -194,7 +194,7 @@ export default function MealPlanScreen() {
           <Card>
             {list.map((i) => (
               <Row key={i.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Body style={{ fontSize: 14.5 }}>{i.name}</Body>
+                <Body style={{ fontSize: 15 }}>{i.name}</Body>
                 <Mono>{i.amount}</Mono>
               </Row>
             ))}

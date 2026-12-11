@@ -117,7 +117,7 @@ function Result({ food, onPress }: { food: FoodResult; onPress: () => void }) {
         </Text>
         <Row gap={8}>
           {food.brand ? <Tag color={colors.textMuted} bg={colors.surfaceAlt}>{food.brand}</Tag> : null}
-          <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>
+          <Mono style={{ fontSize: 12, color: colors.textMuted }}>
             <Text style={{ color: colors.protein }}>P {food.per100g.protein}</Text> · <Text style={{ color: colors.carb }}>K {food.per100g.carb}</Text> ·{' '}
             <Text style={{ color: colors.fat }}>Y {food.per100g.fat}</Text>
           </Mono>
@@ -125,7 +125,7 @@ function Result({ food, onPress }: { food: FoodResult; onPress: () => void }) {
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Mono>{food.per100g.kcal}</Mono>
-        <Mono style={{ fontSize: 10.5, color: colors.textDim }}>kcal/100g</Mono>
+        <Mono style={{ fontSize: 11, color: colors.textDim }}>kcal/100g</Mono>
       </View>
       <Icon name={{ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }} size={24} color={colors.accentBright} />
     </PressScale>
@@ -161,6 +161,6 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  name: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
 }));

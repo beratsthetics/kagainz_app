@@ -97,7 +97,7 @@ const useStyles = makeStyles((colors) => ({
   tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
   pill: { width: 44, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.primary },
-  label: { fontFamily: fonts.bodyBold, fontSize: 10.5 },
+  label: { fontFamily: fonts.bodyBold, fontSize: 11 },
   // Topluluk sekmesinde okunmamış chat mesajı sayısı.
   badge: {
     position: 'absolute',

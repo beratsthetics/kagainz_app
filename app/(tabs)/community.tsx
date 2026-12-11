@@ -94,7 +94,7 @@ export default function CommunityScreen() {
                 bg={colors.accentSoft}
               />
               <View style={{ flex: 1 }}>
-                <Heading style={{ fontSize: 17 }}>Sohbete katıl</Heading>
+                <Heading style={{ fontSize: 18 }}>Sohbete katıl</Heading>
                 <Body muted style={{ fontSize: 13 }}>
                   {join.hint}
                 </Body>
@@ -119,7 +119,7 @@ export default function CommunityScreen() {
             <Row gap={spacing.md}>
               <Emoji char={ch.challenge.emoji} size={40} />
               <View style={{ flex: 1 }}>
-                <Heading style={{ fontSize: 19 }}>{ch.challenge.title}</Heading>
+                <Heading style={{ fontSize: 20 }}>{ch.challenge.title}</Heading>
                 <Body muted style={{ fontSize: 13 }}>
                   {ch.challenge.description}
                 </Body>
@@ -136,7 +136,7 @@ export default function CommunityScreen() {
             <Row gap={spacing.md}>
               <Text style={{ fontSize: 30 }}>🏆</Text>
               <View style={{ flex: 1 }}>
-                <Heading style={{ fontSize: 19 }}>Sıralama</Heading>
+                <Heading style={{ fontSize: 20 }}>Sıralama</Heading>
                 <Body muted style={{ fontSize: 13 }}>
                   En uzun seri, bu haftanın en çok antrenman yapanları.
                 </Body>

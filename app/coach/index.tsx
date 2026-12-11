@@ -282,8 +282,8 @@ export default function CoachPanel() {
           reports.map((r) => (
             <Card key={r.id}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>@{r.reported?.username ?? 'silinmiş'}</Text>
-                <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{r.reported?.username ?? 'silinmiş'}</Text>
+                <Mono style={{ fontSize: 12, color: colors.textMuted }}>
                   {new Date(r.created_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </Mono>
               </Row>
@@ -309,7 +309,7 @@ export default function CoachPanel() {
                 <Card style={{ paddingVertical: spacing.sm }}>
                   <Row gap={spacing.sm}>
                     <Avatar name={m.username} path={m.avatar_url} size={32} />
-                    <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>@{m.username}</Text>
+                    <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{m.username}</Text>
                     {m.role === 'coach' && (
                       <Tag color={colors.primaryText} bg={colors.fat}>
                         Koç
@@ -380,7 +380,7 @@ function Shortcut({ icon, title, sub, onPress }: { icon: IconName; title: string
           <Icon name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }} size={14} color={colors.textDim} />
         </Row>
         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{title}</Text>
-        <Body muted style={{ fontSize: 12.5 }}>
+        <Body muted style={{ fontSize: 13 }}>
           {sub}
         </Body>
       </Card>

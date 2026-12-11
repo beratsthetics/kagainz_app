@@ -135,7 +135,7 @@ export default function ProgramWizard() {
               <Chip key={f} label={`%${f}`} active={num(fat) === f} onPress={() => setFat(String(f))} />
             ))}
           </Row>
-          <Body muted style={{ fontSize: 12.5 }}>
+          <Body muted style={{ fontSize: 13 }}>
             Emin değilsen aynada kendine en yakın değeri seç. Karın kasların net görünüyorsa erkekte yaklaşık %10-12, hiç görünmüyorsa %20 ve üstü.
           </Body>
         </Card>
@@ -215,7 +215,7 @@ export default function ProgramWizard() {
           {program.days.slice(0, unlocked ? undefined : 1).map((d, i) => (
             <Card key={i} style={{ gap: 6 }}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Heading style={{ fontSize: 17 }}>{tx(d.focus)}</Heading>
+                <Heading style={{ fontSize: 18 }}>{tx(d.focus)}</Heading>
                 <Mono style={{ color: colors.textMuted }}>{tx(d.day)}</Mono>
               </Row>
               {d.exercises.map((e, j) => (
@@ -239,7 +239,7 @@ export default function ProgramWizard() {
             />
           )}
           {unlocked && assigned && (
-            <Body muted style={{ fontSize: 12.5 }}>
+            <Body muted style={{ fontSize: 13 }}>
               Koçunun atadığı program olduğu için Antrenman sekmesinde o görünmeye devam eder.
             </Body>
           )}

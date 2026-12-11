@@ -132,7 +132,7 @@ function Detail({
               {check.photos.map((p, i) => (
                 <PressScale key={p} flex onPress={() => setPose(i)} style={{ gap: 4, opacity: i === pose ? 1 : 0.55 }}>
                   <CheckinPhoto bucket="form-checks" path={p} width="100%" />
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, textAlign: 'center', color: i === pose ? colors.accentBright : colors.textMuted }}>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, textAlign: 'center', color: i === pose ? colors.accentBright : colors.textMuted }}>
                     {POSES[i]?.label ?? ''}
                   </Text>
                 </PressScale>
@@ -180,7 +180,7 @@ function Detail({
             )}
           </Row>
           {comments.length === 0 && (
-            <Body muted style={{ fontSize: 13.5 }}>
+            <Body muted style={{ fontSize: 14 }}>
               {isCoach
                 ? hasVideo
                   ? 'Fotoğraflara ve videoya bak; formu, yağ ve kas durumu hakkında yorum yaz.'
@@ -208,14 +208,14 @@ function Detail({
                   )}
                   <View style={{ flex: 1, gap: 4 }}>
                     <Row gap={8}>
-                      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted }}>@{c.profiles?.username ?? ''}</Text>
+                      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>@{c.profiles?.username ?? ''}</Text>
                       {c.profiles?.role === 'coach' && (
                         <Tag color={colors.primaryText} bg={colors.fat}>
                           Koç
                         </Tag>
                       )}
                     </Row>
-                    <Body raw style={{ fontSize: 14.5 }}>{c.body}</Body>
+                    <Body raw style={{ fontSize: 15 }}>{c.body}</Body>
                   </View>
                 </Row>
               </PressScale>
@@ -239,7 +239,7 @@ function Detail({
                     backgroundColor: stamp ? colors.accent : 'transparent',
                   }}
                 />
-                <Body style={{ fontSize: 13.5 }}>{tx('Videonun şu anki saniyesine ekle ({0})', [formatClock(now)])}</Body>
+                <Body style={{ fontSize: 14 }}>{tx('Videonun şu anki saniyesine ekle ({0})', [formatClock(now)])}</Body>
               </Row>
             </PressScale>
           )}

@@ -37,7 +37,7 @@ export function WeekStrip() {
         <View style={{ gap: spacing.sm }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Bu hafta</Label>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.accentBright }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>
               {featured === -1 ? 'Geçen haftanın özeti →' : featured === 0 ? 'Haftalık özetin hazır →' : tx('{0} antrenman →', [trainedCount])}
             </Text>
           </Row>
@@ -62,7 +62,7 @@ export function WeekStrip() {
                     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accentBright }} />
                   ) : null}
                 </View>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 10.5, color: d.isToday ? colors.text : colors.textDim }}>{d.short}</Text>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: d.isToday ? colors.text : colors.textDim }}>{d.short}</Text>
               </View>
             ))}
           </Row>
@@ -73,11 +73,11 @@ export function WeekStrip() {
           <Row style={{ justifyContent: 'space-between' }}>
             <Row gap={spacing.sm} style={{ flex: 1 }}>
               <Emoji char={challenge.challenge.emoji} size={22} />
-              <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.text, flex: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text, flex: 1 }}>
                 {challenge.challenge.title}
               </Text>
             </Row>
-            <Text raw style={{ fontFamily: fonts.mono, fontSize: 12.5, color: challenge.done ? colors.success : colors.textMuted }}>
+            <Text raw style={{ fontFamily: fonts.mono, fontSize: 13, color: challenge.done ? colors.success : colors.textMuted }}>
               {challenge.value.toLocaleString(locale())}/{challenge.challenge.target}
             </Text>
           </Row>

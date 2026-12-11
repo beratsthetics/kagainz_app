@@ -110,7 +110,7 @@ export default function CoachMember() {
       <Reveal index={1}>
         <Card>
           <Label>Paket</Label>
-          <Body muted style={{ fontSize: 12.5 }}>
+          <Body muted style={{ fontSize: 13 }}>
             Ödeme sistemi açılana kadar paketleri buradan elle verebilirsin.
           </Body>
           <Segmented
@@ -133,7 +133,7 @@ export default function CoachMember() {
       {notice && (
         <PressScale onPress={() => setNotice(null)}>
           <Card style={{ borderColor: colors.accent }}>
-            <Body style={{ fontSize: 13.5 }}>{notice}</Body>
+            <Body style={{ fontSize: 14 }}>{notice}</Body>
           </Card>
         </PressScale>
       )}
@@ -143,7 +143,7 @@ export default function CoachMember() {
           <Label>{hasAssigned ? 'Atanmış program' : 'Program ata (örnekten başla)'}</Label>
           {hasAssigned && (
             <PressScale onPress={unassign}>
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger }}>Kaldır</Text>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>Kaldır</Text>
             </PressScale>
           )}
         </Row>
@@ -195,7 +195,7 @@ function IntakeCard({ memberId }: { memberId: string }) {
       </Row>
       {rows.map(([k, v]) => (
         <Row key={k} style={{ justifyContent: 'space-between' }}>
-          <Body muted style={{ fontSize: 13.5 }}>{k}</Body>
+          <Body muted style={{ fontSize: 14 }}>{k}</Body>
           <Mono style={{ fontSize: 13 }}>{v}</Mono>
         </Row>
       ))}
@@ -234,12 +234,12 @@ function HabitsEditor({ memberId, tier }: { memberId: string; tier: Tier }) {
       )}
       {habits?.map((h) => (
         <Row key={h.id} style={{ justifyContent: 'space-between' }}>
-          <Text raw style={{ flex: 1, fontFamily: fonts.body, fontSize: 14.5, color: colors.text }}>
+          <Text raw style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text }}>
             {h.title}
           </Text>
           <Mono style={{ color: colors.textMuted, fontSize: 12 }}>{tx('{0}/7 gün', [weekCount(h.id)])}</Mono>
           <PressScale onPress={() => remove(h.id)} style={{ paddingLeft: spacing.sm }}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger }}>Kaldır</Text>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>Kaldır</Text>
           </PressScale>
         </Row>
       ))}
@@ -304,7 +304,7 @@ function NutritionEditor({ memberId }: { memberId: string }) {
         <Label>Makro hedefi</Label>
         {has && (
           <PressScale onPress={remove}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger }}>Kaldır</Text>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>Kaldır</Text>
           </PressScale>
         )}
       </Row>

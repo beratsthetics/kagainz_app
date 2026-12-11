@@ -130,7 +130,7 @@ export function VoicePlayer({ path, ms, mine }: { path: string; ms: number | nul
           <View key={i} style={{ flex: 1, height: h * 28, borderRadius: 2, backgroundColor: ink, opacity: i / bars.length <= progress && progress > 0 ? 1 : 0.3 }} />
         ))}
       </Row>
-      <Text raw style={{ fontFamily: fonts.mono, fontSize: 11.5, color: ink, opacity: 0.8 }}>
+      <Text raw style={{ fontFamily: fonts.mono, fontSize: 12, color: ink, opacity: 0.8 }}>
         {formatMs(status.playing || status.currentTime > 0 ? status.currentTime * 1000 : total)}
       </Text>
     </Row>

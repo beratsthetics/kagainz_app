@@ -121,7 +121,7 @@ export default function ExerciseScreen() {
                   <View style={styles.step}>
                     <Text style={styles.stepText}>{i + 1}</Text>
                   </View>
-                  <Body style={{ flex: 1, fontSize: 14.5 }}>{s}</Body>
+                  <Body style={{ flex: 1, fontSize: 15 }}>{s}</Body>
                 </Row>
               ))}
               <View style={styles.tip}>
@@ -150,7 +150,7 @@ export default function ExerciseScreen() {
                   )}
                 </>
               ) : (
-                <Body muted style={{ fontSize: 13.5 }}>
+                <Body muted style={{ fontSize: 14 }}>
                   Bu hareketi kaydettiğinde en iyi kilon ve gelişim grafiğin burada görünecek.
                 </Body>
               )}
@@ -312,8 +312,8 @@ const useStyles = makeStyles((colors) => ({
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright, marginTop: spacing.sm, textAlign: 'center' },
   coach: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, gap: spacing.sm },
   coachLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
-  notice: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.textMuted },
-  en: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, alignSelf: 'center' },
+  notice: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
+  en: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, alignSelf: 'center' },
   anim: {
     alignItems: 'center',
     overflow: 'hidden',
@@ -324,7 +324,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  legend: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text },
+  legend: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
   step: {
     width: 26,
     height: 26,

@@ -24,7 +24,7 @@ import {
   SkeletonList,
   Tag,
 } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { FORM_CHECK_SELECT, formCheckTitle, nextAllowedAt, PHYSIQUE, POSES, type FormCheck } from '@/lib/formcheck';
 import { pickImage, uploadBase64, uploadFile } from '@/lib/media';
@@ -141,7 +141,7 @@ export default function FormCheckList() {
         <Card glow>
           <Label>Sıradaki hakkın</Label>
           <Heading style={{ fontSize: 24 }}>{ready ? 'Şimdi gönderebilirsin' : tx('{0} gün sonra', [daysLeft])}</Heading>
-          <Body muted style={{ fontSize: 13.5 }}>
+          <Body muted style={{ fontSize: 14 }}>
             Önden, yandan ve arkadan birer fotoğraf. Aynı ışıkta, tüm vücut görünecek şekilde çek. Koç formuna, yağ ve kas durumuna bakıp yorum yazar.
           </Body>
           <Button title="Yeni form check" arrow disabled={!ready} onPress={() => setOpen(true)} />
@@ -181,7 +181,7 @@ export default function FormCheckList() {
                   </Row>
                 )}
                 <Row style={{ justifyContent: 'space-between' }}>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15.5, color: colors.text }}>{formCheckTitle(f)}</Text>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text }}>{formCheckTitle(f)}</Text>
                   {f.status === 'reviewed' ? (
                     <Tag color={colors.success} bg={colors.successSoft}>
                       Yorumlandı
@@ -213,7 +213,7 @@ export default function FormCheckList() {
                   style={{
                     width: '100%',
                     aspectRatio: 3 / 4,
-                    borderRadius: 12,
+                    borderRadius: radius.md,
                     borderWidth: 1.5,
                     borderStyle: 'dashed',
                     borderColor: colors.border,

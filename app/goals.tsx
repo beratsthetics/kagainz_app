@@ -77,9 +77,9 @@ export default function GoalsScreen() {
         <Reveal index={1}>
           <Card style={{ borderColor: colors.accent }}>
             <Label>Koçunun belirlediği hedef</Label>
-            <Body style={{ fontSize: 14.5 }}>{tx('{0} kcal · {1} g protein · {2} g karb. · {3} g yağ', [coachGoals.kcal.toLocaleString(locale()), coachGoals.protein, coachGoals.carb, coachGoals.fat])}</Body>
-            {coachGoals.note && <Body muted style={{ fontSize: 13.5 }}>{coachGoals.note}</Body>}
-            <Body muted style={{ fontSize: 12.5 }}>
+            <Body style={{ fontSize: 15 }}>{tx('{0} kcal · {1} g protein · {2} g karb. · {3} g yağ', [coachGoals.kcal.toLocaleString(locale()), coachGoals.protein, coachGoals.carb, coachGoals.fat])}</Body>
+            {coachGoals.note && <Body muted style={{ fontSize: 14 }}>{coachGoals.note}</Body>}
+            <Body muted style={{ fontSize: 13 }}>
               Koçun hedef atadığı sürece günlük hedefin bu. Aşağıdaki bilgiler su hedefi ve kilo takibi için kullanılır.
             </Body>
           </Card>
@@ -89,7 +89,7 @@ export default function GoalsScreen() {
       {last && needsRecalc(p.weightKg, last.kg) && (
         <Reveal index={1}>
           <Card style={{ borderColor: colors.accent }}>
-            <Body raw style={{ fontSize: 14.5 }}>
+            <Body raw style={{ fontSize: 15 }}>
               {tx('Son tartın {0} kg, hesap {1} kg ile yapılmış. Yeni kilonla yeniden hesaplayalım mı?', [last.kg.toLocaleString(locale()), p.weightKg.toLocaleString(locale())])}
             </Body>
             <Button title="Son kilomu kullan" variant="outline" onPress={() => set('weightKg', last.kg)} />
@@ -206,9 +206,9 @@ export default function GoalsScreen() {
           ) : (
             <Button title="Elle düzenle" variant="outline" onPress={() => setEditing(true)} />
           )}
-          <Body muted style={{ fontSize: 12.5 }}>{tx('Su hedefi: {0} bardak.', [waterGoalGlasses(p.weightKg)])}</Body>
+          <Body muted style={{ fontSize: 13 }}>{tx('Su hedefi: {0} bardak.', [waterGoalGlasses(p.weightKg)])}</Body>
           {coachGoals && (
-            <Body muted style={{ fontSize: 12.5 }}>
+            <Body muted style={{ fontSize: 13 }}>
               Koçunun hedefi şu an geçerli. Burada kaydettiğin hedef, koçun hedefi kaldırırsa kullanılır.
             </Body>
           )}
@@ -256,8 +256,8 @@ const useStyles = makeStyles((colors) => ({
     gap: 4,
   },
   goalTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
-  goalHint: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
-  explain: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: colors.textMuted },
+  goalHint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  explain: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,7 +267,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  choiceTitle: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
+  choiceTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   radio: {
     width: 20,
     height: 20,

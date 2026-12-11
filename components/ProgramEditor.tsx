@@ -76,7 +76,7 @@ function DayEditor({
       {day.exercises.map((e, j) => (
         <View key={`${e.exerciseId}-${j}`} style={styles.exRow}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>
+            <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>
               {exerciseById(e.exerciseId)?.trName ?? e.exerciseId}
             </Text>
             <PressScale accessibilityLabel="Kapat" onPress={() => onChange((d) => ({ ...d, exercises: d.exercises.filter((_, k) => k !== j) }))}>
@@ -117,8 +117,8 @@ function DayEditor({
               setPicking(false);
             }}
             style={styles.pickRow}>
-            <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text }}>{x.trName}</Text>
-            <Mono style={{ fontSize: 11.5, color: colors.textMuted }}>{x.equipment}</Mono>
+            <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{x.trName}</Text>
+            <Mono style={{ fontSize: 12, color: colors.textMuted }}>{x.equipment}</Mono>
           </PressScale>
         ))}
       </Sheet>
