@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
+import { AnimatedLogo } from '@/components/AnimatedLogo';
 import { AppleSignInButton } from '@/components/AppleSignIn';
 import { AuthShell } from '@/components/AuthShell';
 import { GoogleLogo, useGoogleSignIn } from '@/components/GoogleSignIn';
@@ -102,9 +103,12 @@ export default function EmailScreen() {
   }
 
   return (
-    <AuthShell step={0}>
+    <AuthShell step={0} brand>
       <Reveal index={0}>
-        <Eyebrow>{signup ? 'Ücretsiz hesap' : 'Tekrar hoş geldin'}</Eyebrow>
+        <Row gap={spacing.sm} style={{ marginBottom: spacing.md }}>
+          <AnimatedLogo height={36} color={colors.text} />
+          <Eyebrow>{signup ? 'Ücretsiz hesap' : 'Tekrar hoş geldin'}</Eyebrow>
+        </Row>
         <Hero lines={signup ? ['Hesabını', 'oluştur'] : ['Giriş', 'yap']} size={48} />
         <Body muted style={{ marginTop: spacing.sm }}>
           {signup ? 'E-posta ve şifrenle saniyeler içinde kayıt ol.' : 'E-posta ve şifrenle hesabına gir.'}

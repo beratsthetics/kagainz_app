@@ -1,9 +1,19 @@
 import { router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
-import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeInRight,
+  FadeOutLeft,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { AnimatedLogo } from '@/components/AnimatedLogo';
 import { AuthShell } from '@/components/AuthShell';
 import { Body, Button, Eyebrow, Hero, Input, PressScale, Row, Segmented, Stepper } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
@@ -82,12 +92,15 @@ export default function Onboarding() {
     );
 
   return (
-    <AuthShell step={step} steps={STEPS} footer={footer} onBack={() => (step > 0 ? setStep(step - 1) : skip())}>
+    <AuthShell brand={step === 0} step={step} steps={STEPS} footer={footer} onBack={() => (step > 0 ? setStep(step - 1) : skip())}>
       <Animated.View key={step} entering={FadeInRight.duration(260)} exiting={FadeOutLeft.duration(160)} style={{ gap: spacing.lg }}>
         {step === 0 && (
           <>
             <View>
-              <Eyebrow>{profile?.username ? tx('Hoş geldin @{0}', [profile.username]) : 'Hoş geldin'}</Eyebrow>
+              <Row gap={spacing.sm} style={{ marginBottom: spacing.md }}>
+                <AnimatedLogo height={36} color={colors.text} />
+                <Eyebrow>{profile?.username ? tx('Hoş geldin @{0}', [profile.username]) : 'Hoş geldin'}</Eyebrow>
+              </Row>
               <Hero lines={['Hedefin', 'ne?']} size={48} />
             </View>
             <Body muted>Seçimine göre kalori ve protein hedefini hesaplayacağız. Sonra istediğin zaman değiştirebilirsin.</Body>
@@ -164,20 +177,11 @@ export default function Onboarding() {
         {step === 3 && (
           <>
             <Hero lines={['Planın', 'hazır']} size={48} />
-            <View style={styles.metrics}>
-              <Metric label="Günlük kalori">
-                <Text raw style={styles.value}>{`${goals.kcal.toLocaleString(locale())} kcal`}</Text>
-              </Metric>
-              <Metric label="Protein">
-                <Text raw style={styles.value}>{`${goals.protein} g`}</Text>
-              </Metric>
-              <Metric label="Karbonhidrat / yağ">
-                <Text raw style={styles.value}>{`${goals.carb} g / ${goals.fat} g`}</Text>
-              </Metric>
+            <PlanReveal kcal={goals.kcal} protein={goals.protein} carb={goals.carb} fat={goals.fat}>
               <Metric label="Antrenman" last>
                 <Text style={styles.value}>{days >= 3 ? tx('Haftada {0} gün', [days]) : 'Serbest'}</Text>
               </Metric>
-            </View>
+            </PlanReveal>
             <Body muted>{tx('Hedef: {0}. {1}', [tx(GOALS[p.goal].label), tx(GOALS[p.goal].hint)])}</Body>
             {tier === 'free' && (
               <View style={styles.pitch}>
@@ -233,6 +237,73 @@ function InviteCode() {
   );
 }
 
+// "Planın hazır" anı: kalori sayarak yükselir, makro dağılımı çubuğu dolar.
+function PlanReveal({ kcal, protein, carb, fat, children }: { kcal: number; protein: number; carb: number; fat: number; children: ReactNode }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const reduced = useReducedMotion();
+  const shown = useCountUp(kcal, reduced ? 0 : 1100);
+  const grow = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) grow.value = withDelay(350, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }));
+  }, [reduced, grow]);
+  const parts = [
+    { label: 'Protein', g: protein, kcal: protein * 4, color: colors.protein },
+    { label: 'Karbonhidrat', g: carb, kcal: carb * 4, color: colors.carb },
+    { label: 'Yağ', g: fat, kcal: fat * 9, color: colors.fat },
+  ];
+  const total = parts.reduce((a, p) => a + p.kcal, 0) || 1;
+  return (
+    <View style={[styles.metrics, styles.reveal]}>
+      <Text style={styles.metricLabel}>Günlük kalori hedefin</Text>
+      <Row gap={8} style={{ alignItems: 'flex-end' }}>
+        <Text raw maxFontSizeMultiplier={1} style={styles.big}>{shown.toLocaleString(locale())}</Text>
+        <Text style={styles.unit}>kcal</Text>
+      </Row>
+      <View style={styles.split}>
+        {parts.map((p) => (
+          <Segment key={p.label} share={p.kcal / total} color={p.color} grow={grow} />
+        ))}
+      </View>
+      <Row style={{ justifyContent: 'space-between' }}>
+        {parts.map((p) => (
+          <View key={p.label} style={{ gap: 2 }}>
+            <Row gap={6}>
+              <View style={[styles.dot, { backgroundColor: p.color }]} />
+              <Text style={styles.hint}>{p.label}</Text>
+            </Row>
+            <Text raw style={styles.value}>{`${p.g} g`}</Text>
+          </View>
+        ))}
+      </Row>
+      <View style={styles.revealFoot}>{children}</View>
+    </View>
+  );
+}
+
+function Segment({ share, color, grow }: { share: number; color: string; grow: { value: number } }) {
+  const style = useAnimatedStyle(() => ({ width: `${share * grow.value * 100}%` }));
+  return <Animated.View style={[{ height: '100%', backgroundColor: color }, style]} />;
+}
+
+// Sayıyı 0'dan hedefe yumuşakça sayar (ms = 0 ise direkt gösterir).
+function useCountUp(target: number, ms: number) {
+  const [n, setN] = useState(ms ? 0 : target);
+  useEffect(() => {
+    if (!ms) return setN(target);
+    let raf = 0;
+    const start = Date.now();
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / ms);
+      setN(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return n;
+}
+
 function Metric({ label, children, last }: { label: string; children: ReactNode; last?: boolean }) {
   const styles = useStyles();
   return (
@@ -276,5 +347,11 @@ const useStyles = makeStyles((colors) => ({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.accent },
   value: { fontFamily: fonts.mono, fontSize: 15, color: colors.text },
+  reveal: { paddingTop: spacing.md, gap: spacing.sm, borderColor: colors.accent },
+  big: { fontFamily: fonts.display, fontSize: 64, lineHeight: 64 * 1.3, color: colors.text },
+  unit: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.textMuted, marginBottom: 20 },
+  split: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: colors.surfaceAlt, gap: 2 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  revealFoot: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs },
   pitch: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentSoft },
 }));

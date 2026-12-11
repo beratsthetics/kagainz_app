@@ -1351,6 +1351,7 @@ export const EN: Record<string, string> = {
   "hazır": "is ready",
   "Günlük kalori": "Daily calories",
   "Karbonhidrat / yağ": "Carbs / fat",
+  "Günlük kalori hedefin": "Your daily calorie target",
   "Haftada {0} gün": "{0} days a week",
   "Hedef: {0}. {1}": "Goal: {0}. {1}",
   "Pro ile bu plan seninle büyür": "With Pro, this plan grows with you",
