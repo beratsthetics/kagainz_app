@@ -14,6 +14,7 @@ import { WeekStrip } from '@/components/WeekStrip';
 import { Icon, PressScale, Reveal, Row, Screen, TierBadge, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { askAccount } from '@/lib/guestGate';
 import { mealForNow } from '@/lib/daily';
 import { WEEKDAYS } from '@/lib/program';
 import { useStartWorkout } from '@/lib/startWorkout';
@@ -70,7 +71,7 @@ export default function TodayScreen() {
           <Action
             icon={{ ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }}
             label="Öğün ekle"
-            onPress={() => router.push(session ? { pathname: '/macros', params: { meal: mealForNow() } } : '/auth')}
+            onPress={() => (session ? router.push({ pathname: '/macros', params: { meal: mealForNow() } }) : askAccount('macros'))}
           />
           <Action icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} label="Antrenmana başla" onPress={startWorkout} primary />
         </Row>

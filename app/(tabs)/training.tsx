@@ -27,6 +27,7 @@ import {
 } from '@/components/ui';
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { askAccount } from '@/lib/guestGate';
 import { exerciseById, MUSCLES, type Muscle } from '@/lib/exercises';
 import { todaysDayIndex } from '@/lib/program';
 import { needsRefresh, type Intake } from '@/lib/programGen';
@@ -60,7 +61,7 @@ export default function TrainingScreen() {
 
   function begin(fn: () => void) {
     // Antrenman kaydı hesaba bağlı: giriş yapmamış kişi önce kayıt olur.
-    if (!session) return router.push('/auth?reason=workout');
+    if (!session) return askAccount('workout');
     if (active) return router.push('/workout');
     fn();
     router.push('/workout');
@@ -103,7 +104,7 @@ export default function TrainingScreen() {
       {/* Kişiye özel program: hiç doldurmadıysa davet, 4 haftayı geçtiyse yenileme hatırlatması. */}
       {!assigned && (!intake || refresh) && (
         <Reveal index={2}>
-          <PressScale onPress={() => router.push(session ? '/program-wizard' : '/auth?reason=account')}>
+          <PressScale onPress={() => (session ? router.push('/program-wizard') : askAccount())}>
             <GradientCard colors={tierColors.pro}>
               <Heading style={{ fontSize: 20 }}>{refresh ? 'Ölçülerini güncelle, programını yenile' : 'Sana özel programını oluştur'}</Heading>
               <Body muted style={{ fontSize: 13 }}>
