@@ -14,16 +14,12 @@ import { leaveAuth, sendPasswordReset, useAuth } from '@/lib/auth';
 import { rememberRef } from '@/lib/refcode';
 import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
+import { GATE_REASONS as REASONS } from '@/lib/guestGate';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MIN_PASSWORD = 6;
 
 // Giriş/kayıt ekranı: e-posta + şifre formu, altında Google ve telefon seçenekleri.
-const REASONS: Record<string, string> = {
-  macros: 'Makro hesaplamayı kullanmak için ücretsiz hesap oluştur.',
-  workout: 'Antrenmanını kaydetmek için ücretsiz hesap oluştur.',
-  account: 'Bu bölüm için ücretsiz hesap oluştur. 30 saniye sürer.',
-};
 
 export default function EmailScreen() {
   const colors = useColors();
@@ -113,10 +109,10 @@ export default function EmailScreen() {
         <Body muted style={{ marginTop: spacing.sm }}>
           {signup ? 'E-posta ve şifrenle saniyeler içinde kayıt ol.' : 'E-posta ve şifrenle hesabına gir.'}
         </Body>
-        {params.reason && REASONS[params.reason] && (
+        {params.reason && params.reason in REASONS && (
           <Row gap={spacing.sm} style={styles.reason}>
             <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.accentBright} />
-            <Body style={{ flex: 1, fontSize: 14 }}>{REASONS[params.reason]}</Body>
+            <Body style={{ flex: 1, fontSize: 14 }}>{REASONS[params.reason as keyof typeof REASONS]}</Body>
           </Row>
         )}
       </Reveal>

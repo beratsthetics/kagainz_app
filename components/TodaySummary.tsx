@@ -10,6 +10,7 @@ import { Card, PressScale, ProgressBar, Ring, Row } from '@/components/ui';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { askAccount } from '@/lib/guestGate';
 import { useCelebrate } from '@/lib/celebrate';
 import { useDaily } from '@/lib/daily';
 import { GLASS_ML, remaining } from '@/lib/goals';
@@ -106,7 +107,7 @@ export function TodaySummary() {
           label="Kilo"
           tint={colors.silver}
           value={todayWeight ? `${n(todayWeight.kg)} kg` : tx('Gir')}
-          onPress={() => (session ? setWeightOpen(true) : router.push('/auth'))}
+          onPress={() => (session ? setWeightOpen(true) : askAccount())}
         />
         <Tile
           emoji="🏋"
