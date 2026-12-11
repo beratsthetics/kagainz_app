@@ -3,12 +3,15 @@
 import { router } from 'expo-router';
 import { Fragment, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { AvatarRing } from '@/components/BadgeMedal';
+import { CompetitionReveal } from '@/components/CompetitionReveal';
 import { Text } from '@/components/T';
 import { Avatar, Body, Button, Card, EmptyState, Icon, Label, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { useCelebrate } from '@/lib/celebrate';
 import { useLeague, useLeagueResult, useWeekPoints, type LeagueRow } from '@/lib/competition';
 import { locale, tx } from '@/lib/i18n';
 import { DIVISION_COLORS, DIVISIONS, nextWeekReset, pointsToPass, timeLeft, ZONE, zoneFor } from '@/lib/league';
@@ -46,6 +49,7 @@ export default function LeagueScreen() {
   const size = rows?.length ?? 0;
   const toPass = me ? pointsToPass(rows!.map((r) => r.points), me.rank - 1) : null;
   const myZone = me ? zoneFor(me.rank, size, me.points, division) : 'stay';
+  const move = useRankMove(me?.rank, myZone, nextWeekReset(now).toISOString().slice(0, 10));
 
   return (
     <Screen edges={[]}>
@@ -64,7 +68,16 @@ export default function LeagueScreen() {
           </Row>
           {me && (
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.big}>#{me.rank}</Text>
+              <Row gap={spacing.xs}>
+                {move !== 0 && (
+                  <Animated.View entering={ZoomIn.springify().damping(9).delay(250)} style={[styles.move, { backgroundColor: move > 0 ? colors.successSoft : colors.dangerSoft }]}>
+                    <Text style={[styles.moveText, { color: move > 0 ? colors.success : colors.danger }]}>
+                      {move > 0 ? `▲${move}` : `▼${-move}`}
+                    </Text>
+                  </Animated.View>
+                )}
+                <Text style={styles.big}>#{me.rank}</Text>
+              </Row>
               <Body muted style={{ fontSize: 12 }}>{tx('{0} puan', [me.points])}</Body>
             </View>
           )}
@@ -186,6 +199,33 @@ function MemberRow({ row, zone }: { row: LeagueRow; zone: 'up' | 'down' | 'stay'
   );
 }
 
+// Son bakıştan beri sıra değişimi (aynı hafta içinde). Yükselince konfeti + kısa kart.
+function useRankMove(rank: number | undefined, zone: 'up' | 'down' | 'stay', week: string) {
+  const celebrate = useCelebrate();
+  const [last, setLast, loaded] = useStored<string>('league:last-rank', '');
+  const [move, setMove] = useState(0);
+  useEffect(() => {
+    if (!loaded || rank == null) return;
+    const key = `${week}|${rank}`;
+    if (last === key) return;
+    const [w, r] = last.split('|');
+    const prev = w === week ? Number(r) : NaN;
+    setLast(key);
+    if (!prev) return;
+    const d = prev - rank;
+    // Fark yalnız ilk okumada bir kez hesaplanır (cihaz deposuyla eşitleme).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMove(d);
+    if (d <= 0) return;
+    if (zone === 'up' && prev > ZONE) {
+      celebrate({ title: tx('Yükselme bölgesine girdin'), subtitle: tx('Haftayı ilk {0} içinde bitirirsen bir üst lige çıkarsın.', [ZONE]), emoji: '⚡' });
+    } else {
+      celebrate({ title: d === 1 ? tx('Bir sıra yükseldin') : tx('{0} sıra yükseldin', [d]), subtitle: tx('Şimdi #{0}', [rank]), emoji: '🔥' });
+    }
+  }, [loaded, rank, week, last, zone, setLast, celebrate]);
+  return move;
+}
+
 // Geçen haftanın sonucu: bir kez gösterilir, hikâye olarak paylaşılabilir.
 function LastResult() {
   const colors = useColors();
@@ -193,15 +233,41 @@ function LastResult() {
   const result = useLeagueResult();
   const [seen, setSeen] = useStored<string>('league:seen-result', '');
   if (!result || seen === result.week) return null;
-  const color = result.result === 'up' ? colors.success : result.result === 'down' ? colors.danger : colors.accent;
+  const share = () => {
+    setSeen(result.week);
+    router.push({
+      pathname: '/share',
+      params: {
+        kind: 'league',
+        division: String(result.new_division),
+        rank: String(result.final_rank),
+        size: String(result.size),
+        points: String(result.final_points),
+        result: result.result,
+      },
+    });
+  };
+  if (result.result === 'up') {
+    return (
+      <CompetitionReveal
+        color={DIVISION_COLORS[result.new_division]}
+        emoji="🏆"
+        eyebrow="Lig atladın"
+        title={tx('{0} ligi', [tx(DIVISIONS[result.new_division])])}
+        text={tx('Geçen hafta {1} kişi içinde {0}. oldun, {2} puan topladın.', [result.final_rank, result.size, result.final_points])}
+        action="Hikâyede paylaş"
+        onAction={share}
+        onClose={() => setSeen(result.week)}
+      />
+    );
+  }
+  const color = result.result === 'down' ? colors.danger : colors.accent;
   const text =
-    result.result === 'up'
-      ? tx('{0}. oldun ve {1} ligine yükseldin!', [result.final_rank, tx(DIVISIONS[result.new_division])])
-      : result.result === 'down'
-        ? tx('{0}. oldun, {1} ligine düştün. Bu hafta geri al.', [result.final_rank, tx(DIVISIONS[result.new_division])])
-        : result.shield_used
-          ? tx('{0}. oldun. Lig kalkanın seni düşmekten korudu.', [result.final_rank])
-          : tx('{0}. oldun, {1} liginde kaldın.', [result.final_rank, tx(DIVISIONS[result.division])]);
+    result.result === 'down'
+      ? tx('{0}. oldun, {1} ligine düştün. Bu hafta geri al.', [result.final_rank, tx(DIVISIONS[result.new_division])])
+      : result.shield_used
+        ? tx('{0}. oldun. Lig kalkanın seni düşmekten korudu.', [result.final_rank])
+        : tx('{0}. oldun, {1} liginde kaldın.', [result.final_rank, tx(DIVISIONS[result.division])]);
   return (
     <Card style={{ borderColor: color }}>
       <Label>Geçen hafta</Label>
@@ -209,23 +275,7 @@ function LastResult() {
       <Body muted style={{ fontSize: 13 }}>{tx('{0} puan, {1} kişi içinde', [result.final_points, result.size])}</Body>
       <Row gap={spacing.sm}>
         <View style={{ flex: 1 }}>
-          <Button
-            title="Paylaş"
-            onPress={() => {
-              setSeen(result.week);
-              router.push({
-                pathname: '/share',
-                params: {
-                  kind: 'league',
-                  division: String(result.new_division),
-                  rank: String(result.final_rank),
-                  size: String(result.size),
-                  points: String(result.final_points),
-                  result: result.result,
-                },
-              });
-            }}
-          />
+          <Button title="Paylaş" onPress={share} />
         </View>
         <View style={{ flex: 1 }}>
           <Button title="Tamam" variant="outline" onPress={() => setSeen(result.week)} />
@@ -239,6 +289,8 @@ const useStyles = makeStyles((colors) => ({
   medal: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   division: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.text },
   gap: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.textMuted, textAlign: 'center' },
+  move: { borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
+  moveText: { fontFamily: fonts.bodyBold, fontSize: 12 },
   big: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },

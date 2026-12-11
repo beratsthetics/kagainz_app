@@ -155,7 +155,7 @@ function BadgeReveal({ badge, onClose }: { badge: Badge; onClose: () => void }) 
   );
 }
 
-function Piece({ color }: { color: string }) {
+export function Piece({ color }: { color: string }) {
   const { width, height } = Dimensions.get('window');
   const start = useRef({
     x: Math.random() * width,
