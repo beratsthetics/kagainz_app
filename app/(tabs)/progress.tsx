@@ -1,3 +1,4 @@
+import { useTrack } from '@/lib/analytics';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -29,6 +30,7 @@ export default function ProgressScreen() {
   const { goals, body, entries } = useDaily();
   const { stats, unlocked, freezesLeft } = useProgress();
   const { history, weeklySets } = useWorkouts();
+  useTrack('progress');
   const full = hasFeature(tier, 'full_history');
   const [range, setRange] = useState<'7' | '30'>('7');
   const [metric, setMetric] = useState<'kcal' | 'protein'>('kcal');

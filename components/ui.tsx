@@ -265,11 +265,13 @@ export function GradientCard({
   children,
   colors: gradient,
   style,
+  innerStyle,
   vivid,
 }: {
   children: ReactNode;
   colors: [string, string];
   style?: StyleProp<ViewStyle>;
+  innerStyle?: StyleProp<ViewStyle>;
   // Renkli gradyan sadece paketler ekranında; diğer yerlerde mavi kenarlıklı sade kart.
   vivid?: boolean;
 }) {
@@ -282,7 +284,7 @@ export function GradientCard({
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[{ borderRadius: radius.lg + 1, padding: 1 }, style]}>
-      <View style={[styles.card, { borderWidth: 0 }]}>
+      <View style={[styles.card, { borderWidth: 0 }, innerStyle]}>
         <LinearGradient
           colors={[`${gradient[1]}33`, 'rgba(0,0,0,0)']}
           style={[StyleSheet.absoluteFill, { borderRadius: radius.lg }]}

@@ -6,6 +6,7 @@ import { waterGoalGlasses, type BodyProfile } from './goals';
 import type { Macros } from './macros';
 import { dayKey, daysAgo, readItem, useStored } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { track } from './analytics';
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type EntrySource = 'text' | 'search' | 'barcode' | 'photo' | 'plan' | 'favorite';
@@ -116,6 +117,7 @@ export function DailyProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback<DailyState['add']>(
     (text, macros, opts) => {
+      track('meal');
       const entry: LogEntry = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         text,
@@ -148,7 +150,7 @@ export function DailyProvider({ children }: { children: ReactNode }) {
       remove: (id) => setEntries((prev) => prev.filter((e) => e.id !== id)),
       water,
       waterGoal: waterGoalGlasses(body?.weightKg),
-      setWater: (n) => setWaterState(Math.max(0, Math.min(30, n))),
+      setWater: (n) => (track('water'), setWaterState(Math.max(0, Math.min(30, n)))),
       favorites,
       isFavorite: (text) => favorites.some((f) => f.text === text),
       toggleFavorite: (text, macros) =>

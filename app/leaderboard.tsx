@@ -1,3 +1,4 @@
+import { useTrack } from '@/lib/analytics';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -20,6 +21,7 @@ const BOARDS: Record<Board, { label: string; unit: string; hint: string }> = {
 const MEDAL = ['🥇', '🥈', '🥉'];
 
 export default function LeaderboardScreen() {
+  useTrack('leaderboard');
   const styles = useStyles();
   const colors = useColors();
   const { session, profile } = useAuth();

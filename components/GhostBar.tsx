@@ -11,6 +11,7 @@ import { ghostRace, pickSelfGhost, toGhost, type GhostExercise } from '@/lib/gho
 import { locale, tx } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { useWorkouts } from '@/lib/workouts';
+import { track } from '@/lib/analytics';
 
 type Pick = { kind: 'self' } | { kind: 'friend'; username: string } | { kind: 'off' };
 
@@ -81,7 +82,7 @@ export function GhostBar() {
             avatar={f.avatar_url}
             label={`@${f.username}`}
             sub={tx('{0} · {1}', [f.title, new Date(f.ended_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })])}
-            onPress={() => (setPick({ kind: 'friend', username: f.username }), setOpen(false))}
+            onPress={() => (track('ghost'), setPick({ kind: 'friend', username: f.username }), setOpen(false))}
           />
         ))}
         {friends?.length === 0 && <Body muted style={{ fontSize: 13 }}>Karşılıklı takipleştiğin ve son 30 günde antrenman yapan arkadaşların burada çıkar.</Body>}

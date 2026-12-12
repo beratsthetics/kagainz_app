@@ -1,16 +1,19 @@
 // Aylık sezon: ay boyunca kazanılan lig puanıyla sıralama. Ay sonunda ilk 3 kupa ve
 // koçun belirlediği ödülü (protein tozu, kreatin...) alır, 4-10 finalist madalyası.
+import { useTrack } from '@/lib/analytics';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AvatarRing } from '@/components/BadgeMedal';
+import { Image } from 'expo-image';
+
 import { Emoji } from '@/components/Emoji';
+import { RulesCard } from '@/components/panel/RulesCard';
 import { Text } from '@/components/T';
-import { Avatar, Body, Button, Card, GradientCard, Input, Label, PressScale, Reveal, Row, Screen, SkeletonList } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { Avatar, Body, Button, Card, GradientCard, Label, PressScale, Reveal, Row, Screen, SkeletonList } from '@/components/ui';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { claimPrize, seasonKey, useClaims, useSeason, useSeasonPrizes, useTrophies } from '@/lib/competition';
+import { prizeImageUrl, useSeason, useSeasonPrizes } from '@/lib/competition';
 import { locale, tx } from '@/lib/i18n';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useColors } from '@/lib/theme';
@@ -21,6 +24,7 @@ export default function SeasonScreen() {
   const colors = useColors();
   const { session } = useAuth();
   const { rows, error } = useSeason();
+  useTrack('season');
   const { prizes } = useSeasonPrizes();
   const start = useStartWorkout();
   const now = new Date();
@@ -58,11 +62,20 @@ export default function SeasonScreen() {
             const p = prizes?.find((x) => x.place === place);
             return (
               <Row key={place} gap={spacing.md} style={{ paddingVertical: 6 }}>
-                <Emoji char={MEDALS[place - 1]} size={30} />
+                <View style={{ width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                  {p?.image_path ? (
+                    <Image source={{ uri: prizeImageUrl(p.image_path) ?? undefined }} style={{ width: 56, height: 56 }} contentFit="cover" />
+                  ) : (
+                    <Emoji char={MEDALS[place - 1]} size={30} />
+                  )}
+                </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{tx('{0}. sıra', [place])}</Text>
+                  <Row gap={4}>
+                    <Emoji char={MEDALS[place - 1]} size={16} />
+                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{tx('{0}. sıra', [place])}</Text>
+                  </Row>
                   <Text raw style={{ fontFamily: fonts.body, fontSize: 14, color: p ? colors.text : colors.textMuted }}>
-                    {p ? `${p.emoji} ${p.title} + ${tx('kupa')}` : tx('Kupa · ödül yakında açıklanacak')}
+                    {p ? `${p.title} + ${tx('kupa')}` : tx('Kupa · ödül yakında açıklanacak')}
                   </Text>
                 </View>
               </Row>
@@ -71,8 +84,6 @@ export default function SeasonScreen() {
           <Body muted style={{ fontSize: 12 }}>4-10. sıra finalist madalyası alır. Sezon puanı, ay boyunca ligde kazandığın puandır.</Body>
         </Card>
       </Reveal>
-
-      <ClaimCard userId={session?.user.id} />
 
       {error && <Body muted>{error}</Body>}
       {rows == null ? (
@@ -105,49 +116,7 @@ export default function SeasonScreen() {
         </View>
       )}
       {!me && <Button title="Antrenmana başla" arrow onPress={start} />}
+      <RulesCard />
     </Screen>
-  );
-}
-
-// Ödül kazanan üye kargo bilgisini girer.
-function ClaimCard({ userId }: { userId?: string }) {
-  const colors = useColors();
-  const trophies = useTrophies(userId);
-  const { claims, reload } = useClaims(!!userId);
-  const open = trophies.find((t) => t.prize && !claims.some((c) => c.season === t.season));
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  if (!open) return null;
-  const ok = name.trim().length >= 3 && phone.trim().length >= 7 && address.trim().length >= 10;
-  return (
-    <Card style={{ borderColor: colors.accent }}>
-      <Row gap={spacing.sm}>
-        <Emoji char="🏆" size={34} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text }}>{tx('Ödülünü kazandın!')}</Text>
-          <Body raw style={{ fontSize: 14 }}>{open.prize}</Body>
-        </View>
-      </Row>
-      <Body muted style={{ fontSize: 13 }}>Kargo için bilgilerini gir. Sadece koç görür.</Body>
-      <Input value={name} onChangeText={setName} placeholder={tx('Ad soyad')} autoComplete="name" />
-      <Input value={phone} onChangeText={setPhone} placeholder={tx('Telefon')} keyboardType="phone-pad" autoComplete="tel" />
-      <Input value={address} onChangeText={setAddress} placeholder={tx('Açık adres, ilçe, il')} multiline autoComplete="street-address" />
-      {err && <Body raw style={{ color: colors.danger, fontSize: 13 }}>{err}</Body>}
-      <Button
-        title="Gönder"
-        disabled={!ok || busy}
-        loading={busy}
-        onPress={async () => {
-          setBusy(true);
-          const e = await claimPrize(open.season, name, phone, address);
-          setBusy(false);
-          setErr(e);
-          if (!e) reload();
-        }}
-      />
-    </Card>
   );
 }

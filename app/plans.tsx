@@ -1,3 +1,4 @@
+import { track, useTrack } from '@/lib/analytics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
@@ -51,6 +52,7 @@ export default function PlansScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { tier, refreshProfile } = useAuth();
+  useTrack('plans');
   const [period, setPeriod] = useState<'month' | 'year'>('month');
   const [busy, setBusy] = useState<Tier | 'restore' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,6 +77,7 @@ export default function PlansScreen() {
   // Paketi mağaza onayından sonra sunucu (RevenueCat webhook) açar; profil birkaç saniye sonra yenilenir.
   async function run(target: Tier | 'restore') {
     if (busy) return;
+    if (target !== 'restore') track('purchase');
     setBusy(target);
     setNotice(null);
     const err = target === 'restore' ? await restore() : await buy(target as Exclude<Tier, 'free'>, period);
@@ -119,76 +122,100 @@ export default function PlansScreen() {
         />
       </Reveal>
 
-      {PLANS.map((t, i) => {
-        const current = t === tier;
-        const body = (
-          <>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <TierBadge tier={t} />
-              {t === POPULAR && <Text style={styles.popular}>{tx('★ En popüler')}</Text>}
-              {current && <Label style={{ color: colors.success }}>Mevcut paketin</Label>}
-            </Row>
-            <Heading style={{ fontSize: 30 }}>{TIER_INFO[t].name}</Heading>
-            <Body muted style={{ fontSize: 14, marginTop: -6 }}>
-              {TIER_INFO[t].tagline}
-            </Body>
-            {t !== 'free' && <Price monthly={PRICES[t]} period={period} />}
-            <View style={{ gap: spacing.sm }}>
-              {TIER_INFO[t].perks.slice(0, open === t ? undefined : 3).map((p) => (
-                <Row key={p} gap={8}>
-                  <Icon
-                    name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }}
-                    size={16}
-                    color={t === 'free' ? colors.textMuted : tierColors[t][0]}
-                  />
-                  <Body style={{ flex: 1, fontSize: 14 }}>{p}</Body>
-                </Row>
-              ))}
-              {TIER_INFO[t].perks.length > 3 && open !== t && (
-                <PressScale onPress={() => setOpen(t)}>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>
-                    {tx('+{0} özellik daha', [TIER_INFO[t].perks.length - 3])}
-                  </Text>
-                </PressScale>
-              )}
-            </View>
-            {t !== 'free' && !current && (
-              <View style={{ marginTop: spacing.sm }}>
-                {purchasesEnabled ? (
-                  <>
-                    <Button
-                      title={trials[t] ? tx('{0} gün ücretsiz dene', [trials[t]]) : tx('{0}\'a geç', [TIER_INFO[t].name])}
-                      onPress={() => run(t)}
-                      loading={busy === t}
-                      disabled={!!busy}
-                      variant={t === POPULAR || trials[t] ? 'primary' : 'outline'}
+      {(() => {
+        // Ücretli paketler: ilk ikisi yan yana, üçüncüsü altta tam genişlikte. Ücretsiz paket paywall'da gösterilmez.
+        const card = (t: Tier, i: number, compact: boolean) => {
+          const current = t === tier;
+          const perks = TIER_INFO[t].perks.slice(0, open === t ? undefined : compact ? 3 : 4);
+          const body = (
+            <>
+              <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+                <TierBadge tier={t} />
+                {t === POPULAR && <Text style={styles.popular}>{tx('★ En popüler')}</Text>}
+                {current && <Label style={{ color: colors.success }}>Mevcut paketin</Label>}
+              </Row>
+              <Heading style={{ fontSize: compact ? 24 : 30 }}>{TIER_INFO[t].name}</Heading>
+              <Body muted style={{ fontSize: 13, marginTop: -6 }} numberOfLines={compact ? 2 : undefined}>
+                {TIER_INFO[t].tagline}
+              </Body>
+              {t !== 'free' && <Price monthly={PRICES[t]} period={period} compact={compact} />}
+              <View style={{ gap: 6, flexGrow: 1 }}>
+                {perks.map((p) => (
+                  <Row key={p} gap={6} style={{ alignItems: 'flex-start' }}>
+                    <Icon
+                      name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }}
+                      size={compact ? 14 : 16}
+                      color={t === 'free' ? colors.textMuted : tierColors[t][0]}
                     />
-                    {trials[t] != null && PRICES[t] != null && (
-                      <Body muted style={{ fontSize: 12, textAlign: 'center', marginTop: 4 }}>
-                        {tx('Deneme bitince {0} TL / {1}, otomatik yenilenir. İstediğin zaman iptal et.', [
-                          money(period === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!),
-                          period === 'year' ? tx('yıl') : tx('ay'),
-                        ])}
-                      </Body>
-                    )}
-                  </>
-                ) : (
-                  <Button
-                    title={tx('{0}\'a geç · çok yakında', [TIER_INFO[t].name])}
-                    disabled
-                    variant={t === POPULAR ? 'primary' : 'outline'}
-                  />
+                    <Body style={{ flex: 1, fontSize: compact ? 12.5 : 14 }}>{p}</Body>
+                  </Row>
+                ))}
+                {TIER_INFO[t].perks.length > perks.length && (
+                  <PressScale onPress={() => setOpen(t)}>
+                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.accentBright }}>
+                      {tx('+{0} özellik daha', [TIER_INFO[t].perks.length - perks.length])}
+                    </Text>
+                  </PressScale>
                 )}
               </View>
+              {t !== 'free' && !current && (
+                <View style={{ marginTop: spacing.sm }}>
+                  {purchasesEnabled ? (
+                    <>
+                      <Button
+                        title={trials[t] ? tx('{0} gün ücretsiz', [trials[t]]) : compact ? tx('Seç') : tx('{0}\'a geç', [TIER_INFO[t].name])}
+                        onPress={() => run(t)}
+                        loading={busy === t}
+                        disabled={!!busy}
+                        variant={t === POPULAR || trials[t] ? 'primary' : 'outline'}
+                      />
+                      {trials[t] != null && PRICES[t] != null && (
+                        <Body muted style={{ fontSize: 11.5, textAlign: 'center', marginTop: 4 }}>
+                          {tx('Sonra {0} TL / {1}, otomatik yenilenir.', [
+                            money(period === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!),
+                            period === 'year' ? tx('yıl') : tx('ay'),
+                          ])}
+                        </Body>
+                      )}
+                    </>
+                  ) : (
+                    <Button title={compact ? tx('Yakında') : tx('{0}\'a geç · çok yakında', [TIER_INFO[t].name])} disabled variant={t === POPULAR ? 'primary' : 'outline'} />
+                  )}
+                </View>
+              )}
+            </>
+          );
+          return (
+            <Reveal key={t} index={2 + i}>
+              {t === 'free' ? (
+                <Card>{body}</Card>
+              ) : (
+                <GradientCard vivid colors={tierColors[t]} style={compact ? { flex: 1 } : undefined} innerStyle={compact ? { flex: 1, padding: spacing.sm + 4 } : undefined}>
+                  {body}
+                </GradientCard>
+              )}
+            </Reveal>
+          );
+        };
+        const paid = PLANS.filter((t) => t !== 'free');
+        return (
+          <>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'stretch' }}>
+              {paid.slice(0, 2).map((t, i) => (
+                <View key={t} style={{ flex: 1 }}>
+                  {card(t, i, true)}
+                </View>
+              ))}
+            </View>
+            {paid.slice(2).map((t, i) => card(t, 2 + i, false))}
+            {paywall ? (
+              <Button title={tx('Ücretsiz devam et')} variant="ghost" onPress={() => router.back()} />
+            ) : (
+              card('free', 4, false)
             )}
           </>
         );
-        return (
-          <Reveal key={t} index={2 + i}>
-            {t === 'free' ? <Card>{body}</Card> : <GradientCard vivid colors={tierColors[t]}>{body}</GradientCard>}
-          </Reveal>
-        );
-      })}
+      })()}
 
       <Reveal index={6}>
         <Card>
@@ -226,7 +253,6 @@ export default function PlansScreen() {
       </Reveal>
 
       {notice && <Body raw muted style={{ textAlign: 'center' }}>{notice}</Body>}
-      {paywall && <Button title={tx('Ücretsiz devam et')} variant="ghost" onPress={() => router.back()} />}
       {purchasesEnabled && (
         <Button title={tx('Satın almaları geri yükle')} variant="ghost" onPress={() => run('restore')} loading={busy === 'restore'} disabled={!!busy} />
       )}
@@ -236,14 +262,14 @@ export default function PlansScreen() {
 }
 
 // Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir.
-function Price({ monthly, period }: { monthly: number | null; period: 'month' | 'year' }) {
+function Price({ monthly, period, compact }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean }) {
   const colors = useColors();
   if (monthly == null) return <Body muted style={{ fontSize: 14 }}>Fiyat çok yakında</Body>;
   const yearly = monthly * YEARLY_MONTHS;
   return (
     <View>
       <Row gap={6} style={{ alignItems: 'baseline' }}>
-        <Text raw style={{ fontFamily: fonts.mono, fontSize: 26, color: colors.text }}>
+        <Text raw style={{ fontFamily: fonts.mono, fontSize: compact ? 20 : 26, color: colors.text }}>
           {`${money(period === 'year' ? yearly / 12 : monthly)} TL`}
         </Text>
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>/ ay</Text>

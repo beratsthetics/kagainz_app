@@ -1,5 +1,6 @@
 // Haftalık lig: 25 kişilik grup, pazartesi 00:00 TR sıfırlanır; ilk 5 yükselir, son 5 düşer.
 // Puanları sunucu hesaplar (0031_competition.sql).
+import { useTrack } from '@/lib/analytics';
 import { router } from 'expo-router';
 import { Fragment, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -16,24 +17,18 @@ import { useCelebrate } from '@/lib/celebrate';
 import { askReview } from '@/lib/review';
 import { useLeague, useLeagueResult, useWeekPoints, type LeagueRow } from '@/lib/competition';
 import { locale, tx } from '@/lib/i18n';
-import { DIVISION_COLORS, DIVISIONS, nextWeekReset, pointsToPass, timeLeft, ZONE, zoneFor } from '@/lib/league';
+import { DIVISION_COLORS, DIVISIONS, nextWeekReset, POINT_RULES as RULES, pointsToPass, timeLeft, ZONE, zoneFor } from '@/lib/league';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 
-const RULES: [string, string, string][] = [
-  ['workout', 'Antrenman', '10 + set başına 1 (en az 15 dk, 6 set)'],
-  ['pr', 'Rekor', '5, haftada en fazla 5'],
-  ['nutrition', 'Beslenme günü', '5 (3 öğün, hedefin %80-120)'],
-  ['weight', 'Tartı', '1, haftada en fazla 3'],
-  ['streak', '7 gün seri', '10'],
-];
 
 export default function LeagueScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { tier } = useAuth();
   const { rows, error } = useLeague();
+  useTrack('league');
   const week = useWeekPoints();
   const start = useStartWorkout();
   const [now, setNow] = useState(() => new Date());

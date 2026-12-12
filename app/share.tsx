@@ -18,6 +18,7 @@ import { makeStyles } from '@/lib/theme';
 import { useWeekSummary } from '@/lib/week';
 import { useWorkouts, workoutMeta } from '@/lib/workouts';
 import { translate } from '@/lib/i18n';
+import { track } from '@/lib/analytics';
 
 // Hikâye kartı: kind=day (bugün), kind=workout&id=..., kind=week&offset=0|-1, kind=league&division&rank&points&result.
 export default function ShareScreen() {
@@ -82,6 +83,7 @@ export default function ShareScreen() {
 
   async function share(target: 'instagram' | 'other') {
     if (!card.current) return;
+    track('share');
     setBusy(true);
     setError(null);
     setNote(null);

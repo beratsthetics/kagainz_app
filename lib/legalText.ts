@@ -19,6 +19,7 @@ export const PRIVACY: LegalText = {
             'Sağlık verisi: izin verirsen Apple Sağlık veya Health Connect üzerinden adım sayını ve kilonu okuruz. Bu veriyi yalnızca uygulamada sana göstermek için kullanırız; reklam için kullanmaz, kimseyle paylaşmayız ve Sağlık uygulamasına bir şey yazmayız.',
             'Satın almalar: abonelik durumun. Ödeme bilgilerini biz görmeyiz; ödemeyi App Store veya Google Play alır.',
             'Teknik veriler: uygulama çöktüğünde hata kaydı ve bildirim gönderebilmek için cihazının bildirim anahtarı.',
+            'Kullanım istatistiği: uygulamayı hangi gün açtığın ve hangi özellikleri (antrenman, öğün, sohbet gibi) günde kaç kez kullandığın. Uygulamayı geliştirmek için yalnızca toplu sayı olarak görürüz; içerik kaydetmeyiz, reklam için kullanmayız, dış analiz servisine göndermeyiz.',
             'Ödül kargosu: aylık sezonda ödül kazanırsan ödülü gönderebilmek için girdiğin ad soyad, telefon ve adres. Bunları sadece sen ve koç görür; yalnızca kargo için kullanılır.',
           ],
         },

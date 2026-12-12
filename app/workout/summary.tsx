@@ -14,11 +14,13 @@ import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { useWorkouts, workoutMeta } from '@/lib/workouts';
 import { locale, tx } from '@/lib/i18n';
+import { useTrack } from '@/lib/analytics';
 
 export default function SummaryScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { history } = useWorkouts();
+  useTrack('workout');
   const { session, tier, canPost, isCoach } = useAuth();
   const join = useJoinStep();
   const { bump } = useProgress();

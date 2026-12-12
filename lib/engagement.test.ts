@@ -52,3 +52,16 @@ test('pickSelfGhost: aynı adlı son antrenman, yoksa en çok ortak hareket', ()
   assert.equal(pickSelfGhost(h, { title: 'Yeni', exercises: [{ exerciseId: 'row', sets: [] }] })?.title, 'Pull');
   assert.equal(pickSelfGhost(h, { title: 'Yeni', exercises: [] }), null);
 });
+
+import { formatPhone, isValidPhone, PROVINCES } from './turkey.ts';
+
+test('turkey: 81 il, telefon biçimi ve kontrolü', () => {
+  assert.equal(PROVINCES.length, 81);
+  assert.equal(new Set(PROVINCES).size, 81);
+  assert.equal(formatPhone('+90 555 1112233'), '0555 111 22 33');
+  assert.equal(formatPhone('5551112233'), '0555 111 22 33');
+  assert.equal(isValidPhone('0555 111 22 33'), true);
+  assert.equal(isValidPhone('+905551112233'), true);
+  assert.equal(isValidPhone('0212 111 22 33'), false);
+  assert.equal(isValidPhone('0555 111'), false);
+});

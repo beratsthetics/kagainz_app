@@ -99,8 +99,23 @@ create table if not exists public.season_prizes (
   place smallint not null check (place between 1 and 3),
   title text not null check (length(title) between 1 and 80),
   emoji text not null default '🎁' check (length(emoji) <= 8),
+  -- Panelden yüklenen küçük ürün fotoğrafı: 'prizes' kovasında yol (herkese açık).
+  image_path text check (image_path is null or image_path ~ '^[0-9]{4}-[0-9]{2}-01/[1-3]-[A-Za-z0-9_-]{1,40}\.(jpg|png|webp)$'),
   primary key (season, place)
 );
+alter table public.season_prizes add column if not exists image_path text
+  check (image_path is null or image_path ~ '^[0-9]{4}-[0-9]{2}-01/[1-3]-[A-Za-z0-9_-]{1,40}\.(jpg|png|webp)$');
+
+-- Ödül fotoğrafları: herkes görür, sadece koç yükler/siler. En fazla 1 MB, sadece resim.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
+  ('prizes', 'prizes', true, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "ödül fotoğraflarını gör" on storage.objects;
+create policy "ödül fotoğraflarını gör" on storage.objects for select using (bucket_id = 'prizes');
+drop policy if exists "ödül fotoğrafı yükle" on storage.objects;
+create policy "ödül fotoğrafı yükle" on storage.objects for insert to authenticated with check (bucket_id = 'prizes' and public.is_coach());
+drop policy if exists "ödül fotoğrafı sil" on storage.objects;
+create policy "ödül fotoğrafı sil" on storage.objects for delete to authenticated using (bucket_id = 'prizes' and public.is_coach());
 alter table public.season_prizes enable row level security;
 drop policy if exists "ödülleri herkes görür" on public.season_prizes;
 create policy "ödülleri herkes görür" on public.season_prizes for select to authenticated using (true);
@@ -122,23 +137,28 @@ alter table public.season_results enable row level security;
 drop policy if exists "kupaları herkes görür" on public.season_results;
 create policy "kupaları herkes görür" on public.season_results for select to authenticated using (true);
 
--- Kazananın kargo bilgisi. Sadece kendisi ve koç görür.
+-- Kazananın kargo bilgisi. Sadece kendisi ve koç görür. Koç kargo takip numarasını girer.
 create table if not exists public.prize_claims (
   season date not null,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  full_name text not null check (length(full_name) between 3 and 80),
-  phone text not null check (length(phone) between 7 and 20),
-  address text not null check (length(address) between 10 and 400),
+  first_name text not null check (length(first_name) between 2 and 40),
+  last_name text not null check (length(last_name) between 2 and 40),
+  phone text not null check (phone ~ '^0?5[0-9]{9}$'),
+  city text not null check (length(city) between 2 and 30),
+  district text not null check (length(district) between 2 and 40),
+  address text not null check (length(address) between 10 and 300),
   status text not null default 'waiting' check (status in ('waiting', 'shipped')),
+  tracking_code text check (tracking_code is null or length(tracking_code) between 3 and 40),
   created_at timestamptz not null default now(),
+  shipped_at timestamptz,
   primary key (season, user_id),
   foreign key (season, user_id) references public.season_results (season, user_id) on delete cascade
 );
 alter table public.prize_claims enable row level security;
 drop policy if exists "kargo bilgimi gör" on public.prize_claims;
 create policy "kargo bilgimi gör" on public.prize_claims for select to authenticated using (user_id = auth.uid() or is_coach());
+-- Doğrudan yazma yok: üye claim_prize, koç mark_prize_shipped ile yazar.
 drop policy if exists "kargo durumunu koç günceller" on public.prize_claims;
-create policy "kargo durumunu koç günceller" on public.prize_claims for update to authenticated using (is_coach()) with check (is_coach());
 
 create or replace function public.tr_season() returns date
 language sql stable as $$ select date_trunc('month', public.tr_today())::date $$;
@@ -193,7 +213,7 @@ begin
       ) x where x.rank <= 10
     loop
       prize := null;
-      select sp.emoji || ' ' || sp.title into prize from season_prizes sp where sp.season = ssn and sp.place = r.rank;
+      select sp.title into prize from season_prizes sp where sp.season = ssn and sp.place = r.rank;
       insert into season_results (season, user_id, rank, points, trophy, prize)
       values (ssn, r.user_id, r.rank, r.points,
               case r.rank when 1 then 'gold' when 2 then 'silver' when 3 then 'bronze' else 'finalist' end, prize)
@@ -201,9 +221,9 @@ begin
       insert into notifications (user_id, title, body, data) values (
         r.user_id,
         case when r.rank <= 3 then 'Sezon kupası senin!' else 'Sezon finalistisin' end,
-        case when prize is not null then format('Ayı %s. bitirdin. Ödülün: %s. Kargo bilgini gir.', r.rank, prize)
+        case when prize is not null then format('Ayı %s. bitirdin. Ödülün: %s. Dokun, kargo bilgini gir.', r.rank, prize)
              else format('Ayı %s. bitirdin, kupan profiline eklendi.', r.rank) end,
-        jsonb_build_object('route', '/season', 'kind', 'season'));
+        jsonb_build_object('route', case when prize is not null then '/prize/' || ssn::text else '/season' end, 'kind', 'season'));
     end loop;
     closed_count := closed_count + 1;
   end loop;
@@ -211,25 +231,50 @@ begin
 end $$;
 revoke execute on function public.close_season() from public, anon, authenticated;
 
--- Kazanan kargo bilgisini girer (ödülü olan sezonlar için).
-create or replace function public.claim_prize(p_season date, p_name text, p_phone text, p_address text) returns void
+-- Kazanan kargo bilgisini girer (ödülü olan sezonlar için). Kargolanana kadar düzeltebilir.
+create or replace function public.claim_prize(p_season date, p_first text, p_last text, p_phone text,
+                                              p_city text, p_district text, p_address text) returns void
 language plpgsql security definer set search_path = public as $$
+declare
+  ph text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
 begin
-  -- Kargo bilgisi, sezon bittikten sonraki ayın sonuna kadar girilebilir.
   if p_season < (tr_season() - interval '1 month')::date then
     raise exception 'Bu ödülün kargo bilgisi süresi doldu.' using errcode = 'P0001';
   end if;
   if not exists (select 1 from season_results where season = p_season and user_id = auth.uid() and prize is not null) then
     raise exception 'Bu sezon için ödülün yok.' using errcode = 'P0001';
   end if;
-  insert into prize_claims (season, user_id, full_name, phone, address)
-  values (p_season, auth.uid(), trim(p_name), trim(p_phone), trim(p_address))
+  if ph ~ '^90' and length(ph) = 12 then ph := '0' || substr(ph, 3); end if;
+  if ph !~ '^0?5[0-9]{9}$' then
+    raise exception 'Telefon numarası 05XX XXX XX XX biçiminde olmalı.' using errcode = 'P0001';
+  end if;
+  insert into prize_claims (season, user_id, first_name, last_name, phone, city, district, address)
+  values (p_season, auth.uid(), trim(p_first), trim(p_last), ph, trim(p_city), trim(p_district), trim(p_address))
   on conflict (season, user_id) do update
-    set full_name = excluded.full_name, phone = excluded.phone, address = excluded.address
+    set first_name = excluded.first_name, last_name = excluded.last_name, phone = excluded.phone,
+        city = excluded.city, district = excluded.district, address = excluded.address
     where prize_claims.status = 'waiting';
 end $$;
-revoke execute on function public.claim_prize(date, text, text, text) from public, anon;
-grant execute on function public.claim_prize(date, text, text, text) to authenticated;
+revoke execute on function public.claim_prize(date, text, text, text, text, text, text) from public, anon;
+grant execute on function public.claim_prize(date, text, text, text, text, text, text) to authenticated;
+
+-- Koç ödülü kargoladı olarak işaretler; kazanana takip numarasıyla bildirim gider.
+create or replace function public.mark_prize_shipped(p_season date, p_user uuid, p_tracking text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  t text := nullif(trim(coalesce(p_tracking, '')), '');
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  update prize_claims set status = 'shipped', tracking_code = t, shipped_at = now()
+  where season = p_season and user_id = p_user;
+  if not found then raise exception 'Kargo bilgisi bulunamadı.' using errcode = 'P0001'; end if;
+  insert into notifications (user_id, title, body, data) values (
+    p_user, 'Ödülün kargoda!',
+    case when t is null then 'Ödülün yola çıktı.' else format('Ödülün yola çıktı. Takip numarası: %s', t) end,
+    jsonb_build_object('route', '/prize/' || p_season::text, 'kind', 'season'));
+end $$;
+revoke execute on function public.mark_prize_shipped(date, uuid, text) from public, anon;
+grant execute on function public.mark_prize_shipped(date, uuid, text) to authenticated;
 
 -- ───────────────────────── 3. Hayalet antrenman ─────────────────────────
 -- Biten antrenmanın setleri (puan yok, sadece karşılaştırma için). Üye başına son 10 kayıt.
@@ -289,6 +334,105 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.ghost_friends() from public, anon;
 grant execute on function public.ghost_friends() to authenticated;
+
+-- ───────────────────────── 4. Yönetim paneli: chat seviye eşikleri ─────────────────────────
+-- Koç, panelden özellik başına gereken seviyeyi değiştirebilir (sadece min_level sütunu).
+grant update (min_level) on public.chat_feature_levels to authenticated;
+drop policy if exists "eşikleri koç değiştirir" on public.chat_feature_levels;
+create policy "eşikleri koç değiştirir" on public.chat_feature_levels for update to authenticated
+  using (public.is_coach()) with check (public.is_coach());
+
+-- ───────────────────────── 5. Kullanım analizi (panel > Analiz) ─────────────────────────
+-- Dış servis yok: uygulama açılışı ve özellik kullanımı günlük sayaç olarak burada tutulur.
+-- Üye kendi satırlarını bile okuyamaz; panel sadece toplu sayıları (admin_stats) görür.
+
+create table if not exists public.app_activity (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  primary key (user_id, day)
+);
+create index if not exists app_activity_day on public.app_activity (day);
+alter table public.app_activity enable row level security;
+
+create table if not exists public.usage_events (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  feature text not null check (feature in ('open', 'workout', 'meal', 'weight', 'water', 'chat', 'duel', 'league', 'season',
+    'ghost', 'share', 'plans', 'purchase', 'checkin', 'form_check', 'program', 'library', 'progress', 'leaderboard')),
+  n int not null default 1,
+  primary key (user_id, day, feature)
+);
+create index if not exists usage_events_day on public.usage_events (day, feature);
+alter table public.usage_events enable row level security;
+
+-- Uygulama her açılışta ve önemli anlarda çağırır. Gün başına özellik sayacı en fazla 500.
+create or replace function public.track_usage(p_feature text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  d date := tr_today();
+begin
+  if auth.uid() is null then return; end if;
+  insert into app_activity (user_id, day) values (auth.uid(), d) on conflict do nothing;
+  if p_feature is null or p_feature not in ('open', 'workout', 'meal', 'weight', 'water', 'chat', 'duel', 'league', 'season',
+    'ghost', 'share', 'plans', 'purchase', 'checkin', 'form_check', 'program', 'library', 'progress', 'leaderboard') then
+    return;
+  end if;
+  insert into usage_events (user_id, day, feature) values (auth.uid(), d, p_feature)
+  on conflict (user_id, day, feature) do update set n = least(usage_events.n + 1, 500);
+end $$;
+revoke execute on function public.track_usage(text) from public, anon;
+grant execute on function public.track_usage(text) to authenticated;
+
+-- Panel için toplu istatistik. Sadece koç. Kişi bazında veri döndürmez.
+create or replace function public.admin_stats(p_days int default 30) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  d date := tr_today();
+  span int := least(greatest(coalesce(p_days, 30), 7), 90);
+  out jsonb;
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  select jsonb_build_object(
+    'members', (select count(*) from profiles where role <> 'coach'),
+    'new_7', (select count(*) from profiles where role <> 'coach' and created_at >= now() - interval '7 days'),
+    'new_30', (select count(*) from profiles where role <> 'coach' and created_at >= now() - interval '30 days'),
+    'dau', (select count(*) from app_activity where day = d),
+    'wau', (select count(distinct user_id) from app_activity where day > d - 7),
+    'mau', (select count(distinct user_id) from app_activity where day > d - 30),
+    -- Düzenli: son 7 günün en az 3'ünde uygulamayı açan.
+    'regular', (select count(*) from (select user_id from app_activity where day > d - 7 group by user_id having count(*) >= 3) r),
+    'tiers', (select coalesce(jsonb_object_agg(t, c), '{}'::jsonb) from (
+       select tier_of(id)::text as t, count(*) as c from profiles where role <> 'coach' group by 1) x),
+    'daily', (select coalesce(jsonb_agg(jsonb_build_object('day', g::date, 'users',
+       (select count(*) from app_activity a where a.day = g::date),
+       'new', (select count(*) from profiles p where p.role <> 'coach' and (p.created_at at time zone 'Europe/Istanbul')::date = g::date)) order by g), '[]'::jsonb)
+       from generate_series(d - (span - 1), d, interval '1 day') g),
+    'features', (select coalesce(jsonb_agg(jsonb_build_object('feature', feature, 'users', users, 'total', total) order by users desc), '[]'::jsonb) from (
+       select e.feature, count(distinct e.user_id) as users, sum(e.n) as total from usage_events e
+       where e.day > d - span and e.feature <> 'open' group by e.feature) f),
+    -- Geri gelme: kayıttan N gün sonra (o gün) uygulamayı açanların oranı; son 90 günde kaydolanlar.
+    'retention', (select jsonb_build_object(
+       'd1', ret(1), 'd7', ret(7), 'd30', ret(30)) from (select 1) z)
+  ) into out;
+  return out;
+end $$;
+
+-- Yardımcı: kayıttan k gün sonra geri gelme oranı (%), payda: o güne ulaşmış kayıtlar.
+create or replace function public.ret(k int) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with c as (
+    select p.id, (p.created_at at time zone 'Europe/Istanbul')::date as d0 from profiles p
+    where p.role <> 'coach' and p.created_at >= now() - interval '90 days'
+      and (p.created_at at time zone 'Europe/Istanbul')::date + k <= tr_today()
+  )
+  select jsonb_build_object('base', count(*),
+    'rate', case when count(*) = 0 then null
+                 else round(100.0 * count(*) filter (where exists (select 1 from app_activity a where a.user_id = c.id and a.day = c.d0 + k)) / count(*)) end)
+  from c
+$$;
+revoke execute on function public.ret(int) from public, anon, authenticated;
+revoke execute on function public.admin_stats(int) from public, anon;
+grant execute on function public.admin_stats(int) to authenticated;
 
 -- ───────────────────────── Zamanlanmış iş ─────────────────────────
 -- Her gece 00:10 TR (21:10 UTC): biten ayı kapat.

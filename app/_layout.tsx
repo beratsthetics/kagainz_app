@@ -1,3 +1,4 @@
+import { useAppOpenTracking } from '@/lib/analytics';
 import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
@@ -46,7 +47,7 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin geri döner ve hesap penceresi açılır.
 const MEMBERS_ONLY = new Set([
   'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'duel', 'food', 'form-check', 'friends', 'goals', 'invite',
-  'league', 'meal-plan', 'my-program', 'panel', 'profile', 'program-wizard', 'reminders', 'season', 'share', 'u', 'week', 'workout',
+  'league', 'meal-plan', 'my-program', 'panel', 'prize', 'profile', 'program-wizard', 'reminders', 'season', 'share', 'u', 'week', 'workout',
 ]);
 
 function RootLayout() {
@@ -95,6 +96,7 @@ function Navigation() {
   applyLang(lang);
   useLeaderboardSync();
   useCompetitionSync();
+  useAppOpenTracking();
   useWidgetSync();
   useReminderSync();
   useNotificationRouting((route) => router.push(route as Href));
@@ -173,6 +175,7 @@ function Navigation() {
         <Stack.Screen name="league" options={{ title: translate('LİG') }} />
         <Stack.Screen name="season" options={{ title: translate('SEZON') }} />
         <Stack.Screen name="panel" options={{ title: translate('YÖNETİM PANELİ') }} />
+        <Stack.Screen name="prize/[season]" options={{ title: translate('ÖDÜLÜM') }} />
         <Stack.Screen name="duel/index" options={{ title: translate('DÜELLO') }} />
         <Stack.Screen name="duel/[code]" options={{ title: translate('DÜELLO') }} />
         <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />

@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/T';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+
+const APath = Animated.createAnimatedComponent(Path);
+const ACircle = Animated.createAnimatedComponent(Circle);
 
 import { fonts } from '@/constants/theme';
 import { useColors } from '@/lib/theme';
@@ -134,6 +138,22 @@ export function LineChart({
   const active = selected ?? values.length - 1;
   const line = trend ?? values;
   const d = line.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(' ');
+  const area = line.length > 1 ? `${d} L${x(line.length - 1)},${plotH} L${x(0)},${plotH} Z` : '';
+  // Çizginin uzunluğu: soldan sağa çizilerek açılma animasyonu için.
+  const length = line.reduce((n, v, i) => (i ? n + Math.hypot(x(i) - x(i - 1), y(v) - y(line[i - 1])) : 0), 0);
+  const reduced = useReducedMotion();
+  const draw = useSharedValue(reduced ? 1 : 0);
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    if (!width || reduced) return;
+    draw.value = 0;
+    draw.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) });
+    pulse.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1);
+  }, [width, values.length, reduced, draw, pulse]);
+  const lineProps = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - draw.value) }));
+  const areaProps = useAnimatedProps(() => ({ opacity: draw.value }));
+  const haloProps = useAnimatedProps(() => ({ r: 6 + pulse.value * 10, opacity: 0.45 * (1 - pulse.value) }));
+  const gid = `lc-${lineColor.replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
     <View>
@@ -154,8 +174,24 @@ export function LineChart({
             {[0, 0.5, 1].map((f) => (
               <Line key={f} x1={0} x2={width} y1={6 + f * (plotH - 12)} y2={6 + f * (plotH - 12)} stroke={c.border} strokeWidth={1} />
             ))}
-            <Line x1={x(active)} x2={x(active)} y1={0} y2={plotH} stroke={c.borderStrong} strokeWidth={1} />
-            <Path d={d} stroke={lineColor} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+            <Defs>
+              <LinearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={lineColor} stopOpacity={0.28} />
+                <Stop offset="1" stopColor={lineColor} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            {area ? <APath d={area} fill={`url(#${gid})`} animatedProps={areaProps} /> : null}
+            <Line x1={x(active)} x2={x(active)} y1={0} y2={plotH} stroke={lineColor} strokeOpacity={0.35} strokeWidth={1} strokeDasharray="3 4" />
+            <APath
+              d={d}
+              stroke={lineColor}
+              strokeWidth={2.5}
+              fill="none"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              strokeDasharray={`${length} ${length}`}
+              animatedProps={lineProps}
+            />
             {values.map((v, i) =>
               trend ? (
                 <Circle key={i} cx={x(i)} cy={y(v)} r={i === active ? 4 : 2.5} fill={c.textDim} opacity={0.6} />
@@ -163,7 +199,9 @@ export function LineChart({
                 <Circle key={i} cx={x(i)} cy={y(v)} r={i === active ? 5 : 3} fill={lineColor} stroke={c.surface} strokeWidth={2} />
               ),
             )}
-            {trend && <Circle cx={x(active)} cy={y(trend[active])} r={5} fill={lineColor} stroke={c.surface} strokeWidth={2} />}
+            {/* Seçili/son nokta: nabız gibi atan hale + beyaz çerçeveli nokta. */}
+            <ACircle cx={x(active)} cy={y(line[active])} fill={lineColor} animatedProps={haloProps} />
+            <Circle cx={x(active)} cy={y(line[active])} r={6} fill={lineColor} stroke={c.text} strokeWidth={2} />
             <Rect x={0} y={plotH} width={width} height={1} fill={c.borderStrong} />
           </Svg>
         )}

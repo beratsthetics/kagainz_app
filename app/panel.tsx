@@ -1,191 +1,130 @@
-// Yönetim paneli (kagainz.com/panel): aylık sezon ödülleri, canlı sıralama, kazananlar ve kargo.
-// Web'de geniş ekranda da düzgün görünsün diye içerik ortalanır. Sadece koç hesapları.
-import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+// Yönetim paneli (kagainz.com/panel): koçun uygulamada yönetebildiği her şey tek yerde.
+// Bilgisayarda solda menü, telefonda üstte kaydırılabilir sekmeler. Sadece koç hesapları;
+// veriler sunucudaki koç yetkisiyle (RLS / is_coach) korunur, bu ekran sadece arayüzdür.
+import { router, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { AnalyticsAdmin } from '@/components/panel/AnalyticsAdmin';
+import { ChatLevelsAdmin } from '@/components/panel/ChatLevelsAdmin';
+import { RulesCard } from '@/components/panel/RulesCard';
+import { SeasonAdmin } from '@/components/panel/SeasonAdmin';
 import { Text } from '@/components/T';
-import { Body, Button, Card, EmptyState, Input, Label, Row, Screen, Segmented } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { Button, EmptyState, Icon, PressScale, Screen, type IconName } from '@/components/ui';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import {
-  markShipped,
-  saveSeasonPrize,
-  seasonKey,
-  useClaims,
-  useSeason,
-  useSeasonPrizes,
-  type PrizeClaim,
-} from '@/lib/competition';
-import { locale, tx } from '@/lib/i18n';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { tx } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 
-const MEDALS = ['🥇', '🥈', '🥉'];
-type Winner = { rank: number; points: number; prize: string | null; user_id: string; profiles: { username: string | null } | null };
+import CoachHome from './coach';
+import InfluencersScreen from './coach/influencers';
+import TemplatesScreen from './coach/templates';
+import LibraryScreen from './library';
 
-const monthStart = (offset: number) => {
-  const d = new Date();
-  return seasonKey(new Date(d.getFullYear(), d.getMonth() + offset, 1, 12));
-};
-const monthName = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+type Section = 'analytics' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat';
+const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = [
+  { id: 'analytics', label: 'Analiz', sub: 'Kaç kişi, ne kadar düzenli, en çok ne kullanılıyor', icon: { ios: 'chart.bar.xaxis', android: 'insights', web: 'insights' } },
+  { id: 'inbox', label: 'Bekleyenler ve üyeler', sub: 'Form check, check-in, mesaj, şikayet, üye paketi', icon: { ios: 'tray.full.fill', android: 'inbox', web: 'inbox' } },
+  { id: 'season', label: 'Sezon ve ödüller', sub: 'Aylık ödüller, kazananlar, kargo, sıralama kuralları', icon: { ios: 'gift.fill', android: 'redeem', web: 'redeem' } },
+  { id: 'templates', label: 'Program şablonları', sub: '3-6 günlük hazır programlar', icon: { ios: 'list.bullet.rectangle', android: 'list_alt', web: 'list_alt' } },
+  { id: 'exercises', label: 'Hareketler', sub: 'Yeni hareket, gizle/göster, video', icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' } },
+  { id: 'influencers', label: 'Influencer kodları', sub: 'Kayıt kodları ve getirdiği üyeler', icon: { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' } },
+  { id: 'chat', label: 'Sohbet ayarları', sub: 'Özelliklerin açıldığı seviyeler', icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' } },
+];
 
 export default function PanelScreen() {
   const colors = useColors();
   const { isCoach } = useAuth();
-  const [offset, setOffset] = useState<'-1' | '0' | '1'>('0');
-  const season = monthStart(Number(offset));
+  const { width } = useWindowDimensions();
+  const wide = width >= 900;
+  const { s } = useLocalSearchParams<{ s?: Section }>();
+  const section: Section = SECTIONS.some((x) => x.id === s) ? (s as Section) : 'analytics';
+  const go = (id: Section) => router.setParams({ s: id });
 
   if (!isCoach) {
     return (
       <Screen edges={[]}>
-        <EmptyState icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} title="Sadece koçlar" body="Bu panel koç hesaplarına açık." />
+        <EmptyState icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} title="Sadece koçlar" body="Bu panel koç hesaplarına açık. Koç hesabınla giriş yap." />
       </Screen>
     );
   }
 
-  return (
-    <Screen edges={[]}>
-      <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center', gap: spacing.md }}>
-        <Segmented
-          options={[
-            { value: '-1', label: tx('Geçen ay') },
-            { value: '0', label: tx('Bu ay') },
-            { value: '1', label: tx('Gelecek ay') },
-          ]}
-          value={offset}
-          onChange={setOffset}
-        />
-        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: colors.text }}>{tx('{0} sezonu', [monthName(season)])}</Text>
-        <Prizes season={season} />
-        {offset === '0' && <Live />}
-        {offset === '-1' && <Winners season={season} />}
-      </View>
-    </Screen>
-  );
-}
-
-// 1., 2. ve 3. sıranın ödülü. Ay bitince kazanana otomatik yazılır.
-function Prizes({ season }: { season: string }) {
-  const { prizes, reload } = useSeasonPrizes(season);
-  return (
-    <Card>
-      <Label>Ödüller</Label>
-      <Body muted style={{ fontSize: 13 }}>Ay bitince kazanan bildirim alır ve kargo bilgisini girer. Boş bırakılan sıraya sadece kupa verilir.</Body>
-      {prizes == null
-        ? null
-        : [1, 2, 3].map((place) => (
-            <PrizeRow key={`${season}-${place}`} season={season} place={place} initial={prizes.find((p) => p.place === place)} onSaved={reload} />
-          ))}
-    </Card>
-  );
-}
-
-function PrizeRow({ season, place, initial, onSaved }: { season: string; place: number; initial?: { title: string; emoji: string }; onSaved: () => void }) {
-  const colors = useColors();
-  const [emoji, setEmoji] = useState(initial?.emoji ?? '🎁');
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const dirty = title.trim() !== (initial?.title ?? '') || emoji !== (initial?.emoji ?? '🎁');
-  async function save() {
-    setBusy(true);
-    const err = await saveSeasonPrize(season, place, title, emoji);
-    setBusy(false);
-    setMsg(err ?? tx('Kaydedildi'));
-    if (!err) onSaved();
-  }
-  return (
-    <View style={{ gap: 6, paddingTop: spacing.sm }}>
-      <Row gap={spacing.sm}>
-        <Text raw style={{ fontSize: 22 }}>{MEDALS[place - 1]}</Text>
-        <View style={{ width: 64 }}>
-          <Input value={emoji} onChangeText={setEmoji} maxLength={8} accessibilityLabel="Ödül emojisi" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Input value={title} onChangeText={setTitle} maxLength={80} placeholder={tx('Örn. 2 kg protein tozu')} accessibilityLabel={tx('{0}. ödül', [place])} />
-        </View>
-      </Row>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textMuted }}>{msg ?? ''}</Text>
-        <Button title="Kaydet" variant="outline" onPress={save} loading={busy} disabled={!dirty || busy} />
-      </Row>
-    </View>
-  );
-}
-
-function Live() {
-  const colors = useColors();
-  const { rows, error } = useSeason();
-  return (
-    <Card>
-      <Label>Canlı sıralama</Label>
-      {error && <Body muted>{error}</Body>}
-      {rows?.length === 0 && <Body muted>Bu ay henüz puan yok.</Body>}
-      {rows?.slice(0, 10).map((r) => (
-        <Row key={r.user_id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-          <Text raw style={{ fontFamily: fonts.body, fontSize: 15, color: colors.text }}>{`${MEDALS[r.rank - 1] ?? `${r.rank}.`} @${r.username}`}</Text>
-          <Text raw style={{ fontFamily: fonts.mono, fontSize: 15, color: colors.text }}>{r.points}</Text>
-        </Row>
-      ))}
-    </Card>
-  );
-}
-
-// Biten ayın ilk 3'ü ve kargo adresleri.
-function Winners({ season }: { season: string }) {
-  const colors = useColors();
-  const [winners, setWinners] = useState<Winner[] | null>(null);
-  const { claims, reload } = useClaims(true);
-  const load = useCallback(async () => {
-    if (!isSupabaseConfigured) return setWinners([]);
-    const { data } = await supabase
-      .from('season_results')
-      .select('rank, points, prize, user_id, profiles(username)')
-      .eq('season', season)
-      .lte('rank', 3)
-      .order('rank');
-    setWinners((data ?? []) as unknown as Winner[]);
-  }, [season]);
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  return (
-    <Card>
-      <Label>Kazananlar ve kargo</Label>
-      {winners?.length === 0 && <Body muted>Bu sezon henüz kapanmadı ya da kimse puan almadı. Sezon ayın 1'i 00:10'da kapanır.</Body>}
-      {winners?.map((w) => {
-        const c: PrizeClaim | undefined = claims.find((x) => x.season === season && x.user_id === w.user_id);
-        return (
-          <View key={w.user_id} style={{ gap: 4, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{`${MEDALS[w.rank - 1]} @${w.profiles?.username ?? '?'} · ${w.points}`}</Text>
-              <Text raw style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>{w.prize ?? tx('Sadece kupa')}</Text>
-            </Row>
-            {w.prize &&
-              (c ? (
-                <>
-                  <Body raw style={{ fontSize: 13 }}>{`${c.full_name} · ${c.phone}`}</Body>
-                  <Body raw muted style={{ fontSize: 13 }}>{c.address}</Body>
-                  {c.status === 'shipped' ? (
-                    <Body style={{ fontSize: 13, color: colors.success }}>Kargolandı ✓</Body>
-                  ) : (
-                    <Button
-                      title="Kargolandı olarak işaretle"
-                      variant="outline"
-                      onPress={async () => {
-                        await markShipped(season, w.user_id);
-                        reload();
-                      }}
-                    />
-                  )}
-                </>
-              ) : (
-                <Body muted style={{ fontSize: 13 }}>Kargo bilgisi bekleniyor.</Body>
-              ))}
+  const nav = SECTIONS.map((x) => {
+    const on = x.id === section;
+    return (
+      <PressScale key={x.id} onPress={() => go(x.id)} accessibilityLabel={tx(x.label)}>
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: spacing.sm,
+            alignItems: 'center',
+            paddingVertical: wide ? 10 : 8,
+            paddingHorizontal: 12,
+            borderRadius: radius.md,
+            backgroundColor: on ? colors.accentSoft : 'transparent',
+            borderWidth: 1,
+            borderColor: on ? colors.accent : wide ? 'transparent' : colors.border,
+          }}>
+          <Icon name={x.icon} size={18} color={on ? colors.accentBright : colors.textMuted} />
+          <View style={{ flexShrink: 1 }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: on ? colors.text : colors.textMuted }}>{x.label}</Text>
+            {wide && <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textDim }}>{x.sub}</Text>}
           </View>
-        );
-      })}
-    </Card>
+        </View>
+      </PressScale>
+    );
+  });
+
+  const body =
+    section === 'inbox' ? (
+      <CoachHome />
+    ) : section === 'templates' ? (
+      <TemplatesScreen />
+    ) : section === 'exercises' ? (
+      <View style={{ flex: 1 }}>
+        <View style={{ padding: spacing.md, paddingBottom: 0, alignItems: 'flex-start' }}>
+          <Button title="Yeni hareket ekle" icon={{ ios: 'plus', android: 'add', web: 'add' }} onPress={() => router.push('/coach/exercise-new')} />
+        </View>
+        <LibraryScreen />
+      </View>
+    ) : section === 'influencers' ? (
+      <InfluencersScreen />
+    ) : (
+      <Screen edges={[]}>
+        <View style={{ width: '100%', maxWidth: 1200, alignSelf: 'center', gap: spacing.md }}>
+          {section === 'analytics' ? (
+            <AnalyticsAdmin wide={wide} />
+          ) : section === 'season' ? (
+            <>
+              <SeasonAdmin wide={wide} />
+              <RulesCard admin />
+            </>
+          ) : (
+            <View style={{ maxWidth: 620, gap: spacing.md }}>
+              <ChatLevelsAdmin />
+            </View>
+          )}
+        </View>
+      </Screen>
+    );
+
+  return (
+    <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>
+      <Head>
+        <title>Kagainz Panel</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Head>
+      {wide ? (
+        <View style={{ width: 280, borderRightWidth: 1, borderRightColor: colors.border, padding: spacing.md, gap: 4 }}>
+          <Text style={{ fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.sm }}>KAGAINZ PANEL</Text>
+          {nav}
+        </View>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.sm }}>
+          {nav}
+        </ScrollView>
+      )}
+      <View style={{ flex: 1 }}>{body}</View>
+    </View>
   );
 }

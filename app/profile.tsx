@@ -1,3 +1,4 @@
+import { MyPrizes } from '@/components/PrizeBanner';
 import { TrophyShelf } from '@/components/TrophyShelf';
 import { router } from 'expo-router';
 import { Emoji } from '@/components/Emoji';
@@ -125,6 +126,7 @@ export default function ProfileScreen() {
       </Reveal>
 
       <Reveal index={1}>
+        <MyPrizes />
         <Journey since={session.user.created_at} />
         <TrophyShelf userId={session.user.id} />
       </Reveal>
