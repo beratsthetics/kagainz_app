@@ -9,7 +9,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 
 export type Feature =
   | 'open' | 'workout' | 'meal' | 'weight' | 'water' | 'chat' | 'duel' | 'league' | 'season' | 'ghost'
-  | 'share' | 'plans' | 'purchase' | 'checkin' | 'form_check' | 'program' | 'library' | 'progress' | 'leaderboard';
+  | 'share' | 'plans' | 'purchase' | 'checkin' | 'form_check' | 'program' | 'library' | 'progress' | 'leaderboard' | 'onboarding';
 
 const last = new Map<Feature, number>();
 

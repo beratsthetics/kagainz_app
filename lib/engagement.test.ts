@@ -53,7 +53,7 @@ test('pickSelfGhost: aynı adlı son antrenman, yoksa en çok ortak hareket', ()
   assert.equal(pickSelfGhost(h, { title: 'Yeni', exercises: [] }), null);
 });
 
-import { formatPhone, isValidPhone, PROVINCES } from './turkey.ts';
+import { formatPhone, isValidPhone, parseTrDateTime, PROVINCES } from './turkey.ts';
 
 test('turkey: 81 il, telefon biçimi ve kontrolü', () => {
   assert.equal(PROVINCES.length, 81);
@@ -64,4 +64,12 @@ test('turkey: 81 il, telefon biçimi ve kontrolü', () => {
   assert.equal(isValidPhone('+905551112233'), true);
   assert.equal(isValidPhone('0212 111 22 33'), false);
   assert.equal(isValidPhone('0555 111'), false);
+});
+
+test('parseTrDateTime: Türkiye saatini UTC-3 olarak çözer, geçersiz tarihleri reddeder', () => {
+  assert.equal(parseTrDateTime('20.12.2026 19:30')?.toISOString(), '2026-12-20T16:30:00.000Z');
+  assert.equal(parseTrDateTime('1.1.2027 02:00')?.toISOString(), '2026-12-31T23:00:00.000Z');
+  assert.equal(parseTrDateTime('31.02.2027 10:00'), null);
+  assert.equal(parseTrDateTime('20.12.2026 24:00'), null);
+  assert.equal(parseTrDateTime('2026-12-20 19:30'), null);
 });

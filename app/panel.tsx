@@ -6,6 +6,9 @@ import Head from 'expo-router/head';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AnalyticsAdmin } from '@/components/panel/AnalyticsAdmin';
+import { BroadcastAdmin } from '@/components/panel/BroadcastAdmin';
+import { MembersAdmin } from '@/components/panel/MembersAdmin';
+import { RevenueAdmin } from '@/components/panel/RevenueAdmin';
 import { LiveBar } from '@/components/panel/LiveBar';
 import { ChatLevelsAdmin } from '@/components/panel/ChatLevelsAdmin';
 import { RulesCard } from '@/components/panel/RulesCard';
@@ -22,9 +25,12 @@ import InfluencersScreen from './coach/influencers';
 import TemplatesScreen from './coach/templates';
 import LibraryScreen from './library';
 
-type Section = 'analytics' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat';
+type Section = 'analytics' | 'revenue' | 'members' | 'push' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat';
 const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = [
   { id: 'analytics', label: 'Analiz', sub: 'Kaç kişi, ne kadar düzenli, en çok ne kullanılıyor', icon: { ios: 'chart.bar.xaxis', android: 'insights', web: 'insights' } },
+  { id: 'revenue', label: 'Gelir ve dönüşüm', sub: 'Satışlar, abonelikler, kayıttan satın almaya huni', icon: { ios: 'chart.line.uptrend.xyaxis', android: 'payments', web: 'payments' } },
+  { id: 'members', label: 'Üyeler', sub: 'Üye bul, aktifliği, kullanımı, ödemeleri', icon: { ios: 'person.2.fill', android: 'group', web: 'group' } },
+  { id: 'push', label: 'Bildirim gönder', sub: 'Herkese ya da bir gruba duyuru, planlı gönderim', icon: { ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' } },
   { id: 'inbox', label: 'Bekleyenler ve üyeler', sub: 'Form check, check-in, mesaj, şikayet, üye paketi', icon: { ios: 'tray.full.fill', android: 'inbox', web: 'inbox' } },
   { id: 'season', label: 'Sezon ve ödüller', sub: 'Aylık ödüller, kazananlar, kargo, sıralama kuralları', icon: { ios: 'gift.fill', android: 'redeem', web: 'redeem' } },
   { id: 'templates', label: 'Program şablonları', sub: '3-6 günlük hazır programlar', icon: { ios: 'list.bullet.rectangle', android: 'list_alt', web: 'list_alt' } },
@@ -92,9 +98,15 @@ export default function PanelScreen() {
       <InfluencersScreen />
     ) : (
       <Screen edges={[]} wide={wide}>
-        <View style={{ width: '100%', maxWidth: section === 'analytics' ? 1680 : 1200, alignSelf: 'center', gap: spacing.md }}>
+        <View style={{ width: '100%', maxWidth: section === 'analytics' || section === 'revenue' || section === 'members' || section === 'push' ? 1680 : 1200, alignSelf: 'center', gap: spacing.md }}>
           {section === 'analytics' ? (
             <AnalyticsAdmin wide={wide} />
+          ) : section === 'revenue' ? (
+            <RevenueAdmin wide={wide} />
+          ) : section === 'members' ? (
+            <MembersAdmin wide={wide} />
+          ) : section === 'push' ? (
+            <BroadcastAdmin wide={wide} />
           ) : section === 'season' ? (
             <>
               <SeasonAdmin wide={wide} />

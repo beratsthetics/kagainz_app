@@ -22,3 +22,14 @@ export function formatPhone(raw: string) {
 }
 
 export const isValidPhone = (s: string) => /^05\d{9}$/.test(s.replace(/\D/g, '').replace(/^90(?=5)/, '0').replace(/^(?=5)/, '0'));
+
+// Türkiye saatiyle (UTC+3, yaz saati yok) "GG.AA.YYYY SS:DD" yazımını çözer; cihaz saat dilimi önemsiz.
+export function parseTrDateTime(s: string): Date | null {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2})$/.exec(s.trim());
+  if (!m) return null;
+  const [d, mo, y, h, mi] = m.slice(1).map(Number);
+  if (h > 23 || mi > 59) return null;
+  const t = new Date(Date.UTC(y, mo - 1, d, h - 3, mi));
+  const tr = new Date(t.getTime() + 3 * 3600_000);
+  return tr.getUTCFullYear() === y && tr.getUTCMonth() === mo - 1 && tr.getUTCDate() === d ? t : null;
+}

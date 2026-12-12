@@ -6,9 +6,10 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Polygon, Stop, Circle, Text as SvgText } from 'react-native-svg';
 
+import { fmt, KpiStrip, pct, RangeChips, SectionTitle } from '@/components/panel/kit';
 import { Text } from '@/components/T';
-import { Body, Button, Card, Chip, Label, Row } from '@/components/ui';
-import { fonts, radius, spacing, tierColors } from '@/constants/theme';
+import { Body, Button, Card, Label, Row } from '@/components/ui';
+import { fonts, spacing, tierColors } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import type { Tier } from '@/lib/tiers';
@@ -30,7 +31,7 @@ export type AdminStats = {
   retention: { d1: Ret; d7: Ret; d30: Ret };
 };
 
-const FEATURE_LABELS: Record<string, string> = {
+export const FEATURE_LABELS: Record<string, string> = {
   workout: 'Antrenman bitirme',
   meal: 'Öğün ekleme',
   weight: 'Kilo girme',
@@ -49,18 +50,13 @@ const FEATURE_LABELS: Record<string, string> = {
   library: 'Hareket kütüphanesi',
   progress: 'İlerleme ekranı',
   leaderboard: 'Sıralama ekranı',
+  onboarding: 'Başlangıç ayarı',
 };
 
 const TIER_ORDER: Tier[] = ['free', 'pro', 'max', 'plus'];
 const TIER_LABELS: Record<Tier, string> = { free: 'Ücretsiz', pro: 'Pro', max: 'Max', plus: 'Plus' };
 const RANGES = [7, 30, 90] as const;
 
-function fmt(n: number) {
-  return n.toLocaleString('tr-TR');
-}
-function pct(a: number, b: number) {
-  return b > 0 ? Math.round((100 * a) / b) : 0;
-}
 function dayLabel(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
@@ -116,48 +112,13 @@ export function AnalyticsAdmin({ wide }: { wide: boolean }) {
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
-        <View>
-          <Text style={{ fontFamily: fonts.display, fontSize: 28, color: colors.text }}>Kullanım analizi</Text>
-          <Body muted style={{ fontSize: 13 }}>Türkiye saatine göre günlük. Koç hesapları sayılmaz.</Body>
-        </View>
-        <Row style={{ gap: spacing.xs, alignItems: 'center' }}>
-          {RANGES.map((r) => (
-            <Chip key={r} label={`${r} gün`} active={days === r} onPress={() => setDays(r)} />
-          ))}
-          {loading && <ActivityIndicator color={colors.accent} style={{ marginLeft: 6 }} />}
-        </Row>
-      </Row>
+      <SectionTitle
+        title="Kullanım analizi"
+        sub="Türkiye saatine göre günlük. Koç hesapları sayılmaz."
+        right={<RangeChips ranges={RANGES} value={days} onChange={setDays} loading={loading} />}
+      />
 
-      <View
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          borderRadius: radius.lg,
-          borderWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.surface,
-          overflow: 'hidden',
-        }}>
-        {kpis.map(([label, value, sub], i) => (
-          <View
-            key={label}
-            style={{
-              flexGrow: 1,
-              flexBasis: wide ? '16%' : '33%',
-              minWidth: 110,
-              padding: spacing.md,
-              borderLeftWidth: i % (wide ? 6 : 3) === 0 ? 0 : 1,
-              borderTopWidth: !wide && i >= 3 ? 1 : 0,
-              borderColor: colors.border,
-              gap: 2,
-            }}>
-            <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textMuted }}>{label}</Text>
-            <Text style={{ fontFamily: fonts.display, fontSize: 30, color: colors.text }}>{value}</Text>
-            <Text style={{ fontFamily: fonts.body, fontSize: 11, color: colors.textDim }}>{sub}</Text>
-          </View>
-        ))}
-      </View>
+      <KpiStrip items={kpis} wide={wide} />
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: spacing.md, alignItems: 'stretch' }}>
         <Card style={{ flex: wide ? 2.2 : undefined }}>

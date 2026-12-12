@@ -358,7 +358,7 @@ create table if not exists public.usage_events (
   user_id uuid not null references public.profiles (id) on delete cascade,
   day date not null,
   feature text not null check (feature in ('open', 'workout', 'meal', 'weight', 'water', 'chat', 'duel', 'league', 'season',
-    'ghost', 'share', 'plans', 'purchase', 'checkin', 'form_check', 'program', 'library', 'progress', 'leaderboard')),
+    'ghost', 'share', 'plans', 'purchase', 'checkin', 'form_check', 'program', 'library', 'progress', 'leaderboard', 'onboarding')),
   n int not null default 1,
   primary key (user_id, day, feature)
 );
@@ -374,7 +374,7 @@ begin
   if auth.uid() is null then return; end if;
   insert into app_activity (user_id, day) values (auth.uid(), d) on conflict do nothing;
   if p_feature is null or p_feature not in ('open', 'workout', 'meal', 'weight', 'water', 'chat', 'duel', 'league', 'season',
-    'ghost', 'share', 'plans', 'purchase', 'checkin', 'form_check', 'program', 'library', 'progress', 'leaderboard') then
+    'ghost', 'share', 'plans', 'purchase', 'checkin', 'form_check', 'program', 'library', 'progress', 'leaderboard', 'onboarding') then
     return;
   end if;
   insert into usage_events (user_id, day, feature) values (auth.uid(), d, p_feature)
@@ -442,4 +442,272 @@ begin
   perform cron.schedule('kagainz-season-close', '10 21 * * *', 'select public.close_season()');
 exception when others then
   raise notice 'pg_cron yok (%). Database > Extensions > pg_cron açıp bu bloğu tekrar çalıştır.', sqlerrm;
+end $$;
+
+-- ───────────────────────── 6. Panelden bildirim (duyuru) ─────────────────────────
+-- Koç bir başlık, metin ve hedef grup seçer; hemen ya da ileri bir saatte gider.
+-- Gönderim = hedefteki her üyeye notifications satırı; mevcut push webhook'u telefona yollar.
+create table if not exists public.broadcasts (
+  id bigint generated always as identity primary key,
+  title text not null check (char_length(title) between 1 and 60),
+  body text not null check (char_length(body) between 1 and 180),
+  route text check (route ~ '^/[a-z0-9/_-]{0,60}$'),
+  segment text not null check (segment in ('all', 'free', 'paid', 'pro', 'max', 'plus', 'new7', 'inactive3', 'inactive7')),
+  send_at timestamptz not null default now(),
+  status text not null default 'scheduled' check (status in ('scheduled', 'sent', 'cancelled')),
+  sent_count int,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  sent_at timestamptz
+);
+create index if not exists broadcasts_due on public.broadcasts (send_at) where status = 'scheduled';
+alter table public.broadcasts enable row level security;
+drop policy if exists "duyuruları koç görür" on public.broadcasts;
+create policy "duyuruları koç görür" on public.broadcasts for select to authenticated using (public.is_coach());
+
+-- Hedef gruptaki üyeler (koçlar hariç).
+create or replace function public.segment_users(p_segment text) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select p.id from profiles p
+  where p.role <> 'coach' and case p_segment
+    when 'all' then true
+    when 'free' then tier_of(p.id) = 'free'
+    when 'paid' then tier_of(p.id) <> 'free'
+    when 'pro' then tier_of(p.id) = 'pro'
+    when 'max' then tier_of(p.id) = 'max'
+    when 'plus' then tier_of(p.id) = 'plus'
+    when 'new7' then p.created_at >= now() - interval '7 days'
+    when 'inactive3' then not exists (select 1 from app_activity a where a.user_id = p.id and a.day > tr_today() - 3)
+    when 'inactive7' then not exists (select 1 from app_activity a where a.user_id = p.id and a.day > tr_today() - 7)
+    else false end
+$$;
+revoke execute on function public.segment_users(text) from public, anon, authenticated;
+
+-- Kaç kişiye gideceğini gösterir (panel önizleme).
+create or replace function public.admin_segment_size(p_segment text) returns int
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  return (select count(*) from segment_users(p_segment));
+end $$;
+revoke execute on function public.admin_segment_size(text) from public, anon;
+grant execute on function public.admin_segment_size(text) to authenticated;
+
+-- İç: bir duyuruyu gönderir (iki kez gönderilmez).
+create or replace function public.send_broadcast(p_id bigint) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  b broadcasts%rowtype;
+  n int;
+begin
+  update broadcasts set status = 'sent', sent_at = now() where id = p_id and status = 'scheduled' returning * into b;
+  if not found then return 0; end if;
+  insert into notifications (user_id, title, body, data)
+  select u, b.title, b.body, jsonb_build_object('kind', 'broadcast', 'b', b.id) || case when b.route is null then '{}'::jsonb else jsonb_build_object('route', b.route) end
+  from segment_users(b.segment) u;
+  get diagnostics n = row_count;
+  update broadcasts set sent_count = n where id = p_id;
+  return n;
+end $$;
+revoke execute on function public.send_broadcast(bigint) from public, anon, authenticated;
+
+-- Koç duyuru oluşturur. Zaman boş ya da geçmişse hemen gider. Günde en fazla 10 duyuru.
+create or replace function public.admin_broadcast(p_title text, p_body text, p_route text, p_segment text, p_send_at timestamptz)
+returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  bid bigint;
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  if (select count(*) from broadcasts where created_at > now() - interval '1 day') >= 10 then
+    raise exception 'Günde en fazla 10 duyuru gönderilebilir.' using errcode = 'P0001';
+  end if;
+  if p_send_at is not null and p_send_at > now() + interval '30 days' then
+    raise exception 'En fazla 30 gün sonrasına planlanabilir.' using errcode = 'P0001';
+  end if;
+  insert into broadcasts (title, body, route, segment, send_at, created_by)
+  values (btrim(p_title), btrim(p_body), nullif(btrim(p_route), ''), p_segment, greatest(coalesce(p_send_at, now()), now()), auth.uid())
+  returning id into bid;
+  if p_send_at is null or p_send_at <= now() then perform send_broadcast(bid); end if;
+  return bid;
+end $$;
+revoke execute on function public.admin_broadcast(text, text, text, text, timestamptz) from public, anon;
+grant execute on function public.admin_broadcast(text, text, text, text, timestamptz) to authenticated;
+
+create or replace function public.admin_cancel_broadcast(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  update broadcasts set status = 'cancelled' where id = p_id and status = 'scheduled';
+end $$;
+revoke execute on function public.admin_cancel_broadcast(bigint) from public, anon;
+grant execute on function public.admin_cancel_broadcast(bigint) to authenticated;
+
+-- Son 50 duyuru + kaç kişi bildirime dokunup açtı.
+create or replace function public.admin_broadcasts() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  return (select coalesce(jsonb_agg(to_jsonb(x) order by x.send_at desc), '[]'::jsonb) from (
+    select b.id, b.title, b.body, b.route, b.segment, b.send_at, b.status, b.sent_count,
+      (select count(*) from notifications n where n.data ->> 'kind' = 'broadcast' and n.data ->> 'b' = b.id::text and n.read_at is not null) as opened
+    from broadcasts b order by b.send_at desc limit 50) x);
+end $$;
+revoke execute on function public.admin_broadcasts() from public, anon;
+grant execute on function public.admin_broadcasts() to authenticated;
+
+-- Üye duyuru bildirimine dokununca kendi satırını "açıldı" yapar (panelde açılma oranı).
+create or replace function public.open_broadcast(p_b bigint) returns void
+language sql security definer set search_path = public as $$
+  update notifications set read_at = coalesce(read_at, now())
+  where user_id = auth.uid() and data ->> 'kind' = 'broadcast' and data ->> 'b' = p_b::text
+$$;
+revoke execute on function public.open_broadcast(bigint) from public, anon;
+grant execute on function public.open_broadcast(bigint) to authenticated;
+
+create or replace function public.send_due_broadcasts() returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  r record;
+  total int := 0;
+begin
+  for r in select id from broadcasts where status = 'scheduled' and send_at <= now() order by send_at for update skip locked loop
+    total := total + send_broadcast(r.id);
+  end loop;
+  return total;
+end $$;
+revoke execute on function public.send_due_broadcasts() from public, anon, authenticated;
+
+-- ───────────────────────── 7. Gelir (RevenueCat olayları) ─────────────────────────
+-- revenuecat webhook'u her olayı buraya da yazar (aynı olay iki kez yazılmaz). Üye göremez.
+create table if not exists public.revenue_events (
+  event_id text primary key,
+  user_id uuid references public.profiles (id) on delete set null,
+  type text not null,
+  product_id text,
+  period_type text,
+  store text,
+  environment text,
+  price numeric,
+  currency text,
+  price_usd numeric,
+  trial_conversion boolean not null default false,
+  at timestamptz not null
+);
+create index if not exists revenue_events_at on public.revenue_events (at);
+alter table public.revenue_events enable row level security;
+
+create or replace function public.admin_revenue(p_days int default 30) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  span int := least(greatest(coalesce(p_days, 30), 7), 365);
+  since timestamptz := now() - make_interval(days => span);
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  return (with ev as (
+      select * from revenue_events where environment is distinct from 'SANDBOX' and at >= since),
+    money as (
+      select * from ev where type in ('INITIAL_PURCHASE', 'RENEWAL', 'NON_RENEWING_PURCHASE', 'PRODUCT_CHANGE')
+        and coalesce(period_type, '') <> 'TRIAL' and price is not null
+      union all
+      select * from ev where type = 'CANCELLATION' and price < 0)
+    select jsonb_build_object(
+      'by_currency', (select coalesce(jsonb_object_agg(c, s), '{}'::jsonb) from (select coalesce(currency, '?') c, round(sum(price), 2) s from money group by 1) x),
+      'usd', (select coalesce(round(sum(price_usd), 2), 0) from money),
+      'new_subs', (select count(*) from ev where type = 'INITIAL_PURCHASE' and coalesce(period_type, '') <> 'TRIAL'),
+      'trials', (select count(*) from ev where type = 'INITIAL_PURCHASE' and period_type = 'TRIAL'),
+      'trial_conversions', (select count(*) from ev where trial_conversion),
+      'renewals', (select count(*) from ev where type = 'RENEWAL' and not trial_conversion),
+      'cancellations', (select count(*) from ev where type = 'CANCELLATION' and coalesce(price, 0) >= 0),
+      'refunds', (select count(*) from ev where type = 'CANCELLATION' and price < 0),
+      'expirations', (select count(*) from ev where type = 'EXPIRATION'),
+      'daily', (select coalesce(jsonb_agg(jsonb_build_object('day', g::date, 'usd',
+          (select coalesce(round(sum(m.price_usd), 2), 0) from money m where (m.at at time zone 'Europe/Istanbul')::date = g::date),
+          'try', (select coalesce(round(sum(m.price), 2), 0) from money m where m.currency = 'TRY' and (m.at at time zone 'Europe/Istanbul')::date = g::date)) order by g), '[]'::jsonb)
+        from generate_series(tr_today() - (least(span, 90) - 1), tr_today(), interval '1 day') g),
+      'products', (select coalesce(jsonb_agg(jsonb_build_object('product', product_id, 'count', n, 'usd', usd) order by usd desc), '[]'::jsonb) from (
+          select coalesce(product_id, '?') product_id, count(*) n, round(coalesce(sum(price_usd), 0), 2) usd from money group by 1) p)
+    ));
+end $$;
+revoke execute on function public.admin_revenue(int) from public, anon;
+grant execute on function public.admin_revenue(int) to authenticated;
+
+-- ───────────────────────── 8. Satın alma hunisi ─────────────────────────
+-- Son N günde kaydolanlar hangi adıma kadar geldi (her adım "en az bir kez" demek).
+create or replace function public.admin_funnel(p_days int default 30) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  span int := least(greatest(coalesce(p_days, 30), 7), 365);
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  return (with c as (
+      select id from profiles where role <> 'coach' and created_at >= now() - make_interval(days => span)),
+    f as (select c.id,
+      exists (select 1 from usage_events e where e.user_id = c.id and e.feature = 'onboarding') as onboarded,
+      exists (select 1 from usage_events e where e.user_id = c.id and e.feature in ('workout', 'meal')) as first_log,
+      exists (select 1 from app_activity a, profiles p where a.user_id = c.id and p.id = c.id
+              and a.day > (p.created_at at time zone 'Europe/Istanbul')::date) as returned,
+      exists (select 1 from usage_events e where e.user_id = c.id and e.feature = 'plans') as saw_plans,
+      exists (select 1 from usage_events e where e.user_id = c.id and e.feature = 'purchase') as tapped_buy,
+      (tier_of(c.id) <> 'free' or exists (select 1 from revenue_events r where r.user_id = c.id and r.type = 'INITIAL_PURCHASE')) as paid
+      from c)
+    select jsonb_build_array(
+      jsonb_build_object('step', 'signup', 'n', (select count(*) from f)),
+      jsonb_build_object('step', 'onboarding', 'n', (select count(*) from f where onboarded)),
+      jsonb_build_object('step', 'first_log', 'n', (select count(*) from f where first_log)),
+      jsonb_build_object('step', 'returned', 'n', (select count(*) from f where returned)),
+      jsonb_build_object('step', 'plans', 'n', (select count(*) from f where saw_plans)),
+      jsonb_build_object('step', 'purchase', 'n', (select count(*) from f where tapped_buy)),
+      jsonb_build_object('step', 'paid', 'n', (select count(*) from f where paid))));
+end $$;
+revoke execute on function public.admin_funnel(int) from public, anon;
+grant execute on function public.admin_funnel(int) to authenticated;
+
+-- ───────────────────────── 9. Üye arama ve detay ─────────────────────────
+create or replace function public.admin_members(p_q text, p_limit int default 30) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  q text := lower(btrim(coalesce(p_q, '')));
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  return (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from (
+    select p.id, p.username, p.avatar_url, tier_of(p.id) as tier, p.role, p.created_at,
+      (select max(day) from app_activity a where a.user_id = p.id) as last_day,
+      (select count(*) from app_activity a where a.user_id = p.id and a.day > tr_today() - 30) as days_30
+    from profiles p
+    where q = '' or lower(coalesce(p.username, '')) like '%' || replace(replace(q, '%', ''), '_', '\_') || '%'
+    order by (select max(day) from app_activity a where a.user_id = p.id) desc nulls last, p.created_at desc
+    limit least(greatest(coalesce(p_limit, 30), 1), 100)) x);
+end $$;
+revoke execute on function public.admin_members(text, int) from public, anon;
+grant execute on function public.admin_members(text, int) to authenticated;
+
+-- Tek üyenin özeti: paket, son 30 gün aktif günleri, özellik kullanımı, puanlar, ödemeler.
+-- Adres/telefon burada yok (sadece kazanan listesinde, kargo için).
+create or replace function public.admin_member(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_coach() then raise exception 'Sadece koçlar.' using errcode = 'P0001'; end if;
+  return (select jsonb_build_object(
+    'id', p.id, 'username', p.username, 'avatar_url', p.avatar_url, 'tier', tier_of(p.id), 'stored_tier', p.tier,
+    'role', p.role, 'created_at', p.created_at, 'xp', p.xp, 'bonus_until', p.bonus_until,
+    'days', (select coalesce(jsonb_agg(a.day order by a.day), '[]'::jsonb) from app_activity a where a.user_id = p.id and a.day > tr_today() - 35),
+    'features', (select coalesce(jsonb_agg(jsonb_build_object('feature', feature, 'total', t) order by t desc), '[]'::jsonb) from (
+        select e.feature, sum(e.n) t from usage_events e where e.user_id = p.id and e.day > tr_today() - 30 and e.feature <> 'open' group by e.feature) f),
+    'points_week', (select coalesce(sum(points), 0) from points_ledger l where l.user_id = p.id and l.week = tr_week()),
+    'points_month', (select coalesce(sum(points), 0) from points_ledger l where l.user_id = p.id and l.day >= date_trunc('month', tr_today())::date),
+    'trophies', (select count(*) from season_results r where r.user_id = p.id and r.rank <= 3),
+    'payments', (select coalesce(jsonb_agg(jsonb_build_object('type', r.type, 'product', r.product_id, 'price', r.price, 'currency', r.currency, 'at', r.at) order by r.at desc), '[]'::jsonb)
+        from (select * from revenue_events r where r.user_id = p.id order by r.at desc limit 10) r)
+  ) from profiles p where p.id = p_user);
+end $$;
+revoke execute on function public.admin_member(uuid) from public, anon;
+grant execute on function public.admin_member(uuid) to authenticated;
+
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'kagainz-broadcasts';
+  perform cron.schedule('kagainz-broadcasts', '* * * * *', 'select public.send_due_broadcasts()');
+exception when others then
+  raise notice 'pg_cron yok (%). Planlı duyurular için pg_cron açıp bu bloğu tekrar çalıştır.', sqlerrm;
 end $$;
