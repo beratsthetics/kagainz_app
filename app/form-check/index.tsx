@@ -33,6 +33,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
+import { track } from '@/lib/analytics';
 
 export default function FormCheckList() {
   const colors = useColors();
@@ -122,6 +123,7 @@ export default function FormCheckList() {
         .insert({ user_id: session.user.id, exercise_id: PHYSIQUE, note: note.trim() || null, photos: uploaded.slice(0, 3), video_path: videoPath });
       if (err) throw err;
       bump('formChecks');
+      track('form_check');
       setOpen(false);
       setPhotos([null, null, null]);
       setVideo(null);

@@ -4,12 +4,14 @@ import { useAuth } from './auth';
 import { useCelebrate } from './celebrate';
 import { useDaily } from './daily';
 import { dayKey, daysAgo, useStored } from './store';
+import { daysToFreeze, FREEZES_PER_MONTH, freezesUsed } from './streakFreeze';
 import { TIER_RANK, type Tier } from './tiers';
 import { tx } from './i18n';
 
 // Seri (streak), rozetler ve sayaçlar. Her gün için ne yapıldığı "activity" anahtarında tutulur:
-// m: girilen öğün sayısı, w: antrenman sayısı, p: protein hedefi doldu, h: su hedefi doldu.
-type DayActivity = { m?: number; w?: number; p?: boolean; h?: boolean };
+// m: girilen öğün sayısı, w: antrenman sayısı, p: protein hedefi doldu, h: su hedefi doldu,
+// f: seri dondurma hakkıyla kurtarılan gün (Pro+).
+type DayActivity = { m?: number; w?: number; p?: boolean; h?: boolean; f?: boolean };
 type Counters = { prs: number; posts: number; formChecks: number; scans: number; photos: number; checkins?: number; kudos?: number };
 
 export type Stats = {
@@ -63,6 +65,8 @@ type ProgressState = {
   unlocked: Record<string, string>;
   bump: (counter: keyof Counters, by?: number) => void;
   markWorkout: () => void;
+  // Bu ay kalan seri dondurma hakkı; ücretsiz üyede null.
+  freezesLeft: number | null;
 };
 
 const ProgressContext = createContext<ProgressState | null>(null);
@@ -70,7 +74,7 @@ const ProgressContext = createContext<ProgressState | null>(null);
 function computeStreak(activity: Record<string, DayActivity>) {
   const active = (d: Date) => {
     const a = activity[dayKey(d)];
-    return Boolean(a && ((a.m ?? 0) > 0 || (a.w ?? 0) > 0));
+    return Boolean(a && ((a.m ?? 0) > 0 || (a.w ?? 0) > 0 || a.f));
   };
   // Bugün henüz kayıt yoksa seri dünden sayılır, bozulmuş sayılmaz.
   const start = active(new Date()) ? 0 : 1;
@@ -82,7 +86,7 @@ function computeStreak(activity: Record<string, DayActivity>) {
   let prev: number | null = null;
   for (const key of Object.keys(activity).sort()) {
     const a = activity[key];
-    if (!((a.m ?? 0) > 0 || (a.w ?? 0) > 0)) continue;
+    if (!((a.m ?? 0) > 0 || (a.w ?? 0) > 0 || a.f)) continue;
     const t = new Date(`${key}T12:00:00`).getTime();
     run = prev != null && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1;
     best = Math.max(best, run);
@@ -141,6 +145,21 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     };
   }, [activity, counters]);
 
+  // Seri dondurma (Pro+): boş kalan gün(ler)i hak varsa otomatik kurtarır.
+  const paid = TIER_RANK[tier] >= TIER_RANK.pro;
+  useEffect(() => {
+    if (!activityLoaded || !paid) return;
+    const days = daysToFreeze(activity, new Date());
+    if (days.length === 0) return;
+    setActivity((prev) => ({ ...prev, ...Object.fromEntries(days.map((k) => [k, { ...prev[k], f: true }])) }));
+    celebrate({
+      title: 'Serin donduruldu',
+      subtitle: tx('{0} gün kayıt girmedin ama serin bozulmadı. Bu ay {1} hakkın kaldı.', [days.length, FREEZES_PER_MONTH - freezesUsed(activity, new Date()) - days.length]),
+      emoji: '🧊',
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activityLoaded, paid, today]);
+
   // Seri dönüm noktaları.
   useEffect(() => {
     if (!activityLoaded) return;
@@ -176,8 +195,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       unlocked: owned,
       bump: (counter, by = 1) => setCounters((prev) => ({ ...prev, [counter]: (prev[counter] ?? 0) + by })),
       markWorkout: () => patchToday((d) => ({ ...d, w: (d.w ?? 0) + 1 })),
+      freezesLeft: paid ? FREEZES_PER_MONTH - freezesUsed(activity, new Date()) : null,
     }),
-    [stats, activity, owned, setCounters, patchToday],
+    [stats, activity, owned, setCounters, patchToday, paid],
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

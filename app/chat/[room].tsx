@@ -61,6 +61,7 @@ import { type NotifyMode, refreshUnread, setRoomLocal, useUnread } from '@/lib/u
 import { makeStyles, useColors } from '@/lib/theme';
 import type { WorkoutMeta } from '@/lib/workouts';
 import { locale, tx } from '@/lib/i18n';
+import { track } from '@/lib/analytics';
 
 type Kind = 'text' | 'meal' | 'workout' | 'activity' | 'photo';
 type Message = {
@@ -236,6 +237,7 @@ export default function ChatRoomScreen() {
   // Metin mesajını gönderir: başarılıysa sunucu satırı, bağlantı yoksa kuyruk, diğer hatada "gönderilemedi".
   const deliver = useCallback(
     async (p: Message) => {
+      track('chat');
       setMessages((prev) => prev.map((x) => (x.client_id === p.client_id ? { ...x, status: 'sending', errorText: undefined } : x)));
       const { data, error: err } = await supabase
         .from('messages')

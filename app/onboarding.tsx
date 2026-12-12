@@ -25,6 +25,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 import { useWorkouts } from '@/lib/workouts';
+import { track } from '@/lib/analytics';
 
 // Kayıttan hemen sonra 3 soru: hedef, boy ve kilo, haftada kaç gün antrenman; sonra hesaplanan planın özeti.
 // Bitince hedefler, ilk kilo kaydı ve program gün sayısı yazılır; Bugün ya da (ücretsizde) paketler açılır.
@@ -61,12 +62,14 @@ export default function Onboarding() {
     // Koçun 3-6 günlük şablonlarından uyanı (Pro ve üstünde görünür).
     if (days >= 3) setTemplateDays(days);
     setOnboarded(true);
+    track('onboarding');
     router.dismissAll();
-    if (plans) router.push('/plans');
+    if (plans) router.push({ pathname: '/plans', params: { from: 'onboarding' } });
   }
 
   function skip() {
     setOnboarded(true);
+    track('onboarding');
     router.dismissAll();
   }
 
@@ -82,10 +85,7 @@ export default function Onboarding() {
       </View>
     ) : tier === 'free' ? (
       <View style={{ gap: spacing.sm }}>
-        <Button title="Pro'yu incele" arrow onPress={() => finish(true)} />
-        <PressScale onPress={() => finish()}>
-          <Text style={styles.skip}>Ücretsiz devam et</Text>
-        </PressScale>
+        <Button title="Planımı gör" arrow onPress={() => finish(true)} />
       </View>
     ) : (
       <Button title="Başlayalım" arrow onPress={() => finish()} />

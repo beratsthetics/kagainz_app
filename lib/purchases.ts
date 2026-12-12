@@ -2,7 +2,7 @@
 // RevenueCat webhook'u supabase/functions/revenuecat'i çağırır, o da tier'ı sunucuda günceller.
 // Anahtar yoksa (web, henüz kurulmamış) satın alma kapalı kalır ve plans ekranı "çok yakında" gösterir.
 import { Platform } from 'react-native';
-import Purchases, { PURCHASES_ERROR_CODE, type PurchasesPackage } from 'react-native-purchases';
+import Purchases, { INTRO_ELIGIBILITY_STATUS, PURCHASES_ERROR_CODE, type PurchasesPackage } from 'react-native-purchases';
 
 import type { Tier } from '@/lib/tiers';
 
@@ -37,6 +37,26 @@ export async function identify(userId: string | null) {
 async function findPackage(tier: Exclude<Tier, 'free'>, period: Period): Promise<PurchasesPackage | null> {
   const offerings = await Purchases.getOfferings();
   return offerings.current?.availablePackages.find((p) => p.identifier === `${tier}_${period}`) ?? null;
+}
+
+// Ücretsiz deneme: mağazada pakete ücretsiz giriş teklifi (ör. 7 gün) tanımlıysa gün sayısını döner.
+// Deneme App Store Connect / Google Play Console'da abonelik ürününe eklenir, kodda fiyat yoktur.
+// iOS'ta daha önce deneme kullanan üyeye gösterilmez.
+const UNIT_DAYS: Record<string, number> = { DAY: 1, WEEK: 7, MONTH: 30, YEAR: 365 };
+export async function trialDays(tier: Exclude<Tier, 'free'>, period: Period): Promise<number | null> {
+  if (!API_KEY || !configured) return null;
+  try {
+    const pkg = await findPackage(tier, period);
+    const intro = pkg?.product.introPrice;
+    if (!pkg || !intro || intro.price !== 0) return null;
+    if (Platform.OS === 'ios') {
+      const el = await Purchases.checkTrialOrIntroductoryPriceEligibility([pkg.product.identifier]);
+      if (el[pkg.product.identifier]?.status === INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE) return null;
+    }
+    return intro.periodNumberOfUnits * (UNIT_DAYS[intro.periodUnit] ?? 1) * Math.max(1, intro.cycles);
+  } catch {
+    return null;
+  }
 }
 
 // Satın alır. Başarılıysa null, kullanıcı vazgeçtiyse 'cancelled', hata varsa mesajı döner.

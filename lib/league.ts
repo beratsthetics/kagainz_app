@@ -3,6 +3,17 @@
 export const DIVISIONS = ['Bronz', 'Gümüş', 'Altın', 'Elmas'] as const;
 export const DIVISION_COLORS = ['#C27C4E', '#A9B1BC', '#E2B33C', '#5CC8F2'] as const;
 export const LEAGUE_SIZE = 25;
+
+// Puan kuralları (0031_competition.sql ile aynı; değişirse ikisi birlikte değişmeli).
+// Lig haftalık, sezon aylık: ikisi de bu puanlardan oluşur.
+export const POINT_RULES: [kind: string, label: string, rule: string][] = [
+  ['workout', 'Antrenman', '10 + set başına 1 (en az 15 dk, 6 set)'],
+  ['pr', 'Rekor', '5, haftada en fazla 5'],
+  ['nutrition', 'Beslenme günü', '5 (3 öğün, hedefin %80-120)'],
+  ['weight', 'Tartı', '1, haftada en fazla 3'],
+  ['streak', '7 gün seri', '10'],
+];
+export const POINT_LIMITS = 'Günde en fazla 60, haftada en fazla 300 puan. Bir günde en fazla 2 antrenman puan alır, aralarında 4 saat olmalı.';
 export const ZONE = 5;
 
 export type Zone = 'up' | 'down' | 'stay';

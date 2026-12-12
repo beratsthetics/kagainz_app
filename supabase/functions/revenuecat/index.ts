@@ -8,7 +8,19 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 type Tier = 'free' | 'pro' | 'plus' | 'max';
 type Entitlement = { expires_date: string | null; grace_period_expires_date?: string | null };
-type Event = { app_user_id?: string; original_app_user_id?: string; aliases?: string[]; transferred_from?: string[]; transferred_to?: string[] };
+type Event = {
+  id?: string;
+  type?: string;
+  product_id?: string;
+  period_type?: string;
+  store?: string;
+  environment?: string;
+  price?: number | null;
+  price_in_purchased_currency?: number | null;
+  currency?: string | null;
+  event_timestamp_ms?: number;
+  is_trial_conversion?: boolean;
+  app_user_id?: string; original_app_user_id?: string; aliases?: string[]; transferred_from?: string[]; transferred_to?: string[] };
 
 const ORDER: Tier[] = ['max', 'plus', 'pro'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +50,31 @@ async function sync(userId: string) {
   if (error) throw error;
 }
 
+// Panel > Gelir için olayı saklar. Aynı olay (RevenueCat yeniden denese de) bir kez yazılır.
+// Kullanıcı bizde yoksa (silinmiş hesap) olay kullanıcısız saklanır.
+async function record(e: Event) {
+  if (!e.id || !e.type) return;
+  const uid = [e.app_user_id, e.original_app_user_id].find((id) => !!id && UUID.test(id)) ?? null;
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const row = {
+    event_id: String(e.id).slice(0, 100),
+    user_id: uid,
+    type: String(e.type).slice(0, 40),
+    product_id: e.product_id?.slice(0, 100) ?? null,
+    period_type: e.period_type?.slice(0, 20) ?? null,
+    store: e.store?.slice(0, 30) ?? null,
+    environment: e.environment?.slice(0, 20) ?? null,
+    price: num(e.price_in_purchased_currency),
+    currency: e.currency?.slice(0, 3) ?? null,
+    price_usd: num(e.price),
+    trial_conversion: e.is_trial_conversion === true,
+    at: new Date(num(e.event_timestamp_ms) ?? Date.now()).toISOString(),
+  };
+  let { error } = await admin.from('revenue_events').upsert(row, { onConflict: 'event_id', ignoreDuplicates: true });
+  if (error?.code === '23503') ({ error } = await admin.from('revenue_events').upsert({ ...row, user_id: null }, { onConflict: 'event_id', ignoreDuplicates: true }));
+  if (error) throw error;
+}
+
 Deno.serve(async (req) => {
   if (!AUTH || !SECRET) return new Response('ayarlanmamış', { status: 500 });
   if (req.headers.get('Authorization') !== AUTH) return new Response('yetkisiz', { status: 401 });
@@ -51,6 +88,7 @@ Deno.serve(async (req) => {
       .filter((id): id is string => !!id && UUID.test(id)),
   );
   try {
+    await record(e);
     for (const id of ids) await sync(id);
   } catch (err) {
     // 5xx döndüğünde RevenueCat olayı birkaç kez yeniden dener.

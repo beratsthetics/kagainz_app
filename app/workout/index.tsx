@@ -1,3 +1,4 @@
+import { GhostBar } from '@/components/GhostBar';
 import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -87,6 +88,8 @@ export default function WorkoutScreen() {
             <Stat emoji="💪" tint={colors.accentBright} label="Hareket" value={`${exDone}/${active.exercises.length}`} />
           </Row>
         </Card>
+
+        <GhostBar />
 
         {active.exercises.map((e, ei) => (
           <ExerciseCard key={`${e.exerciseId}-${ei}`} index={ei} />
