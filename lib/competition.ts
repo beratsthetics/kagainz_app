@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Share } from 'react-native';
 
 import { useAuth } from './auth';
+import { toGhost, type GhostExercise } from './ghostRace';
 import { useDaily } from './daily';
 import { tx } from './i18n';
 import { dayKey, useStored } from './store';
@@ -86,6 +87,8 @@ export async function submitWorkout(s: Session): Promise<WorkoutPoints | null> {
   });
   if (error) return null;
   changed();
+  // Arkadaşların hayalet olarak seçebilsin diye setler ayrıca saklanır (puanı etkilemez).
+  supabase.rpc('save_ghost', { p_client_id: s.id.slice(0, 64), p_title: s.title, p_exercises: toGhost(s.exercises) }).then(() => undefined);
   return data as WorkoutPoints;
 }
 
@@ -212,4 +215,95 @@ export const duelLink = (code: string) => `kagainz://duel/${code}`;
 
 export async function shareDuel(code: string) {
   await Share.share({ message: tx('Kagainz\'de seni 7 günlük düelloya çağırıyorum. En çok puanı alan kazanır 💪\n{0}', [duelLink(code)]) }).catch(() => {});
+}
+
+// ───────────────────────── Aylık sezon ve ödül (0034_engagement.sql) ─────────────────────────
+
+export type SeasonRow = { rank: number; user_id: string; username: string | null; avatar_url: string | null; tier: Tier; points: number; is_me: boolean };
+export type SeasonPrize = { season: string; place: number; title: string; emoji: string };
+export type Trophy = { season: string; user_id: string; rank: number; points: number; trophy: 'gold' | 'silver' | 'bronze' | 'finalist'; prize: string | null };
+export type PrizeClaim = { season: string; user_id: string; full_name: string; phone: string; address: string; status: 'waiting' | 'shipped' };
+
+// Sezon = takvim ayı; anahtar ayın ilk günü (YYYY-MM-01).
+export function seasonKey(d = new Date()) {
+  return `${dayKey(d).slice(0, 7)}-01`;
+}
+
+export function useSeason() {
+  const { session } = useAuth();
+  const { data, error, reload } = useRpc<SeasonRow>('season_board', !!session);
+  return { rows: data, error, reload };
+}
+
+export function useSeasonPrizes(season = seasonKey()) {
+  const [prizes, setPrizes] = useState<SeasonPrize[] | null>(null);
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured) return setPrizes([]);
+    const { data } = await supabase.from('season_prizes').select('season, place, title, emoji').eq('season', season).order('place');
+    setPrizes((data ?? []) as SeasonPrize[]);
+  }, [season]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  return { prizes, reload: load };
+}
+
+// Boş başlık o sıranın ödülünü kaldırır.
+export async function saveSeasonPrize(season: string, place: number, title: string, emoji: string): Promise<string | null> {
+  const t = title.trim();
+  const { error } = t
+    ? await supabase.from('season_prizes').upsert({ season, place, title: t, emoji: emoji.trim() || '🎁' })
+    : await supabase.from('season_prizes').delete().eq('season', season).eq('place', place);
+  return error ? serverMessage(error) : null;
+}
+
+export function trophyEmoji(t: Trophy['trophy']) {
+  return t === 'gold' ? '🏆' : t === 'silver' ? '🥈' : t === 'bronze' ? '🥉' : '🎖️';
+}
+
+export function useTrophies(userId: string | null | undefined) {
+  const [list, setList] = useState<Trophy[]>([]);
+  useEffect(() => {
+    if (!userId || !isSupabaseConfigured) return;
+    supabase
+      .from('season_results')
+      .select('season, user_id, rank, points, trophy, prize')
+      .eq('user_id', userId)
+      .order('season', { ascending: false })
+      .then(({ data }) => setList((data ?? []) as Trophy[]));
+  }, [userId]);
+  return list;
+}
+
+// Kargo bilgileri: üye kendi kaydını, koç hepsini görür.
+export function useClaims(enabled: boolean) {
+  const [list, setList] = useState<PrizeClaim[]>([]);
+  const load = useCallback(async () => {
+    if (!enabled || !isSupabaseConfigured) return;
+    const { data } = await supabase.from('prize_claims').select('season, user_id, full_name, phone, address, status').order('season', { ascending: false });
+    setList((data ?? []) as PrizeClaim[]);
+  }, [enabled]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  return { claims: list, reload: load };
+}
+
+export async function claimPrize(season: string, name: string, phone: string, address: string): Promise<string | null> {
+  const { error } = await supabase.rpc('claim_prize', { p_season: season, p_name: name, p_phone: phone, p_address: address });
+  return error ? serverMessage(error) : null;
+}
+
+export async function markShipped(season: string, userId: string): Promise<string | null> {
+  const { error } = await supabase.from('prize_claims').update({ status: 'shipped' }).eq('season', season).eq('user_id', userId);
+  return error ? serverMessage(error) : null;
+}
+
+// ───────────────────────── Hayalet antrenman ─────────────────────────
+
+export type GhostFriend = { username: string; avatar_url: string | null; title: string; ended_at: string; exercises: GhostExercise[] };
+
+export function useGhostFriends(enabled: boolean) {
+  const { session } = useAuth();
+  return useRpc<GhostFriend>('ghost_friends', enabled && !!session).data;
 }

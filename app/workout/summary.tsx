@@ -8,6 +8,7 @@ import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
 import { submitWorkout, type WorkoutPoints } from '@/lib/competition';
 import { useProgress } from '@/lib/progress';
+import { askReview } from '@/lib/review';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
@@ -29,6 +30,8 @@ export default function SummaryScreen() {
   // Sunucu aynı antrenmanı iki kez saymaz; burada sadece kazanılan puanı göstermek için.
   useEffect(() => {
     if (s && session) submitWorkout(s).then(setPoints);
+    // Rekor kırılan antrenman iyi bir an: mağaza puanı istenir (90 günde en fazla bir).
+    if (s?.prs?.length) askReview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s?.id, session?.user.id]);
 

@@ -8,7 +8,7 @@ import { BarChart, LineChart } from '@/components/Charts';
 import { Group, LinkRow } from '@/components/LinkList';
 import { ProfileButton } from '@/components/ProfileButton';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
-import { Body, Button, Card, EmptyState, Label, Mono, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, Stat } from '@/components/ui';
+import { Body, Button, Card, EmptyState, Label, Mono, PressScale, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, Stat } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { loadHistory, useDaily, type DaySummary } from '@/lib/daily';
@@ -27,7 +27,7 @@ export default function ProgressScreen() {
   const colors = useColors();
   const { session, tier } = useAuth();
   const { goals, body, entries } = useDaily();
-  const { stats, unlocked } = useProgress();
+  const { stats, unlocked, freezesLeft } = useProgress();
   const { history, weeklySets } = useWorkouts();
   const full = hasFeature(tier, 'full_history');
   const [range, setRange] = useState<'7' | '30'>('7');
@@ -152,6 +152,13 @@ export default function ProgressScreen() {
           <Stat label="En iyi seri" value={tx('{0} gün', [stats.bestStreak])} />
           <Stat label="Antrenman" value={`${stats.workouts}`} color={colors.accentBright} />
         </Row>
+        <PressScale onPress={() => (freezesLeft == null ? router.push('/plans') : undefined)} style={{ marginTop: spacing.sm }}>
+          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>
+            {freezesLeft == null
+              ? tx('🧊 Seri dondurma Pro\'da: kayıt girmediğin gün serin bozulmaz')
+              : tx('🧊 Bu ay {0} seri dondurma hakkın var', [freezesLeft])}
+          </Text>
+        </PressScale>
       </Reveal>
 
       {/* Beslenme: kalori ve protein tek kartta, üstten seçilir. */}

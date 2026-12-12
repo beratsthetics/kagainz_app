@@ -62,7 +62,7 @@ export default function Onboarding() {
     if (days >= 3) setTemplateDays(days);
     setOnboarded(true);
     router.dismissAll();
-    if (plans) router.push('/plans');
+    if (plans) router.push({ pathname: '/plans', params: { from: 'onboarding' } });
   }
 
   function skip() {
@@ -82,10 +82,7 @@ export default function Onboarding() {
       </View>
     ) : tier === 'free' ? (
       <View style={{ gap: spacing.sm }}>
-        <Button title="Pro'yu incele" arrow onPress={() => finish(true)} />
-        <PressScale onPress={() => finish()}>
-          <Text style={styles.skip}>Ücretsiz devam et</Text>
-        </PressScale>
+        <Button title="Planımı gör" arrow onPress={() => finish(true)} />
       </View>
     ) : (
       <Button title="Başlayalım" arrow onPress={() => finish()} />

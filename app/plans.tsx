@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
@@ -19,10 +19,10 @@ import {
   TierBadge,
 } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
-import { buy, purchasesEnabled, restore } from '@/lib/purchases';
+import { buy, purchasesEnabled, restore, trialDays } from '@/lib/purchases';
 import { hasFeature, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
 import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -56,6 +56,21 @@ export default function PlansScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<Tier | null>(null);
   const [compare, setCompare] = useState(false);
+  // Onboarding'in sonunda açılan paywall: "Ücretsiz devam et" ile kapanır.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const paywall = from === 'onboarding';
+  const [trials, setTrials] = useState<Partial<Record<Tier, number>>>({});
+  useEffect(() => {
+    if (!purchasesEnabled) return;
+    let live = true;
+    Promise.all((['pro', 'plus', 'max'] as const).map(async (t) => [t, await trialDays(t, period)] as const)).then((list) => {
+      if (live) setTrials(Object.fromEntries(list.filter(([, d]) => d != null)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [period]);
+  const anyTrial = Object.values(trials).find((d) => d != null);
 
   // Paketi mağaza onayından sonra sunucu (RevenueCat webhook) açar; profil birkaç saniye sonra yenilenir.
   async function run(target: Tier | 'restore') {
@@ -82,10 +97,16 @@ export default function PlansScreen() {
         </Row>
       }>
       <Reveal index={0}>
-        <Hero lines={['Seviyeni', 'seç']} size={40} />
+        <Hero lines={paywall ? ['Planın', 'hazır'] : ['Seviyeni', 'seç']} size={40} />
       </Reveal>
       <Reveal index={1}>
-        <Body muted>{purchasesEnabled ? 'İstediğin zaman iptal et.' : 'İstediğin zaman iptal et. Ödeme sistemi çok yakında aktif olacak.'}</Body>
+        <Body muted>
+          {anyTrial
+            ? tx('İlk {0} gün ücretsiz. Deneme bitmeden iptal edersen hiç ödeme yapmazsın.', [anyTrial])
+            : purchasesEnabled
+              ? 'İstediğin zaman iptal et.'
+              : 'İstediğin zaman iptal et. Ödeme sistemi çok yakında aktif olacak.'}
+        </Body>
       </Reveal>
       <Reveal index={1}>
         <Segmented
@@ -134,13 +155,23 @@ export default function PlansScreen() {
             {t !== 'free' && !current && (
               <View style={{ marginTop: spacing.sm }}>
                 {purchasesEnabled ? (
-                  <Button
-                    title={tx('{0}\'a geç', [TIER_INFO[t].name])}
-                    onPress={() => run(t)}
-                    loading={busy === t}
-                    disabled={!!busy}
-                    variant={t === POPULAR ? 'primary' : 'outline'}
-                  />
+                  <>
+                    <Button
+                      title={trials[t] ? tx('{0} gün ücretsiz dene', [trials[t]]) : tx('{0}\'a geç', [TIER_INFO[t].name])}
+                      onPress={() => run(t)}
+                      loading={busy === t}
+                      disabled={!!busy}
+                      variant={t === POPULAR || trials[t] ? 'primary' : 'outline'}
+                    />
+                    {trials[t] != null && PRICES[t] != null && (
+                      <Body muted style={{ fontSize: 12, textAlign: 'center', marginTop: 4 }}>
+                        {tx('Deneme bitince {0} TL / {1}, otomatik yenilenir. İstediğin zaman iptal et.', [
+                          money(period === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!),
+                          period === 'year' ? tx('yıl') : tx('ay'),
+                        ])}
+                      </Body>
+                    )}
+                  </>
                 ) : (
                   <Button
                     title={tx('{0}\'a geç · çok yakında', [TIER_INFO[t].name])}
@@ -195,6 +226,7 @@ export default function PlansScreen() {
       </Reveal>
 
       {notice && <Body raw muted style={{ textAlign: 'center' }}>{notice}</Body>}
+      {paywall && <Button title={tx('Ücretsiz devam et')} variant="ghost" onPress={() => router.back()} />}
       {purchasesEnabled && (
         <Button title={tx('Satın almaları geri yükle')} variant="ghost" onPress={() => run('restore')} loading={busy === 'restore'} disabled={!!busy} />
       )}

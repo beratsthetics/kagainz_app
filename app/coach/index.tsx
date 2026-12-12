@@ -173,6 +173,12 @@ export default function CoachPanel() {
           sub="Kayıt linki oluştur, kimin kaç kişi getirdiğini gör"
           onPress={() => router.push('/coach/influencers')}
         />
+        <Shortcut
+          icon={{ ios: 'gift.fill', android: 'redeem', web: 'redeem' }}
+          title="Sezon ödülleri"
+          sub="Ayın 1, 2 ve 3.'sünün ödülünü belirle, kargoları takip et (kagainz.com/panel)"
+          onPress={() => router.push('/panel')}
+        />
       </Reveal>
 
       <Reveal index={3}>

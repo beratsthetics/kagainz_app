@@ -46,7 +46,7 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin geri döner ve hesap penceresi açılır.
 const MEMBERS_ONLY = new Set([
   'badges', 'challenges', 'checkin', 'coach', 'compare', 'dm', 'duel', 'food', 'form-check', 'friends', 'goals', 'invite',
-  'league', 'meal-plan', 'my-program', 'profile', 'program-wizard', 'reminders', 'share', 'u', 'week', 'workout',
+  'league', 'meal-plan', 'my-program', 'panel', 'profile', 'program-wizard', 'reminders', 'season', 'share', 'u', 'week', 'workout',
 ]);
 
 function RootLayout() {
@@ -171,6 +171,8 @@ function Navigation() {
         <Stack.Screen name="share" options={{ title: translate('PAYLAŞ'), presentation: 'modal' }} />
         <Stack.Screen name="leaderboard" options={{ title: translate('SIRALAMA') }} />
         <Stack.Screen name="league" options={{ title: translate('LİG') }} />
+        <Stack.Screen name="season" options={{ title: translate('SEZON') }} />
+        <Stack.Screen name="panel" options={{ title: translate('YÖNETİM PANELİ') }} />
         <Stack.Screen name="duel/index" options={{ title: translate('DÜELLO') }} />
         <Stack.Screen name="duel/[code]" options={{ title: translate('DÜELLO') }} />
         <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />

@@ -1,4 +1,5 @@
 // Düello: davet linkiyle 7 günlük birebir puan yarışı. Puan, düello süresince kazanılan sunucu puanıdır.
+import { askReview } from '@/lib/review';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -41,7 +42,11 @@ export default function DuelScreen() {
   useLeadChange(live);
   const [seenWins, setSeenWins, seenLoaded] = useStored<number[]>('duel:seen-wins', []);
   const win = seenLoaded ? past.find((d) => duelState(d, now) === 'won' && !seenWins.includes(d.id)) : undefined;
-  const closeWin = () => win && setSeenWins((ids) => [...ids.slice(-49), win.id]);
+  const closeWin = () => {
+    if (!win) return;
+    setSeenWins((ids) => [...ids.slice(-49), win.id]);
+    askReview();
+  };
 
   return (
     <Screen edges={[]}>

@@ -6,6 +6,7 @@ import { LevelBadge, LevelName } from '@/components/Level';
 import { shownXp } from '@/lib/levels';
 
 import { AvatarRing } from '@/components/BadgeMedal';
+import { TrophyShelf } from '@/components/TrophyShelf';
 import { Avatar, Body, Button, Card, EmptyState, Label, PressScale, Reveal, Row, Screen, SkeletonList, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -90,6 +91,7 @@ export default function UserProfile() {
           <Box label="Seri" value={profile.streak ?? '–'} suffix={profile.streak ? ' 🔥' : ''} />
           <Box label="Bu hafta" value={profile.week_workouts ?? '–'} suffix={profile.week_workouts ? ' 💪' : ''} />
         </Row>
+        <TrophyShelf userId={profile.id} />
       </Reveal>
 
       {!self && me && (
