@@ -1,11 +1,12 @@
 // Yönetim paneli (kagainz.com/panel): koçun uygulamada yönetebildiği her şey tek yerde.
 // Bilgisayarda solda menü, telefonda üstte kaydırılabilir sekmeler. Sadece koç hesapları;
 // veriler sunucudaki koç yetkisiyle (RLS / is_coach) korunur, bu ekran sadece arayüzdür.
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AnalyticsAdmin } from '@/components/panel/AnalyticsAdmin';
+import { LiveBar } from '@/components/panel/LiveBar';
 import { ChatLevelsAdmin } from '@/components/panel/ChatLevelsAdmin';
 import { RulesCard } from '@/components/panel/RulesCard';
 import { SeasonAdmin } from '@/components/panel/SeasonAdmin';
@@ -90,8 +91,8 @@ export default function PanelScreen() {
     ) : section === 'influencers' ? (
       <InfluencersScreen />
     ) : (
-      <Screen edges={[]}>
-        <View style={{ width: '100%', maxWidth: 1200, alignSelf: 'center', gap: spacing.md }}>
+      <Screen edges={[]} wide={wide}>
+        <View style={{ width: '100%', maxWidth: section === 'analytics' ? 1680 : 1200, alignSelf: 'center', gap: spacing.md }}>
           {section === 'analytics' ? (
             <AnalyticsAdmin wide={wide} />
           ) : section === 'season' ? (
@@ -114,8 +115,10 @@ export default function PanelScreen() {
         <title>Kagainz Panel</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
+      {/* Bilgisayarda üst başlık (ve geri oku) yok: menü solda. */}
+      <Stack.Screen options={{ headerShown: !wide }} />
       {wide ? (
-        <View style={{ width: 280, borderRightWidth: 1, borderRightColor: colors.border, padding: spacing.md, gap: 4 }}>
+        <View style={{ width: 280, borderRightWidth: 1, borderRightColor: colors.border, padding: spacing.md, paddingTop: spacing.lg, gap: 4 }}>
           <Text style={{ fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.sm }}>KAGAINZ PANEL</Text>
           {nav}
         </View>
@@ -124,7 +127,10 @@ export default function PanelScreen() {
           {nav}
         </ScrollView>
       )}
-      <View style={{ flex: 1 }}>{body}</View>
+      <View style={{ flex: 1 }}>
+        <LiveBar wide={wide} />
+        <View style={{ flex: 1 }}>{body}</View>
+      </View>
     </View>
   );
 }

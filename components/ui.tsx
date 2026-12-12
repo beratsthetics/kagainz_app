@@ -83,10 +83,13 @@ export function Screen({
   header,
   glow,
   full,
+  wide,
 }: {
   children: ReactNode;
   scroll?: boolean;
   glow?: boolean;
+  // Bilgisayar ekranları (panel): 720 sınırı yerine tüm genişlik.
+  wide?: boolean;
   // Tam ekran modal (antrenman, özet): iOS'un SafeAreaView'ı orada üst boşluğu 0 verir, kökün boşlukları kullanılır.
   full?: boolean;
   edges?: ('top' | 'bottom')[];
@@ -107,7 +110,7 @@ export function Screen({
         {header && <View style={styles.screenHeader}>{header}</View>}
         {scroll ? (
           <ScrollView
-            contentContainerStyle={[styles.screenContent, { paddingBottom: endPad }]}
+            contentContainerStyle={[styles.screenContent, { paddingBottom: endPad }, wide && { maxWidth: '100%', paddingHorizontal: spacing.lg }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             {children}

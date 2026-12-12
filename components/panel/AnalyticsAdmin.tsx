@@ -82,9 +82,12 @@ export function AnalyticsAdmin({ wide }: { wide: boolean }) {
     setLoading(false);
   }, [days]);
 
+  // Açıkken dakikada bir sessizce yenilenir.
   useEffect(() => {
     load();
-  }, [load]);
+    const t = setInterval(() => supabase.rpc('admin_stats', { p_days: days }).then(({ data }) => data && setStats(data as AdminStats)), 60_000);
+    return () => clearInterval(t);
+  }, [load, days]);
 
   if (!stats) {
     return (
@@ -156,19 +159,13 @@ export function AnalyticsAdmin({ wide }: { wide: boolean }) {
         ))}
       </View>
 
-      <Card>
-        <Label>Günlük aktif kullanıcı</Label>
-        <IsoBars data={stats.daily} />
-      </Card>
-
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: spacing.md, alignItems: 'stretch' }}>
-        <Card style={{ flex: wide ? 1.4 : undefined }}>
-          <Label>En çok kullanılanlar</Label>
-          <Body muted style={{ fontSize: 12 }}>Son {days} gün. Çubuk: kullanan kişi sayısı, sağda toplam kullanım.</Body>
-          <FeatureBars features={stats.features} members={Math.max(stats.mau, 1)} />
+        <Card style={{ flex: wide ? 2.2 : undefined }}>
+          <Label>Günlük aktif kullanıcı</Label>
+          <IsoBars data={stats.daily} height={wide ? 360 : 260} />
         </Card>
         <View style={{ flex: wide ? 1 : undefined, gap: spacing.md }}>
-          <Card>
+          <Card style={{ flex: wide ? 1 : undefined }}>
             <Label>Geri gelme oranı</Label>
             <Body muted style={{ fontSize: 12 }}>Kayıttan 1, 7 ve 30 gün sonra uygulamayı tekrar açanlar (son 90 günün kayıtları).</Body>
             <Retention r={stats.retention} />
@@ -179,6 +176,12 @@ export function AnalyticsAdmin({ wide }: { wide: boolean }) {
           </Card>
         </View>
       </View>
+
+      <Card>
+        <Label>En çok kullanılanlar</Label>
+        <Body muted style={{ fontSize: 12 }}>Son {days} gün. Çubuk: kullanan kişi sayısı, sağda toplam kullanım.</Body>
+        <FeatureBars features={stats.features} members={Math.max(stats.mau, 1)} columns={wide ? 3 : 1} />
+      </Card>
     </View>
   );
 }
@@ -186,7 +189,7 @@ export function AnalyticsAdmin({ wide }: { wide: boolean }) {
 // ───────────── 3B sütun grafiği ─────────────
 // Her gün bir küp-sütun: ön yüz, sağ yan yüz ve üst yüz. Açılışta tabandan yükselir.
 // Sütuna dokununca/üzerine gelince o günün sayıları başlıkta görünür. Altın noktalar yeni kayıtlar.
-function IsoBars({ data }: { data: Day[] }) {
+function IsoBars({ data, height }: { data: Day[]; height: number }) {
   const colors = useColors();
   const reduced = useReducedMotion();
   const [w, setW] = useState(0);
@@ -207,7 +210,7 @@ function IsoBars({ data }: { data: Day[] }) {
     return () => cancelAnimationFrame(raf);
   }, [data, reduced]);
 
-  const H = 260;
+  const H = height;
   const n = data.length;
   const max = Math.max(1, ...data.map((d) => Math.max(d.users, d.new)));
   const depth = Math.min(18, Math.max(6, (w - 60) / n / 2.2));
@@ -390,14 +393,14 @@ function Legend({ color, label, dot }: { color: string; label: string; dot?: boo
   );
 }
 
-function FeatureBars({ features, members }: { features: Feature[]; members: number }) {
+function FeatureBars({ features, members, columns }: { features: Feature[]; members: number; columns: number }) {
   const colors = useColors();
   if (!features.length) return <Body muted>Henüz kullanım verisi yok. Üyeler uygulamayı kullandıkça burada görünür.</Body>;
   const top = Math.max(1, ...features.map((f) => f.users));
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: spacing.lg }}>
       {features.map((f) => (
-        <View key={f.feature} style={{ gap: 4 }}>
+        <View key={f.feature} style={{ gap: 4, flexBasis: columns > 1 ? `${100 / columns - 3}%` : '100%', flexGrow: 1 }}>
           <Row style={{ justifyContent: 'space-between', gap: spacing.sm }}>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text }}>{FEATURE_LABELS[f.feature] ?? f.feature}</Text>
             <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textMuted }}>
