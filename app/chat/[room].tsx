@@ -32,7 +32,12 @@ import {
 } from '@/components/ui';
 import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
-import { LevelBadge, LevelFrame, LevelName } from '@/components/Level';
+import { LevelBadge, LevelName } from '@/components/Level';
+
+// Kendi mesajın: sade mavi balon, beyaz yazı (Messenger gibi). Seviye çerçevesi balona çizilmez.
+const MINE_BG = '#2563EB';
+const MINE_INK = '#FFFFFF';
+const MINE_READ = '#BFDBFE';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
@@ -52,7 +57,7 @@ import {
 } from '@/lib/chat';
 import { canWriteChannel, channelById, channelTitle } from '@/lib/channels';
 import { type ChatFeature, hasMention, isStaff } from '@/lib/chatLocks';
-import { bandOf, levelOf, shownXp } from '@/lib/levels';
+import { shownXp } from '@/lib/levels';
 import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
 import { useProgress } from '@/lib/progress';
@@ -1360,13 +1365,12 @@ const MessageBubble = memo(function MessageBubble({
   const meta = KINDS.find((k) => k.kind === message.kind);
   const coach = message.profiles?.role === 'coach';
   const xp = shownXp(message.profiles?.xp, message.profiles?.role);
-  const framed = bandOf(levelOf(xp)).frame != null;
   const time = new Date(message.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   const deleted = message.deleted_at != null;
   // Antrenman paylaşımı kendi koyu kartında durur (kimin gönderdiğinden bağımsız); yazı açık balona göre renklenmez.
   const card = message.kind === 'workout' && message.meta != null && !deleted;
   const tinted = mine && !card && !deleted;
-  const ink = tinted ? colors.primaryText : colors.text;
+  const ink = tinted ? MINE_INK : colors.text;
   const grouped = EMOJIS.map((e) => ({
     emoji: e,
     count: reactions?.filter((r) => r.emoji === e).length ?? 0,
@@ -1408,8 +1412,8 @@ const MessageBubble = memo(function MessageBubble({
   const inline = deleted || (!message.audio_path && !(message.kind === 'workout' && message.meta) && !message.macros && !message.image_path);
   const metaRow = (
     <Row gap={4} style={{ alignSelf: 'flex-end', marginLeft: 'auto', paddingTop: 2 }}>
-      {message.edited_at && !deleted && <Text style={[styles.time, tinted && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
-      <Text style={[styles.time, tinted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
+      {message.edited_at && !deleted && <Text style={[styles.time, tinted && { color: MINE_INK, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
+      <Text style={[styles.time, tinted && { color: MINE_INK, opacity: 0.55 }]}>{time}</Text>
       {status && !deleted && <StatusMark status={status} />}
     </Row>
   );
@@ -1433,7 +1437,7 @@ const MessageBubble = memo(function MessageBubble({
           <View style={{ width: 28 }} />
         ))}
       <View style={{ maxWidth: '80%', gap: 4, alignItems: mine ? 'flex-end' : 'flex-start' }}>
-        <LevelFrame xp={deleted ? 0 : xp} radius={mine ? styles.frameMine : styles.frameOther}>
+        <>
           <PressScale
             onLongPress={() => me && handlers.longPress(message)}
             onPress={press}
@@ -1444,7 +1448,6 @@ const MessageBubble = memo(function MessageBubble({
               mine ? styles.bubbleMine : styles.bubbleOther,
               card && styles.bubbleCard,
               coach && !mine && styles.bubbleCoach,
-              framed && !deleted && { borderWidth: 0 },
               deleted && styles.bubbleDeleted,
               !last && (mine ? { borderBottomRightRadius: 18 } : { borderBottomLeftRadius: 18 }),
             ]}>
@@ -1470,9 +1473,9 @@ const MessageBubble = memo(function MessageBubble({
                     Şikayetle gizlendi
                   </Tag>
                 )}
-                {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={tinted ? colors.primaryText : colors.fat} />}
+                {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={tinted ? MINE_INK : colors.fat} />}
                 {message.kind !== 'text' && message.kind !== 'photo' && meta && !deleted && !card && (
-                  <Tag color={tinted ? colors.primary : colors.accentBright} bg={tinted ? colors.primaryText : colors.accentSoft}>
+                  <Tag color={tinted ? MINE_BG : colors.accentBright} bg={tinted ? MINE_INK : colors.accentSoft}>
                     {meta.label}
                   </Tag>
                 )}
@@ -1489,9 +1492,9 @@ const MessageBubble = memo(function MessageBubble({
             ) : (
               <>
                 {message.reply_to != null && (
-                  <PressScale onPress={() => handlers.replyPress(message)} style={[styles.quote, tinted && { borderLeftColor: colors.primaryText }]}>
-                    <Text style={[styles.quoteUser, tinted && { color: colors.primaryText }]}>@{reply?.profiles?.username ?? '...'}</Text>
-                    <Text raw numberOfLines={2} style={[styles.quoteText, tinted && { color: colors.primaryText }]}>
+                  <PressScale onPress={() => handlers.replyPress(message)} style={[styles.quote, tinted && { borderLeftColor: MINE_INK }]}>
+                    <Text style={[styles.quoteUser, tinted && { color: MINE_INK }]}>@{reply?.profiles?.username ?? '...'}</Text>
+                    <Text raw numberOfLines={2} style={[styles.quoteText, tinted && { color: MINE_INK }]}>
                       {reply?.deleted_at ? tx('Bu mesaj silindi') : (reply?.body ?? tx('Önceki bir mesaj'))}
                     </Text>
                   </PressScale>
@@ -1541,7 +1544,7 @@ const MessageBubble = memo(function MessageBubble({
             )}
             {!inline && metaRow}
           </PressScale>
-        </LevelFrame>
+        </>
         {status === 'failed' && (
           <PressScale onPress={() => handlers.retry(message)}>
             <Text style={styles.failed}>{message.errorText ? tx('Gönderilemedi: {0} · Tekrar dene', [message.errorText]) : tx('Gönderilemedi · Tekrar dene')}</Text>
@@ -1590,11 +1593,11 @@ function TypingDot({ delay }: { delay: number }) {
 function StatusMark({ status }: { status: SendStatus }) {
   const colors = useColors();
   if (status === 'sending' || status === 'queued') {
-    return <Icon name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={11} color={colors.primaryText} />;
+    return <Icon name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={11} color={MINE_INK} />;
   }
   if (status === 'failed') return <Icon name={{ ios: 'exclamationmark.circle.fill', android: 'error', web: 'error' }} size={12} color={colors.danger} />;
   return (
-    <Text accessibilityLabel={tx(status === 'read' ? 'Okundu' : 'Gönderildi')} style={{ fontSize: 11, fontFamily: fonts.bodyBold, color: status === 'read' ? colors.accent : colors.primaryText, opacity: status === 'read' ? 1 : 0.6 }}>
+    <Text accessibilityLabel={tx(status === 'read' ? 'Okundu' : 'Gönderildi')} style={{ fontSize: 11, fontFamily: fonts.bodyBold, color: status === 'read' ? MINE_READ : MINE_INK, opacity: status === 'read' ? 1 : 0.7 }}>
       {status === 'read' ? '✓✓' : '✓'}
     </Text>
   );
@@ -1775,7 +1778,7 @@ const useStyles = makeStyles((colors) => ({
   },
   typing: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: spacing.sm, marginLeft: 36, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh },
   typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted },
-  bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
+  bubbleMine: { backgroundColor: MINE_BG, borderBottomRightRadius: 6 },
   bubbleDeleted: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
   deletedText: { fontStyle: 'italic', color: colors.textMuted, fontSize: 14 },
   mention: { fontFamily: fonts.bodyBold },
@@ -1821,8 +1824,6 @@ const useStyles = makeStyles((colors) => ({
   radioOn: { borderColor: colors.accent },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
-  frameOther: { borderRadius: 19.5, borderBottomLeftRadius: 7.5 },
-  frameMine: { borderRadius: 19.5, borderBottomRightRadius: 7.5 },
   recording: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
   username: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },

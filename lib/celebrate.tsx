@@ -84,7 +84,7 @@ const PIECES = 46;
 function CelebrationOverlay({ c }: { c: Celebration }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const palette = [colors.protein, colors.carb, colors.fat, '#C4B5FD', '#F472B6', colors.text];
+  const palette = [colors.protein, colors.carb, colors.fat, '#2DD4BF', '#FB923C', colors.text];
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {Array.from({ length: PIECES }, (_, i) => (

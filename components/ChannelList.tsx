@@ -31,7 +31,7 @@ const CHANNEL_LOOK: Record<string, { icon: IconName; tint: string }> = {
   genel: { icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }, tint: '#60A5FA' },
   ogunler: { icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }, tint: '#4ADE80' },
   antrenmanlar: { icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }, tint: '#FB923C' },
-  'koca-sor': { icon: { ios: 'questionmark.bubble.fill', android: 'contact_support', web: 'contact_support' }, tint: '#A78BFA' },
+  'koca-sor': { icon: { ios: 'questionmark.bubble.fill', android: 'contact_support', web: 'contact_support' }, tint: '#22D3EE' },
   pro: { icon: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' }, tint: tierColors.pro[0] },
   plus: { icon: { ios: 'crown.fill', android: 'workspace_premium', web: 'workspace_premium' }, tint: tierColors.plus[0] },
   max: { icon: { ios: 'diamond.fill', android: 'diamond', web: 'diamond' }, tint: tierColors.max[0] },
