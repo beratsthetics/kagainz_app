@@ -50,6 +50,7 @@ import {
   suggestUsernames,
   typingLabel,
 } from '@/lib/chat';
+import { canWriteChannel, channelById, channelTitle } from '@/lib/channels';
 import { type ChatFeature, hasMention, isStaff } from '@/lib/chatLocks';
 import { bandOf, levelOf, shownXp } from '@/lib/levels';
 import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
@@ -119,8 +120,6 @@ const KINDS: { kind: Kind; label: string; icon: IconName; placeholder: string }[
 ];
 
 
-const ROOM_NAMES: Record<string, string> = { genel: 'GENEL', pro: 'PRO KULÜP', plus: 'PLUS KULÜP', max: 'MAX SALONU' };
-
 const EDITABLE_KINDS: Kind[] = ['text', 'meal', 'workout', 'activity', 'photo'];
 const NOTIFY_OPTIONS: { mode: NotifyMode; label: string; hint: string }[] = [
   { mode: 'all', label: 'Tüm mesajlar', hint: 'Her yeni mesajda bildirim (10 dakikada en fazla 1).' },
@@ -142,6 +141,9 @@ export default function ChatRoomScreen() {
   const join = useJoinStep();
   const me = session?.user.id;
   const staff = isStaff(profile?.role);
+  // Kanalın yazma kuralı (0037 can_write_room): #duyurular sadece koç, #koça-sor Max ve üstü.
+  const channel = channelById(room);
+  const writable = !channel || canWriteChannel(channel, tier, staff);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
@@ -734,7 +736,7 @@ export default function ChatRoomScreen() {
           headerTransparent: false,
           headerTitle: () => (
             <View style={{ alignItems: Platform.OS === 'ios' ? 'center' : 'flex-start' }}>
-              <Text style={styles.headerTitle}>{tx(ROOM_NAMES[room ?? ''] ?? 'CHAT')}</Text>
+              <Text style={styles.headerTitle}>{channelTitle(room)}</Text>
               {subtitle && (
                 <Text numberOfLines={1} style={[styles.headerSub, typingText && { color: colors.accentBright }]}>
                   {subtitle}
@@ -894,7 +896,7 @@ export default function ChatRoomScreen() {
             </PressScale>
           )}
 
-          {canPost && !muted ? (
+          {canPost && !muted && writable ? (
             <View style={styles.composer}>
               {(replyTo || editing) && (
                 <Row gap={spacing.sm} style={styles.replyBar}>
@@ -1000,6 +1002,16 @@ export default function ChatRoomScreen() {
                 )}
               </View>
               {error && <Label style={{ color: colors.danger }}>{error}</Label>}
+            </View>
+          ) : !writable && !muted ? (
+            <View style={styles.composer}>
+              <Row gap={spacing.sm}>
+                <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.textMuted} />
+                <Body muted style={{ flex: 1, fontSize: 14 }}>
+                  {channel?.staffOnly ? tx('Bu kanala sadece koçlar yazar. Okuyabilir ve tepki verebilirsin.') : tx('Bu kanalda soru sormak Max üyelere açık. Okumak herkese serbest.')}
+                </Body>
+              </Row>
+              {!channel?.staffOnly && <Button title={tx("Max'a geç")} arrow onPress={() => router.push('/plans')} />}
             </View>
           ) : (
             <View style={styles.composer}>
