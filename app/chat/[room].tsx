@@ -61,6 +61,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { type NotifyMode, refreshUnread, setRoomLocal, useUnread } from '@/lib/unread';
 import { makeStyles, useColors } from '@/lib/theme';
 import type { WorkoutMeta } from '@/lib/workouts';
+import { plausibleMinutes } from '@/lib/duration';
 import { locale, tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 
@@ -1124,46 +1125,60 @@ export default function ChatRoomScreen() {
 
       <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Sohbet ayarları">
         <View style={{ gap: spacing.md }}>
-          <Label>Bildirimler</Label>
-          {NOTIFY_OPTIONS.map((o) => (
-            <PressScale key={o.mode} onPress={() => setNotify(o.mode)} style={[styles.option, notify === o.mode && styles.optionActive]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.optionTitle}>{o.label}</Text>
-                <Body muted style={{ fontSize: 13 }}>
-                  {o.hint}
-                </Body>
-              </View>
-              {notify === o.mode && <Icon name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={18} color={colors.accentBright} />}
-            </PressScale>
-          ))}
-          <Row gap={spacing.md}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.optionTitle}>Çevrimiçi görün</Text>
-              <Body muted style={{ fontSize: 13 }}>
-                Kapatırsan çevrimiçi olduğun görünmez, sen de başkalarınınkini görmezsin.
-              </Body>
+          <View style={{ gap: spacing.xs }}>
+            <Label>Bildirimler</Label>
+            {/* Kısa, gruplanmış liste: sadece seçili seçeneğin açıklaması görünür, panel içeriği kadar açılır. */}
+            <View style={styles.group}>
+              {NOTIFY_OPTIONS.map((o, i) => {
+                const on = notify === o.mode;
+                return (
+                  <PressScale key={o.mode} onPress={() => setNotify(o.mode)} style={[styles.groupRow, i > 0 && styles.groupLine]}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.optionTitle}>{o.label}</Text>
+                      {on && (
+                        <Text style={styles.groupHint} numberOfLines={2}>
+                          {o.hint}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>
+                  </PressScale>
+                );
+              })}
             </View>
-            <Switch value={showOnline} onValueChange={setShowOnline} />
-          </Row>
-          <Label>Arka plan</Label>
-          <Row gap={spacing.xs} style={{ flexWrap: 'wrap' }}>
-            {BACKDROPS.map((b) => {
-              const open = !b.tier || isCoach || TIER_RANK[tier] >= TIER_RANK[b.tier];
-              return (
-                <Chip
-                  key={b.id}
-                  label={b.label}
-                  icon={open ? undefined : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
-                  active={backdrop === b.id}
-                  onPress={() => {
-                    if (open) return setBackdrop(b.id);
-                    setMenuOpen(false);
-                    router.push('/plans');
-                  }}
-                />
-              );
-            })}
-          </Row>
+          </View>
+          <View style={styles.group}>
+            <Row gap={spacing.md} style={styles.groupRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.optionTitle}>Çevrimiçi görün</Text>
+                <Text style={styles.groupHint} numberOfLines={2}>
+                  Kapatırsan çevrimiçi olduğun görünmez, sen de başkalarınınkini görmezsin.
+                </Text>
+              </View>
+              <Switch value={showOnline} onValueChange={setShowOnline} />
+            </Row>
+          </View>
+          <View style={{ gap: spacing.xs }}>
+            <Label>Arka plan</Label>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+              {BACKDROPS.map((b) => {
+                const open = !b.tier || isCoach || TIER_RANK[tier] >= TIER_RANK[b.tier];
+                return (
+                  <Chip
+                    key={b.id}
+                    label={b.label}
+                    icon={open ? undefined : { ios: 'lock.fill', android: 'lock', web: 'lock' }}
+                    active={backdrop === b.id}
+                    onPress={() => {
+                      if (open) return setBackdrop(b.id);
+                      setMenuOpen(false);
+                      router.push('/plans');
+                    }}
+                  />
+                );
+              })}
+            </ScrollView>
+          </View>
         </View>
       </Sheet>
 
@@ -1347,8 +1362,11 @@ const MessageBubble = memo(function MessageBubble({
   const xp = shownXp(message.profiles?.xp, message.profiles?.role);
   const framed = bandOf(levelOf(xp)).frame != null;
   const time = new Date(message.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
-  const ink = mine ? colors.primaryText : colors.text;
   const deleted = message.deleted_at != null;
+  // Antrenman paylaşımı kendi koyu kartında durur (kimin gönderdiğinden bağımsız); yazı açık balona göre renklenmez.
+  const card = message.kind === 'workout' && message.meta != null && !deleted;
+  const tinted = mine && !card && !deleted;
+  const ink = tinted ? colors.primaryText : colors.text;
   const grouped = EMOJIS.map((e) => ({
     emoji: e,
     count: reactions?.filter((r) => r.emoji === e).length ?? 0,
@@ -1390,8 +1408,8 @@ const MessageBubble = memo(function MessageBubble({
   const inline = deleted || (!message.audio_path && !(message.kind === 'workout' && message.meta) && !message.macros && !message.image_path);
   const metaRow = (
     <Row gap={4} style={{ alignSelf: 'flex-end', marginLeft: 'auto', paddingTop: 2 }}>
-      {message.edited_at && !deleted && <Text style={[styles.time, mine && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
-      <Text style={[styles.time, mine && !deleted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
+      {message.edited_at && !deleted && <Text style={[styles.time, tinted && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
+      <Text style={[styles.time, tinted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
       {status && !deleted && <StatusMark status={status} />}
     </Row>
   );
@@ -1424,12 +1442,13 @@ const MessageBubble = memo(function MessageBubble({
               message.hidden && { opacity: 0.55 },
               styles.bubble,
               mine ? styles.bubbleMine : styles.bubbleOther,
+              card && styles.bubbleCard,
               coach && !mine && styles.bubbleCoach,
               framed && !deleted && { borderWidth: 0 },
               deleted && styles.bubbleDeleted,
               !last && (mine ? { borderBottomRightRadius: 18 } : { borderBottomLeftRadius: 18 }),
             ]}>
-            {(!mine && first) || message.hidden || message.pinned || (meta && message.kind !== 'text' && message.kind !== 'photo' && !deleted) ? (
+            {(!mine && first) || message.hidden || message.pinned || (meta && message.kind !== 'text' && message.kind !== 'photo' && !deleted && !card) ? (
               <Row style={{ justifyContent: 'space-between', gap: spacing.md }}>
                 {!mine && first && (
                   <Row gap={8}>
@@ -1451,9 +1470,9 @@ const MessageBubble = memo(function MessageBubble({
                     Şikayetle gizlendi
                   </Tag>
                 )}
-                {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={mine ? colors.primaryText : colors.fat} />}
-                {message.kind !== 'text' && message.kind !== 'photo' && meta && !deleted && (
-                  <Tag color={mine ? colors.primaryText : colors.accentBright} bg={mine ? colors.overlay : colors.accentSoft}>
+                {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={tinted ? colors.primaryText : colors.fat} />}
+                {message.kind !== 'text' && message.kind !== 'photo' && meta && !deleted && !card && (
+                  <Tag color={tinted ? colors.primary : colors.accentBright} bg={tinted ? colors.primaryText : colors.accentSoft}>
                     {meta.label}
                   </Tag>
                 )}
@@ -1470,9 +1489,9 @@ const MessageBubble = memo(function MessageBubble({
             ) : (
               <>
                 {message.reply_to != null && (
-                  <PressScale onPress={() => handlers.replyPress(message)} style={[styles.quote, mine && { borderLeftColor: colors.primaryText }]}>
-                    <Text style={[styles.quoteUser, mine && { color: colors.primaryText }]}>@{reply?.profiles?.username ?? '...'}</Text>
-                    <Text raw numberOfLines={2} style={[styles.quoteText, mine && { color: colors.primaryText }]}>
+                  <PressScale onPress={() => handlers.replyPress(message)} style={[styles.quote, tinted && { borderLeftColor: colors.primaryText }]}>
+                    <Text style={[styles.quoteUser, tinted && { color: colors.primaryText }]}>@{reply?.profiles?.username ?? '...'}</Text>
+                    <Text raw numberOfLines={2} style={[styles.quoteText, tinted && { color: colors.primaryText }]}>
                       {reply?.deleted_at ? tx('Bu mesaj silindi') : (reply?.body ?? tx('Önceki bir mesaj'))}
                     </Text>
                   </PressScale>
@@ -1481,13 +1500,13 @@ const MessageBubble = memo(function MessageBubble({
                 {message.audio_path ? (
                   <VoicePlayer path={message.audio_path} ms={message.audio_ms ?? null} mine={mine} />
                 ) : message.kind === 'workout' && message.meta ? (
-                  <WorkoutCard meta={message.meta} mine={mine} />
+                  <WorkoutCard meta={message.meta} />
                 ) : inline ? (
                   <View style={styles.inline}>
                     <Text raw style={[styles.text, { color: ink }]}>
                       {splitMentions(message.body).map((p, i) =>
                         p.mention ? (
-                          <Text raw key={i} style={[styles.mention, { color: mine ? ink : colors.accentBright }, mine && { textDecorationLine: 'underline' }]}>
+                          <Text raw key={i} style={[styles.mention, { color: tinted ? ink : colors.accentBright }, tinted && { textDecorationLine: 'underline' }]}>
                             {p.text}
                           </Text>
                         ) : (
@@ -1501,7 +1520,7 @@ const MessageBubble = memo(function MessageBubble({
                   <Text raw style={[styles.text, { color: ink }]}>
                     {splitMentions(message.body).map((p, i) =>
                       p.mention ? (
-                        <Text raw key={i} style={[styles.mention, { color: mine ? ink : colors.accentBright }, mine && { textDecorationLine: 'underline' }]}>
+                        <Text raw key={i} style={[styles.mention, { color: tinted ? ink : colors.accentBright }, tinted && { textDecorationLine: 'underline' }]}>
                           {p.text}
                         </Text>
                       ) : (
@@ -1512,7 +1531,7 @@ const MessageBubble = memo(function MessageBubble({
                 ) : null}
                 {message.macros && (
                   <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 4 }}>
-                    <MacroPill label="kcal" value={message.macros.kcal} color={ink} />
+                    <MacroPill label="kcal" value={message.macros.kcal} color={colors.text} />
                     <MacroPill label="P" value={message.macros.protein} color={colors.protein} />
                     <MacroPill label="K" value={message.macros.carb} color={colors.carb} />
                     <MacroPill label="Y" value={message.macros.fat} color={colors.fat} />
@@ -1591,30 +1610,61 @@ function ChatImage({ path }: { path: string }) {
   );
 }
 
-function WorkoutCard({ meta, mine }: { meta: WorkoutMeta; mine: boolean }) {
+// Paylaşılan antrenman: uygulamanın koyu kart diliyle (yüzey + ince kenar), okunur etiket ve düzenli istatistikler.
+function WorkoutCard({ meta }: { meta: WorkoutMeta }) {
   const colors = useColors();
   const styles = useStyles();
-  const ink = mine ? colors.primaryText : colors.text;
+  const minutes = plausibleMinutes(meta.minutes);
+  const stats = [
+    minutes != null && { label: 'Süre', value: tx('{0} dk', [minutes]) },
+    { label: 'Set', value: `${meta.sets}` },
+    { label: 'Hacim', value: tx('{0} kg', [meta.volume.toLocaleString(locale())]) },
+  ].filter(Boolean) as { label: string; value: string }[];
+  const shown = meta.exercises.slice(0, 5);
+  const more = meta.exercises.length - shown.length;
   return (
-    <View style={[styles.workout, mine && { borderColor: colors.overlay }]}>
-      <Text style={[styles.workoutTitle, { color: ink }]}>{meta.title}</Text>
-      <Row gap={spacing.md}>
-        <Mono style={{ color: ink }}>{tx('{0} dk', [meta.minutes])}</Mono>
-        <Mono style={{ color: ink }}>{tx('{0} set', [meta.sets])}</Mono>
-        <Mono style={{ color: ink }}>{tx('{0} kg', [meta.volume.toLocaleString(locale())])}</Mono>
+    <View style={styles.workout}>
+      <Row gap={8}>
+        <View style={styles.workoutIcon}>
+          <Icon name={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }} size={14} color={colors.accentBright} />
+        </View>
+        <Text style={styles.workoutKicker}>Antrenman</Text>
       </Row>
-      {meta.exercises.slice(0, 5).map((e) => (
-        <Row key={e.name} style={{ justifyContent: 'space-between', gap: spacing.md }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: ink }}>
-            {e.name}
-          </Text>
-          <Mono style={{ fontSize: 12, color: ink, opacity: 0.75 }}>{e.best}</Mono>
-        </Row>
-      ))}
+      <Text raw numberOfLines={2} style={styles.workoutTitle}>
+        {meta.title}
+      </Text>
+      <Row gap={spacing.xs}>
+        {stats.map((st) => (
+          <View key={st.label} style={styles.workoutStat}>
+            <Text raw style={styles.workoutStatValue}>
+              {st.value}
+            </Text>
+            <Text style={styles.workoutStatLabel}>{st.label}</Text>
+          </View>
+        ))}
+      </Row>
+      {shown.length > 0 && (
+        <View style={styles.workoutList}>
+          {shown.map((e, i) => (
+            <Row key={`${e.name}-${i}`} style={[styles.workoutRow, i > 0 && styles.workoutRowLine]}>
+              <Text raw numberOfLines={1} style={styles.workoutExercise}>
+                {e.name}
+              </Text>
+              <Text raw style={styles.workoutBest}>
+                {e.best}
+              </Text>
+            </Row>
+          ))}
+          {more > 0 && <Text style={styles.workoutMore}>{tx('+{0} hareket daha', [more])}</Text>}
+        </View>
+      )}
       {meta.prs.map((p) => (
-        <Text key={p} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: mine ? colors.primaryText : colors.fat }}>
-          🏆 {p}
-        </Text>
+        <Row key={p} gap={6} style={styles.workoutPr}>
+          <Text raw style={{ fontSize: 13 }}>🏆</Text>
+          <Text raw numberOfLines={1} style={styles.workoutPrText}>
+            {p}
+          </Text>
+        </Row>
       ))}
     </View>
   );
@@ -1762,17 +1812,14 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
   },
   toBottomText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  optionActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   optionTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  group: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  groupLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  groupHint: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
   frameOther: { borderRadius: 19.5, borderBottomLeftRadius: 7.5 },
   frameMine: { borderRadius: 19.5, borderBottomRightRadius: 7.5 },
@@ -1784,8 +1831,22 @@ const useStyles = makeStyles((colors) => ({
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: spacing.sm, gap: 4 },
   quoteUser: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
   quoteText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  workout: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.sm, gap: 8, minWidth: 220 },
-  workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 16 },
+  bubbleCard: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
+  workout: { gap: 10, minWidth: 236, paddingTop: 2 },
+  workoutIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.accentBright },
+  workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
+  workoutStat: { flex: 1, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, gap: 2 },
+  workoutStatValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] },
+  workoutStatLabel: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
+  workoutList: { borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10 },
+  workoutRow: { justifyContent: 'space-between', gap: spacing.md, paddingVertical: 8 },
+  workoutRowLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  workoutExercise: { flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.text },
+  workoutBest: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  workoutMore: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, paddingBottom: 8 },
+  workoutPr: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
+  workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.fat },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors.surfaceHigh },
   pillText: { fontFamily: fonts.mono, fontSize: 11 },
   reaction: {

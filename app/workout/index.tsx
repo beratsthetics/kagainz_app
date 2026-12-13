@@ -28,7 +28,13 @@ function useNow(interval = 1000) {
   return now;
 }
 
-const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, '0')}`;
+// 1 saati geçince s:dd:ss (açık kalmış antrenmanda "1285:12" gibi dakika yığını görünmesin).
+const fmt = (sec: number) => {
+  const t = Math.max(0, Math.floor(sec));
+  const ss = String(t % 60).padStart(2, '0');
+  if (t < 3600) return `${Math.floor(t / 60)}:${ss}`;
+  return `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${ss}`;
+};
 
 export default function WorkoutScreen() {
   const colors = useColors();

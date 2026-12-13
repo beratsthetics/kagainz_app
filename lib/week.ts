@@ -6,6 +6,7 @@ import { useProgress } from './progress';
 import { dayKey, useStored } from './store';
 import { useWorkouts } from './workouts';
 import { locale } from './i18n';
+import { sessionMinutes } from './duration';
 
 // Haftalık özet: pazartesiden pazara. offset 0 bu hafta, -1 geçen hafta.
 export type WeekSummary = {
@@ -122,10 +123,7 @@ export function useWeekSummary(offset = 0): WeekSummary | null {
       days: rows,
       workouts: sessions.length,
       volume: Math.round(sessions.reduce((n, s) => n + (s.volume ?? 0), 0)),
-      minutes: sessions.reduce(
-        (n, s) => n + Math.max(1, Math.round((new Date(s.endedAt!).getTime() - new Date(s.startedAt).getTime()) / 60000)),
-        0,
-      ),
+      minutes: sessions.reduce((n, s) => n + sessionMinutes(s), 0),
       sets: sessions.reduce((n, s) => n + s.exercises.reduce((m, e) => m + e.sets.filter((x) => x.done).length, 0), 0),
       prs: sessions.reduce((n, s) => n + (s.prs?.length ?? 0), 0),
       activeDays: rows.filter((d) => d.active).length,

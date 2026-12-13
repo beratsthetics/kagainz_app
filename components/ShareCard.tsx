@@ -14,6 +14,7 @@ import { avatarUrl } from '@/lib/media';
 import { type Macros } from '@/lib/macros';
 import { type WeekSummary } from '@/lib/week';
 import { type WorkoutMeta } from '@/lib/workouts';
+import { plausibleMinutes } from '@/lib/duration';
 
 // Instagram hikâyesi boyutunda (9:16) paylaşım kartı. Ekranda 360x640 çizilir,
 // paylaşırken 1080x1920 olarak kaydedilir.
@@ -243,7 +244,7 @@ function WorkoutBody({ data, p }: BodyProps<'workout'>) {
       <Stats
         p={p}
         items={[
-          { label: 'Süre', value: tx('{0} dk', [m.minutes]) },
+          { label: 'Süre', value: plausibleMinutes(m.minutes) ? tx('{0} dk', [m.minutes]) : '–' },
           { label: 'Set', value: `${m.sets}` },
           { label: 'Rekor', value: m.prs.length ? `${m.prs.length}` : '0' },
         ]}

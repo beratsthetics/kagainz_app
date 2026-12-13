@@ -11,6 +11,7 @@ import { useProgress } from './progress';
 import { daysAgo, useStored } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { tx } from './i18n';
+import { finishTime, sessionMinutes } from './duration';
 
 // type yoksa normal set. Isınma setleri hacme, rekora ve ilerleme önerisine sayılmaz.
 export type SetType = 'warmup' | 'drop' | 'failure';
@@ -25,6 +26,8 @@ export type Session = {
   title: string;
   startedAt: string;
   endedAt?: string;
+  // Son set/hareket değişikliği; açık unutulan antrenmanın süresini doğru hesaplamak için.
+  lastActiveAt?: string;
   exercises: ExerciseLog[];
   volume?: number;
   prs?: PR[];
@@ -62,7 +65,7 @@ export type WorkoutMeta = {
 };
 
 export function workoutMeta(s: Session): WorkoutMeta {
-  const minutes = Math.max(1, Math.round((new Date(s.endedAt ?? s.startedAt).getTime() - new Date(s.startedAt).getTime()) / 60000));
+  const minutes = sessionMinutes(s);
   return {
     title: s.title,
     minutes,
@@ -230,7 +233,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   );
 
   const mutate = useCallback(
-    (fn: (s: Session) => Session) => setActive((prev) => (prev ? fn(prev) : prev)),
+    (fn: (s: Session) => Session) => setActive((prev) => (prev ? { ...fn(prev), lastActiveAt: new Date().toISOString() } : prev)),
     [setActive],
   );
 
@@ -283,7 +286,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         at: now,
       };
     }
-    const done: Session = { ...active, exercises, endedAt: now, prs };
+    const done: Session = { ...active, exercises, endedAt: finishTime(active), prs };
     done.volume = sessionVolume(done);
     setActive(null);
     if (!exercises.length) return null;
@@ -323,6 +326,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
           id: `${Date.now()}`,
           title: tx('{0} günü', [day.focus]),
           startedAt: new Date().toISOString(),
+          lastActiveAt: new Date().toISOString(),
           ...(day.starter ? { starter: day.starter } : {}),
           exercises: day.exercises.map((e) => ({
             exerciseId: e.exerciseId,
@@ -331,7 +335,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
           })),
         }),
       startEmpty: () =>
-        setActive({ id: `${Date.now()}`, title: 'Serbest antrenman', startedAt: new Date().toISOString(), exercises: [] }),
+        setActive({ id: `${Date.now()}`, title: 'Serbest antrenman', startedAt: new Date().toISOString(), lastActiveAt: new Date().toISOString(), exercises: [] }),
       addExercise: (exerciseId) =>
         mutate((s) => ({ ...s, exercises: [...s.exercises, { exerciseId, sets: prefilledSets(3, lastSetsFor(exerciseId)) }] })),
       removeExercise: (index) => mutate((s) => ({ ...s, exercises: s.exercises.filter((_, i) => i !== index) })),
