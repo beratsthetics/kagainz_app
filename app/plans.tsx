@@ -29,7 +29,7 @@ import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
-const PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
+const ALL_PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
 const POPULAR: Tier = 'plus';
 
 // Paket karşılaştırma tablosu: satır başına bir özellik, sütun başına bir paket.
@@ -41,7 +41,6 @@ const COMPARE: [string, Feature][] = [
   ['Tüm hareket kütüphanesi', 'full_library'],
   ['Plus chat', 'plus_chat'],
   ['Ayda bir form check', 'form_check'],
-  ['Koçla birebir mesaj', 'coach_dm'],
   ['Önce / sonra karşılaştırması', 'before_after'],
   ['Koçun günlük görevleri', 'habits'],
 ];
@@ -58,6 +57,9 @@ export default function PlansScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<Tier | null>(null);
   const [compare, setCompare] = useState(false);
+  // Fiyatı belli olmayan paket satılamaz; mağaza incelemesinde eksik özellik sayılmasın diye gösterilmez.
+  // Koçun elle verdiği paket fiyatsız olsa da üyeye kendi kartı görünür.
+  const PLANS = ALL_PLANS.filter((t) => t === 'free' || PRICES[t] != null || t === tier);
   // Onboarding'in sonunda açılan paywall: "Ücretsiz devam et" ile kapanır.
   const { from } = useLocalSearchParams<{ from?: string }>();
   const paywall = from === 'onboarding';
