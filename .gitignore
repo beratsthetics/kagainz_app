@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Önizleme modu ekran görüntüleri (npm run screenshots)
+/dist-preview/
+/screenshots/
