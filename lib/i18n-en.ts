@@ -1348,6 +1348,7 @@ export const EN: Record<string, string> = {
   "Apple Sağlık": "Apple Health",
   "Pro'yu incele": "Explore Pro",
   "Ücretsiz devam et": "Continue for free",
+  "Yakında": "Soon",
   "Planın": "Your plan",
   "hazır": "is ready",
   "Günlük kalori": "Daily calories",

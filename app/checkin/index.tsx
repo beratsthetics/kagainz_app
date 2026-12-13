@@ -45,6 +45,7 @@ import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { TIER_RANK } from '@/lib/tiers';
 import { tx } from '@/lib/i18n';
+import { track } from '@/lib/analytics';
 
 type NewPhoto = { uri: string; base64: string; mime?: string };
 type Form = { weight: string; note: string; photos: string[]; added: NewPhoto[] } & Record<Measure, string>;
@@ -116,7 +117,7 @@ export default function CheckinScreen() {
         : await supabase.from('checkins').insert({ user_id: userId, ...row });
       if (err) throw new Error(serverError(err.message));
       if (current) await removeCheckinPhotos(current.photos.filter((p) => !form.photos.includes(p)));
-      else bump('checkins');
+      else (bump('checkins'), track('checkin'));
       if (weight != null) setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: weight }].slice(-365));
       setOpen(false);
       reload();

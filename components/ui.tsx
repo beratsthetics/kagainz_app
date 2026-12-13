@@ -83,10 +83,13 @@ export function Screen({
   header,
   glow,
   full,
+  wide,
 }: {
   children: ReactNode;
   scroll?: boolean;
   glow?: boolean;
+  // Bilgisayar ekranları (panel): 720 sınırı yerine tüm genişlik.
+  wide?: boolean;
   // Tam ekran modal (antrenman, özet): iOS'un SafeAreaView'ı orada üst boşluğu 0 verir, kökün boşlukları kullanılır.
   full?: boolean;
   edges?: ('top' | 'bottom')[];
@@ -107,7 +110,7 @@ export function Screen({
         {header && <View style={styles.screenHeader}>{header}</View>}
         {scroll ? (
           <ScrollView
-            contentContainerStyle={[styles.screenContent, { paddingBottom: endPad }]}
+            contentContainerStyle={[styles.screenContent, { paddingBottom: endPad }, wide && { maxWidth: '100%', paddingHorizontal: spacing.lg }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             {children}
@@ -265,11 +268,13 @@ export function GradientCard({
   children,
   colors: gradient,
   style,
+  innerStyle,
   vivid,
 }: {
   children: ReactNode;
   colors: [string, string];
   style?: StyleProp<ViewStyle>;
+  innerStyle?: StyleProp<ViewStyle>;
   // Renkli gradyan sadece paketler ekranında; diğer yerlerde mavi kenarlıklı sade kart.
   vivid?: boolean;
 }) {
@@ -282,7 +287,7 @@ export function GradientCard({
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[{ borderRadius: radius.lg + 1, padding: 1 }, style]}>
-      <View style={[styles.card, { borderWidth: 0 }]}>
+      <View style={[styles.card, { borderWidth: 0 }, innerStyle]}>
         <LinearGradient
           colors={[`${gradient[1]}33`, 'rgba(0,0,0,0)']}
           style={[StyleSheet.absoluteFill, { borderRadius: radius.lg }]}

@@ -73,7 +73,10 @@ export function useNotificationRouting(open: (route: string) => void) {
   useEffect(() => {
     if (!supported) return;
     const go = (r: Notifications.NotificationResponse | null) => {
-      const route = r?.notification.request.content.data?.route;
+      const data = r?.notification.request.content.data;
+      const route = data?.route;
+      // Panelden gönderilen duyuru: açılma oranı için sunucuya bildir.
+      if (data?.kind === 'broadcast' && typeof data.b === 'number') supabase.rpc('open_broadcast', { p_b: data.b }).then(() => undefined, () => undefined);
       if (typeof route === 'string' && route.startsWith('/')) open(route);
     };
     Notifications.getLastNotificationResponseAsync().then(go);

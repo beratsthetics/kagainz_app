@@ -1,3 +1,4 @@
+import { useTrack } from '@/lib/analytics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ export default function LibraryScreen() {
   const { tier, isCoach } = useAuth();
   const { addExercise } = useWorkouts();
   const { pick } = useLocalSearchParams<{ pick?: string }>();
+  useTrack('library');
   const [group, setGroup] = useState<MuscleGroup | null>(null);
   const [q, setQ] = useState('');
   const [showHidden, setShowHidden] = useState(false);

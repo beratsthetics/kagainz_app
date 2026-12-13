@@ -5,6 +5,7 @@ import { Text } from '@/components/T';
 
 import { StreakPill } from '@/components/bits';
 import { FirstSteps } from '@/components/FirstSteps';
+import { PrizeBanner } from '@/components/PrizeBanner';
 import { HabitsCard } from '@/components/HabitsCard';
 import { LeagueCard } from '@/components/LeagueCard';
 import { NextUp } from '@/components/NextUp';
@@ -75,6 +76,10 @@ export default function TodayScreen() {
           />
           <Action icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} label="Antrenmana başla" onPress={startWorkout} primary />
         </Row>
+      </Reveal>
+
+      <Reveal index={2}>
+        <PrizeBanner />
       </Reveal>
 
       <Reveal index={2}>
