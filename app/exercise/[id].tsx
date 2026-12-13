@@ -165,7 +165,7 @@ export default function ExerciseScreen() {
                   }}
                 />
               )}
-              {!rec && <Mono style={{ color: colors.textDim, fontSize: 11 }}>1RM: Epley formülüyle tahmin edilir.</Mono>}
+              {!rec && <Body muted style={{ fontSize: 12 }}>1RM: Epley formülüyle tahmin edilir.</Body>}
             </Card>
           </Reveal>
         </>

@@ -880,6 +880,7 @@ export const EN: Record<string, string> = {
   "Dinlenme süresi": "Rest time",
   "{0} sn": "{0} s",
   "{0} bitti: {1} set, {2} kg, {3} dk{4}": "{0} done: {1} sets, {2} kg, {3} min{4}",
+  "{0} bitti: {1} set, {2} kg{3}": "{0} done: {1} sets, {2} kg{3}",
   "Yeni rekorlar": "New records",
   "Toplulukla paylaş": "Share with the community",
   "Paylaşıldı": "Shared",
