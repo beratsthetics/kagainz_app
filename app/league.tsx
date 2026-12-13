@@ -22,6 +22,7 @@ import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as 
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
+import { plansFor } from '@/lib/routes';
 
 
 export default function LeagueScreen() {
@@ -179,7 +180,7 @@ export default function LeagueScreen() {
       <ChallengeCard />
 
       {(tier === 'free' || tier === 'pro') && (
-        <PressScale onPress={() => router.push('/plans')}>
+        <PressScale onPress={() => router.push(plansFor('plus'))}>
           <Body muted style={{ fontSize: 13, textAlign: 'center' }}>Plus ve Max: ayda 1 lig kalkanı düşmeni engeller →</Body>
         </PressScale>
       )}

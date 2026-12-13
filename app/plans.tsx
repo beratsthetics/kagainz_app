@@ -60,9 +60,10 @@ export default function PlansScreen() {
   const [compare, setCompare] = useState(false);
   // Fiyatı belli olmayan paket satılamaz; mağaza incelemesinde eksik özellik sayılmasın diye gösterilmez.
   // Koçun elle verdiği paket fiyatsız olsa da üyeye kendi kartı görünür.
-  const PLANS = ALL_PLANS.filter((t) => t === 'free' || PRICES[t] != null || t === tier);
   // Onboarding'in sonunda açılan paywall: "Ücretsiz devam et" ile kapanır.
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  // tier: Plus/Max kilidinden gelindiyse o paketin kartı da gösterilir (satışta değilse "çok yakında").
+  const { from, tier: wanted } = useLocalSearchParams<{ from?: string; tier?: string }>();
+  const PLANS = ALL_PLANS.filter((t) => t === 'free' || PRICES[t] != null || t === tier || t === wanted);
   const paywall = from === 'onboarding';
   const [trials, setTrials] = useState<Partial<Record<Tier, number>>>({});
   useEffect(() => {
@@ -141,7 +142,7 @@ export default function PlansScreen() {
               <Body muted style={{ fontSize: 13, marginTop: -6 }} numberOfLines={compact ? 2 : undefined}>
                 {TIER_INFO[t].tagline}
               </Body>
-              {t !== 'free' && <Price monthly={PRICES[t]} period={period} compact={compact} />}
+              {t !== 'free' && <Price monthly={PRICES[t]} period={period} compact={compact} assigned={current} />}
               <View style={{ gap: 6, flexGrow: 1 }}>
                 {perks.map((p) => (
                   <Row key={p} gap={6} style={{ alignItems: 'flex-start' }}>
@@ -163,7 +164,7 @@ export default function PlansScreen() {
               </View>
               {t !== 'free' && !current && (
                 <View style={{ marginTop: spacing.sm }}>
-                  {purchasesEnabled ? (
+                  {purchasesEnabled && PRICES[t] != null ? (
                     <>
                       <Button
                         title={trials[t] ? tx('{0} gün ücretsiz', [trials[t]]) : compact ? tx('Seç') : tx('{0} paketine geç', [TIER_INFO[t].name])}
@@ -265,10 +266,10 @@ export default function PlansScreen() {
 }
 
 // Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir.
-function Price({ monthly, period, compact }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean }) {
+function Price({ monthly, period, compact, assigned }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean; assigned?: boolean }) {
   const colors = useColors();
-  // Fiyatsız paket listede sadece üyeye elle verildiyse görünür.
-  if (monthly == null) return <Body muted style={{ fontSize: 14 }}>Sana tanımlı paket</Body>;
+  // Fiyatsız paket: üyeye elle verildiyse "Sana tanımlı", kilitten gelindiyse henüz satışta değil.
+  if (monthly == null) return <Body muted style={{ fontSize: 14 }}>{assigned ? 'Sana tanımlı paket' : 'Fiyatı çok yakında'}</Body>;
   const yearly = monthly * YEARLY_MONTHS;
   return (
     <View>

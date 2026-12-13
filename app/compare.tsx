@@ -17,6 +17,7 @@ import { useSignedUrl } from '@/lib/media';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
+import { plansFor } from '@/lib/routes';
 
 const LABELS: Record<string, string> = { weight: 'Kilo', waist: 'Bel', chest: 'Göğüs', hip: 'Kalça', arm: 'Kol', thigh: 'Bacak' };
 const dateLabel = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
@@ -65,7 +66,7 @@ export default function CompareScreen() {
             ['Yandan', '✓'],
             ['Arkadan', '✓'],
           ]}
-          onPress={() => router.push('/plans')}
+          onPress={() => router.push(plansFor('max'))}
         />
       </Screen>
     );

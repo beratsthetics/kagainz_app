@@ -34,6 +34,7 @@ import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
+import { plansFor } from '@/lib/routes';
 
 export default function FormCheckList() {
   const colors = useColors();
@@ -68,7 +69,7 @@ export default function FormCheckList() {
           title="Form check"
           body="Önden, yandan ve arkadan fotoğrafını gönder, koçun formuna bakıp yorum yazsın."
           preview={[['Önden', '✓'], ['Yandan', '✓'], ['Arkadan', '✓']]}
-          onPress={() => router.push('/plans')}
+          onPress={() => router.push(plansFor('max'))}
         />
       </Screen>
     );

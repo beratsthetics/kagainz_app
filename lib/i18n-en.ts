@@ -2195,4 +2195,6 @@ export const EN: Record<string, string> = {
   "İki kayıt arasında {0} gün var.": "{0} days between the two entries.",
   "İlerleme fotoğrafı ekle": "Add a progress photo",
   "Check-in fotoğraflarını iki tarih arasında yan yana karşılaştır, kilo ve ölçü farkını gör.": "Compare your check-in photos between two dates side by side and see the change in weight and measurements.",
+  "Fiyatı çok yakında": "Price coming soon",
+  "Üye sayfası: paket, program, makro": "Member page: plan, program, macros",
 };
