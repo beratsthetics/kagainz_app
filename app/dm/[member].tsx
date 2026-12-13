@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Body, GridBackground, Icon, Input, LockedCard, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
+import { Body, ErrorState, GridBackground, Icon, Input, LockedCard, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
@@ -14,6 +14,7 @@ import { locale, tx } from '@/lib/i18n';
 
 // Max üyesi ile koçlar arasındaki birebir mesajlaşma. Her üyenin tek bir konuşması vardır;
 // üye kendi konuşmasını "me" ile açar, koç ise üyenin kimliğiyle.
+const SELECT = 'id, member_id, sender_id, body, created_at, profiles:profiles!coach_messages_sender_id_fkey(username, role)';
 type DM = { id: number; member_id: string; sender_id: string; body: string; created_at: string; profiles: { username: string | null; role: string | null } | null };
 
 export default function DirectMessages() {
@@ -26,19 +27,27 @@ export default function DirectMessages() {
   const [title, setTitle] = useState(isCoach && member !== 'me' ? 'ÜYE' : 'KOÇUN');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const list = useRef<FlatList<DM>>(null);
   const allowed = isCoach || hasFeature(tier, 'coach_dm');
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!memberId || !isSupabaseConfigured || !allowed) return;
-    const select = 'id, member_id, sender_id, body, created_at, profiles:profiles!coach_messages_sender_id_fkey(username, role)';
-    supabase
+    setLoadError(null);
+    const { data, error: err } = await supabase
       .from('coach_messages')
-      .select(select)
+      .select(SELECT)
       .eq('member_id', memberId)
       .order('created_at', { ascending: true })
-      .limit(300)
-      .then(({ data }) => setItems((data ?? []) as unknown as DM[]));
+      .limit(300);
+    if (err) return setLoadError(err.message);
+    setItems((data ?? []) as unknown as DM[]);
+  }, [memberId, allowed]);
+
+  useEffect(() => {
+    if (!memberId || !isSupabaseConfigured || !allowed) return;
+    const select = SELECT;
+    load();
     if (isCoach && member !== 'me') {
       supabase
         .from('profiles')
@@ -57,7 +66,7 @@ export default function DirectMessages() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [memberId, member, isCoach, allowed]);
+  }, [memberId, member, isCoach, allowed, load]);
 
   if (!allowed) {
     return (
@@ -88,7 +97,11 @@ export default function DirectMessages() {
       <Stack.Screen options={{ title }} />
       <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-          {items == null ? (
+          {items == null && loadError ? (
+            <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+              <ErrorState title="Mesajlar yüklenemedi" onRetry={load} />
+            </View>
+          ) : items == null ? (
             <View style={{ flex: 1, padding: spacing.md }}>
               <SkeletonList variant="chat" count={5} />
             </View>

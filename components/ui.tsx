@@ -838,6 +838,26 @@ export function EmptyState({ icon, title, body }: { icon: IconName; title: strin
   );
 }
 
+// Yükleme başarısız olduğunda: kısa açıklama ve "Tekrar dene". Boş durumdan ayrı tutulur,
+// böylece bağlantı hatası "hiç kayıt yok" gibi görünmez.
+export function ErrorState({ title = 'Yüklenirken sorun oldu', body, onRetry }: { title?: string; body?: string | null; onRetry?: () => void }) {
+  const colors = useColors();
+  return (
+    <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg }}>
+      <IconBox name={{ ios: 'wifi.exclamationmark', android: 'wifi_off', web: 'wifi_off' }} color={colors.danger} bg={colors.dangerSoft} size={56} />
+      <Heading style={{ textAlign: 'center', fontSize: textSize.section }}>{title}</Heading>
+      <Body muted style={{ textAlign: 'center', maxWidth: 300, fontSize: 14 }}>
+        {body || 'Bağlantını kontrol edip tekrar dene.'}
+      </Body>
+      {onRetry && (
+        <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.xl }}>
+          <Button title="Tekrar dene" variant="outline" onPress={onRetry} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 // Paketle açılan özellik için kilit kartı.
 // Kilitli özellik: bulanık örnek görünüm, tek cümle fayda ve açma düğmesi.
 // Pro kilitlerinde, hoş geldin teklifi hâlâ geçerliyse "3 gün ücretsiz dene" görev penceresini açar.
