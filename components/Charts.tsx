@@ -17,6 +17,8 @@ import { locale, tx } from '@/lib/i18n';
 export function BarChart({
   values,
   labels,
+  titles,
+  emptyLabel,
   goal,
   color,
   height = 150,
@@ -25,6 +27,10 @@ export function BarChart({
 }: {
   values: number[];
   labels: string[];
+  /** Üstte seçili gün için uzun ad (ör. "Pazar, 13 Ara"); yoksa labels kullanılır. */
+  titles?: string[];
+  /** Verilirse 0 olan gün için sayı yerine bu yazı gösterilir (ör. "Kayıt yok"). */
+  emptyLabel?: string;
   goal?: number;
   color?: string;
   height?: number;
@@ -48,10 +54,14 @@ export function BarChart({
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 8, minHeight: 22 }}>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 15, color: c.text }}>
-          {values.length ? `${format(values[active] ?? 0)}${unit ? ` ${unit}` : ''}` : '—'}
-        </Text>
-        <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.textMuted }}>{labels[active]}</Text>
+        {values.length && ((values[active] ?? 0) > 0 || !emptyLabel) ? (
+          <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: c.text }}>
+            {`${format(values[active] ?? 0)}${unit ? ` ${tx(unit)}` : ''}`}
+          </Text>
+        ) : (
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: c.textMuted }}>{values.length ? (emptyLabel ?? '') : '—'}</Text>
+        )}
+        <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: c.textMuted }}>{(titles ?? labels)[active]}</Text>
       </View>
       <View style={{ height }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {width > 0 && (
@@ -158,13 +168,13 @@ export function LineChart({
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 8, minHeight: 22 }}>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 15, color: c.text }}>
+        <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 16, color: c.text }}>
           {values.length ? `${format(line[active])}${unit ? ` ${unit}` : ''}` : '—'}
         </Text>
-        <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.textMuted }}>{labels[active]}</Text>
+        <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: c.textMuted }}>{labels[active]}</Text>
         {trend && values.length > 0 && (
           <Text style={{ fontFamily: fonts.body, fontSize: 12, color: c.textDim }}>
-            {tx('trend · tartı {0}', [format(values[active])])}
+            {tx('ortalama · tartı {0} {1}', [format(values[active]), unit])}
           </Text>
         )}
       </View>
