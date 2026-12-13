@@ -3,6 +3,7 @@ import { Emoji } from '@/components/Emoji';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 import { Group, LinkRow } from '@/components/LinkList';
+import { OnlineStrip } from '@/components/OnlineStrip';
 import { ProfileButton } from '@/components/ProfileButton';
 
 import {
@@ -81,6 +82,10 @@ export default function CommunityScreen() {
       <Reveal index={0}>
         <ScreenHeader eyebrow="KAGAINZ" title="Topluluk" right={<ProfileButton />} />
         <Body muted>Gününü paylaş, başkalarından ilham al. Okumak serbest, yazmak için kullanıcı adı seçmen yeterli.</Body>
+      </Reveal>
+
+      <Reveal index={1}>
+        <OnlineStrip />
       </Reveal>
 
       {join && (

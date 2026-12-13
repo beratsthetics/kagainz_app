@@ -44,6 +44,7 @@ import { useLeaderboardVisible } from '@/lib/leaderboard';
 import { useDuels, useLeague, useWeekPoints } from '@/lib/competition';
 import { DIVISION_COLORS, DIVISIONS, duelRecord } from '@/lib/league';
 import { pickImage, removeAvatar, uploadAvatar } from '@/lib/media';
+import { useOnlineVisible } from '@/lib/presence';
 import { BADGES, useProgress } from '@/lib/progress';
 import { TIER_INFO } from '@/lib/tiers';
 import { makeStyles, useColors, useTheme } from '@/lib/theme';
@@ -390,6 +391,7 @@ function Settings() {
   const colors = useColors();
   const { pref, setPref } = useTheme();
   const [leaderboardVisible, setLeaderboardVisible] = useLeaderboardVisible();
+  const [onlineVisible, setOnlineVisible] = useOnlineVisible();
   const [lang, setLang] = useLangPref();
   return (
     <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}>
@@ -413,6 +415,15 @@ function Settings() {
           </Body>
         </View>
         <Switch value={leaderboardVisible} trackColor={{ true: colors.accent, false: colors.surfaceHigh }} onValueChange={setLeaderboardVisible} />
+      </Row>
+      <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
+        <View style={{ flex: 1 }}>
+          <Body style={{ fontSize: 15 }}>Çevrimiçi görün</Body>
+          <Body muted style={{ fontSize: 13 }}>
+            Kapatırsan sohbette ve toplulukta çevrimiçi görünmezsin, başkalarını da görmezsin.
+          </Body>
+        </View>
+        <Switch value={onlineVisible} trackColor={{ true: colors.accent, false: colors.surfaceHigh }} onValueChange={setOnlineVisible} />
       </Row>
     </View>
   );

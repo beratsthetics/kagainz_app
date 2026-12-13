@@ -1,5 +1,11 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "Şimdi · {0} çevrimiçi": "Now · {0} online",
+  "bugün {0} antrenman": "{0} workouts today",
+  "Şu an toplulukta senden başka kimse yok.": "No one else is in the community right now.",
+  "@{0} profilini aç": "Open @{0}'s profile",
+  "diğer": "more",
+  "Kapatırsan sohbette ve toplulukta çevrimiçi görünmezsin, başkalarını da görmezsin.": "If off, you won't appear online in chat or the community, and you won't see others.",
   "{0} t": "{0} t",
   "Benimle 7 gün düello": "Duel me for 7 days",
   "Benimle yarış": "Race me",

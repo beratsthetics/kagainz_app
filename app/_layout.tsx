@@ -20,6 +20,7 @@ import { CelebrateProvider } from '@/lib/celebrate';
 import { DailyProvider } from '@/lib/daily';
 import { useCompetitionSync } from '@/lib/competition';
 import { useLeaderboardSync } from '@/lib/leaderboard';
+import { useCommunityPresence } from '@/lib/presence';
 import { useNotificationRouting } from '@/lib/notifications';
 import { ProgressProvider } from '@/lib/progress';
 import { identify } from '@/lib/purchases';
@@ -96,6 +97,7 @@ function Navigation() {
   applyLang(lang);
   useLeaderboardSync();
   useCompetitionSync();
+  useCommunityPresence();
   useAppOpenTracking();
   useWidgetSync();
   useReminderSync();
