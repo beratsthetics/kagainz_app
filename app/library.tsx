@@ -107,8 +107,8 @@ export default function LibraryScreen() {
                   </Tag>
                 )}
                 {withMedia.has(e.id) && (
-                  <Tag color={colors.accentBright} bg={colors.accentSoft}>
-                    Video
+                  <Tag color={tier === 'free' && !isCoach ? colors.textMuted : colors.accentBright} bg={tier === 'free' && !isCoach ? colors.surfaceAlt : colors.accentSoft}>
+                    {tier === 'free' && !isCoach ? '🔒 Video · Pro' : 'Video'}
                   </Tag>
                 )}
                 {e.free && !full && (

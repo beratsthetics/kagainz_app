@@ -2056,4 +2056,5 @@ export const EN: Record<string, string> = {
   "Tüm hareket kütüphanesi: kas haritası ve adım adım anlatım": "Full exercise library: muscle map and step-by-step guide",
   "Başlangıç programındaki hareketlerin anlatımı": "Guides for the starter program exercises",
   "4 haftalık ücretsiz başlangıç programı": "Free 4-week starter program",
+  "🔒 Video · Pro": "🔒 Video · Pro",
 };

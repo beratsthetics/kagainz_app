@@ -21,7 +21,9 @@ const SHOWN = 6;
 export function LibraryPreview() {
   const colors = useColors();
   const styles = useStyles();
-  const { tier } = useAuth();
+  const { tier, isCoach } = useAuth();
+  // Koçun videoları Pro'da kalır; ücretsiz üye etiketi kilitli görür.
+  const videoLocked = tier === 'free' && !isCoach;
   const withMedia = useExerciseMediaIds();
   const full = hasFeature(tier, 'full_library');
   const all = useExercises(false);
@@ -102,8 +104,10 @@ export function LibraryPreview() {
                 </Text>
               </View>
               {withMedia.has(e.id) && (
-                <Tag color={colors.accentBright} bg={colors.accentSoft}>
-                  Video
+                <Tag
+                  color={videoLocked ? colors.textMuted : colors.accentBright}
+                  bg={videoLocked ? colors.surfaceAlt : colors.accentSoft}>
+                  {videoLocked ? '🔒 Video · Pro' : 'Video'}
                 </Tag>
               )}
               <Icon
