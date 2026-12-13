@@ -300,7 +300,7 @@ export default function TrainingScreen() {
         )}
       </Reveal>
 
-      {/* Koçun değerlendirdiği fotoğraflar (Max) tek yerde. */}
+      {/* Koçun değerlendirdiği fotoğraflar (check-in Plus ve Max, form check Max) tek yerde. */}
       <Reveal index={8}>
         <Group title="Koçluk">
           <LinkRow
@@ -312,8 +312,9 @@ export default function TrainingScreen() {
           />
           <LinkRow
             icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
-            label="Haftalık check-in"
-            locked={tier !== 'max'}
+            label="Check-in"
+            sub={tx('Kilo, ölçü ve fotoğraf; koçun yorumlar. Plus ayda bir, Max her hafta.')}
+            locked={!hasFeature(tier, 'checkin')}
             href="/checkin"
             last
           />

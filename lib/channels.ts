@@ -21,7 +21,7 @@ export const CHANNELS: Channel[] = [
   { id: 'genel', name: 'genel', description: 'Gününü paylaş, sohbet et.', group: 'public', readTier: 'free' },
   { id: 'ogunler', name: 'öğünler', description: 'Öğünlerini paylaş, fikir al.', group: 'public', readTier: 'free' },
   { id: 'antrenmanlar', name: 'antrenmanlar', description: 'Antrenmanlar, rekorlar, form videoları.', group: 'public', readTier: 'free' },
-  { id: 'koca-sor', name: 'koça-sor', description: 'Koça soru sor. Herkes okur, Max üyeler yazar.', group: 'public', readTier: 'free', writeTier: 'max' },
+  { id: 'koca-sor', name: 'koça-sor', description: 'Koça soru sor. Herkes okur, Pro ve üstü yazar.', group: 'public', readTier: 'free', writeTier: 'pro' },
   { id: 'pro', name: 'pro-salon', description: 'Program takip eden Pro üyeler.', group: 'pro', readTier: 'pro' },
   // Eski Plus Kulüp: mesajları korunsun diye duruyor, sadece okuyabilenlere görünür.
   { id: 'plus', name: 'plus-kulüp', description: 'Plus üyelerin eski odası.', group: 'pro', readTier: 'plus', hideWhenLocked: true },

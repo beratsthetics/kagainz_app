@@ -141,7 +141,7 @@ export default function ChatRoomScreen() {
   const join = useJoinStep();
   const me = session?.user.id;
   const staff = isStaff(profile?.role);
-  // Kanalın yazma kuralı (0037 can_write_room): #duyurular sadece koç, #koça-sor Max ve üstü.
+  // Kanalın yazma kuralı (0037 can_write_room): #duyurular sadece koç, #koça-sor Pro ve üstü.
   const channel = channelById(room);
   const writable = !channel || canWriteChannel(channel, tier, staff);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -1008,10 +1008,10 @@ export default function ChatRoomScreen() {
               <Row gap={spacing.sm}>
                 <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.textMuted} />
                 <Body muted style={{ flex: 1, fontSize: 14 }}>
-                  {channel?.staffOnly ? tx('Bu kanala sadece koç yazar. Okuyabilir ve tepki verebilirsin.') : tx('Bu kanalda soru sormak Max üyelere açık. Okumak herkese serbest.')}
+                  {channel?.staffOnly ? tx('Bu kanala sadece koç yazar. Okuyabilir ve tepki verebilirsin.') : tx('Bu kanalda soru sormak Pro ve üstü üyelere açık. Okumak herkese serbest.')}
                 </Body>
               </Row>
-              {!channel?.staffOnly && <Button title={tx("Max'a geç")} arrow onPress={() => router.push('/plans')} />}
+              {!channel?.staffOnly && <Button title={tx("Pro'ya geç")} arrow onPress={() => router.push('/plans')} />}
             </View>
           ) : (
             <View style={styles.composer}>

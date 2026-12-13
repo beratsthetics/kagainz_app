@@ -23,13 +23,14 @@ test('channelSections: Max üye her grupta üye, Plus odasını da görür; koç
   assert.ok(channelSections('free', true).every((x) => x.state !== 'locked'));
 });
 
-test('yazma kuralı: duyurulara sadece koç, koça-sor a Max yazar, herkes okur', () => {
+test('yazma kuralı: duyurulara sadece koç, koça-sor a Pro ve üstü yazar, herkes okur', () => {
   const duyuru = channelById('duyurular')!;
   const sor = channelById('koca-sor')!;
   assert.equal(canWriteChannel(duyuru, 'max'), false);
   assert.equal(canWriteChannel(duyuru, 'free', true), true);
   assert.equal(canReadChannel(sor, 'free'), true);
-  assert.equal(canWriteChannel(sor, 'pro'), false);
+  assert.equal(canWriteChannel(sor, 'free'), false);
+  assert.equal(canWriteChannel(sor, 'pro'), true);
   assert.equal(canWriteChannel(sor, 'max'), true);
   assert.equal(canWriteChannel(channelById('genel')!, 'free'), true);
   assert.equal(canReadChannel(channelById('max')!, 'pro'), false);

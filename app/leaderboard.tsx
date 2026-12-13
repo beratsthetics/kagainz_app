@@ -13,9 +13,10 @@ import { useLeaderboard, useLeaderboardVisible, type Board, type LeaderRow } fro
 import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
 
-const BOARDS: Record<Board, { label: string; unit: string; hint: string }> = {
+// Haftalık puan sıralaması Lig ekranında, aylık olanı Sezon ekranında; burada sadece seri ve meydan okuma.
+type ScreenBoard = Exclude<Board, 'week'>;
+const BOARDS: Record<ScreenBoard, { label: string; unit: string; hint: string }> = {
   streak: { label: 'Seri', unit: 'gün', hint: 'Üst üste kayıt girilen gün sayısı.' },
-  week: { label: 'Bu hafta', unit: 'puan', hint: 'Pazartesiden beri kazanılan lig puanı. Puanları sunucu hesaplar.' },
   challenge: { label: 'Meydan okuma', unit: 'tamamlandı', hint: 'Bugüne kadar tamamlanan haftalık meydan okumalar.' },
 };
 const MEDAL = ['🥇', '🥈', '🥉'];
@@ -25,7 +26,7 @@ export default function LeaderboardScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { session, profile } = useAuth();
-  const [board, setBoard] = useState<Board>('streak');
+  const [board, setBoard] = useState<ScreenBoard>('streak');
   const [friends, setFriends] = useState(false);
   const { rows, error } = useLeaderboard(board, friends);
   const [visible, setVisible] = useLeaderboardVisible();
@@ -52,7 +53,7 @@ export default function LeaderboardScreen() {
     <Screen edges={[]}>
       <Reveal index={1}>
         <Segmented
-          options={(Object.keys(BOARDS) as Board[]).map((b) => ({ value: b, label: BOARDS[b].label }))}
+          options={(Object.keys(BOARDS) as ScreenBoard[]).map((b) => ({ value: b, label: BOARDS[b].label }))}
           value={board}
           onChange={setBoard}
         />
@@ -103,7 +104,7 @@ export default function LeaderboardScreen() {
             </View>
           )}
           {!me && visible && (
-            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [board === 'week' ? 'Bu hafta ilk puanını kazan.' : board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.'])}</Body>
+            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.'])}</Body>
           )}
         </View>
       )}

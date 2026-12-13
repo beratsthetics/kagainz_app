@@ -338,7 +338,7 @@ function Settings() {
         <View style={{ flex: 1 }}>
           <Body style={{ fontSize: 15 }}>Sıralamada görün</Body>
           <Body muted style={{ fontSize: 13 }}>
-            Kapatırsan serin ve antrenmanların sıralamada gösterilmez.
+            Kapatırsan serin, meydan okumaların ve sezon sıralaman gösterilmez. Haftalık ligde grubun seni görmeye devam eder.
           </Body>
         </View>
         <Switch value={leaderboardVisible} trackColor={{ true: colors.accent, false: colors.surfaceHigh }} onValueChange={setLeaderboardVisible} />

@@ -38,6 +38,16 @@ export function thisWeekKey(now = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Plus ayda bir check-in yapar: kayıt bu takvim ayında mı girildi (yerel saat)?
+export function inSameMonth(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+}
+
+export function monthTitle(now = new Date()) {
+  return now.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+}
+
 export function weekTitle(weekStart: string) {
   const d = new Date(`${weekStart}T12:00:00`);
   return tx('{0} haftası', [d.toLocaleDateString(locale(), { day: 'numeric', month: 'long' })]);
@@ -57,7 +67,7 @@ export function serverError(message: string) {
   if (message.includes('checkins') && (message.includes('does not exist') || message.includes('schema cache'))) {
     return "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır.";
   }
-  if (message.includes('row-level security')) return 'Check-in için Pro ve üstü üyelik gerekiyor.';
+  if (message.includes('row-level security')) return 'Check-in Plus\'ta ayda bir, Max\'ta haftada bir yapılır.';
   return message;
 }
 
