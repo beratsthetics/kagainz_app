@@ -129,7 +129,7 @@ export default function ProfileScreen() {
         </Row>
       </Reveal>
 
-      <Reveal index={1}>
+      <Reveal index={1} style={{ gap: spacing.md }}>
         <MyPrizes />
         <Journey since={session.user.created_at} />
         <TrophyShelf userId={session.user.id} />

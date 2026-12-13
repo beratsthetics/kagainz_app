@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { type Ref } from 'react';
 import { Emoji } from '@/components/Emoji';
 import { StyleSheet, View } from 'react-native';
@@ -9,6 +10,7 @@ import { Text } from '@/components/T';
 import { fonts } from '@/constants/theme';
 import { locale, tx } from '@/lib/i18n';
 import { DIVISION_COLORS, DIVISIONS } from '@/lib/league';
+import { avatarUrl } from '@/lib/media';
 import { type Macros } from '@/lib/macros';
 import { type WeekSummary } from '@/lib/week';
 import { type WorkoutMeta } from '@/lib/workouts';
@@ -22,6 +24,12 @@ export const CARD_H = 640;
 
 // Kartın üstündeki Instagram hesabı.
 export const SOCIAL_HANDLE = '@kagainzzfit';
+// Kartı gören, uygulamayı bilmeyen kişi için tek satır tanıtım (uygulamada olan özellikler).
+export const BRAND_LINE = 'Antrenman · Beslenme · Koç';
+export const BRAND_SITE = 'kagainz.com';
+
+// Kartın sahibi: davet biletinde fotoğraf, kullanıcı adı ve seviye.
+export type CardOwner = { username: string; avatar: string | null; level: number; levelName: string; levelColor: string };
 
 export type CardStyle = 'dark' | 'blue' | 'light';
 
@@ -29,6 +37,7 @@ export type CardData =
   | { kind: 'day'; date: Date; totals: Macros; goals: Macros; water: number; waterGoal: number; streak: number; username?: string | null }
   | { kind: 'workout'; date: Date; meta: WorkoutMeta; streak: number; username?: string | null }
   | { kind: 'week'; week: WeekSummary; username?: string | null }
+  | { kind: 'streak'; date: Date; streak: number; best: number; days: boolean[]; next: { target: number; left: number } | null; username?: string | null }
   | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null }
   | { kind: 'league'; date: Date; division: number; rank: number; size: number; points: number; result: 'up' | 'down' | 'stay'; username?: string | null };
 
@@ -48,8 +57,20 @@ function accentOf(data: CardData, variant: CardStyle) {
   return data.kind === 'league' ? (DIVISION_COLORS[data.division] ?? LOGO_BLUE) : LOGO_BLUE;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function ShareCard({ data, variant, ref, duelCode }: { data: CardData; variant: CardStyle; ref?: Ref<any>; duelCode?: string | null }) {
+export function ShareCard({
+  data,
+  variant,
+  ref,
+  duelCode,
+  owner,
+}: {
+  data: CardData;
+  variant: CardStyle;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ref?: Ref<any>;
+  duelCode?: string | null;
+  owner?: CardOwner | null;
+}) {
   const p = PALETTE[variant];
   const accent = accentOf(data, variant);
   const date = data.kind === 'week' ? data.week.label : data.date.toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
@@ -66,19 +87,31 @@ export function ShareCard({ data, variant, ref, duelCode }: { data: CardData; va
         <Text style={[styles.headerText, { color: p.muted }]}>{date}</Text>
       </View>
 
-      <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingVertical: 16 }}>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingVertical: 8 }}>
         {data.kind === 'day' && <DayBody data={data} p={p} accent={accent} />}
         {data.kind === 'workout' && <WorkoutBody data={data} p={p} accent={accent} />}
         {data.kind === 'week' && <WeekBody data={data} p={p} accent={accent} />}
+        {data.kind === 'streak' && <StreakBody data={data} p={p} accent={accent} />}
         {data.kind === 'badge' && <BadgeBody data={data} p={p} accent={accent} />}
         {data.kind === 'league' && <LeagueBody data={data} p={p} accent={accent} />}
       </View>
 
-      {/* Davet bileti: kartı gören arkadaş kodla katılır. Kod = kullanıcı adı ya da düello kodu. */}
+      {/* Davet bileti: kartı gören arkadaş kodla katılır. Kod = kullanıcı adı ya da düello kodu.
+          Sahibin fotoğrafı ve seviyesi kartın kime ait olduğunu gösterir. */}
       <View style={[styles.ticket, { backgroundColor: p.text }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.ticketTitle, { color: p.bg }]}>{duelCode ? tx('Benimle 7 gün düello') : tx('Benimle yarış')}</Text>
-          <Text style={[styles.ticketSub, { color: p.bg }]}>{tx("Kagainz'i indir")} · {SOCIAL_HANDLE}</Text>
+        {owner && <OwnerAvatar owner={owner} ring={p.bg} />}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text raw style={[styles.ticketTitle, { color: p.bg }]} numberOfLines={1}>
+            {owner ? `@${owner.username}` : duelCode ? tx('Benimle 7 gün düello') : tx('Benimle yarış')}
+          </Text>
+          {owner ? (
+            <Text raw style={[styles.ticketSub, { color: p.bg }]} numberOfLines={1}>
+              <Text raw style={{ color: owner.levelColor, opacity: 1, fontFamily: fonts.bodyBold }}>{tx('Lv {0}', [owner.level])}</Text>
+              {` · ${tx(owner.levelName)} · ${duelCode ? tx('Benimle 7 gün düello') : tx('Benimle yarış')}`}
+            </Text>
+          ) : (
+            <Text style={[styles.ticketSub, { color: p.bg }]}>{tx("Kagainz'i indir")} · {SOCIAL_HANDLE}</Text>
+          )}
         </View>
         {(duelCode || data.username) && (
           <View style={[styles.code, { borderLeftColor: p.bg }]}>
@@ -89,6 +122,27 @@ export function ShareCard({ data, variant, ref, duelCode }: { data: CardData; va
           </View>
         )}
       </View>
+
+      {/* Marka satırı: Kagainz'i bilmeyen kişi ne olduğunu ve nereden bulacağını görür. */}
+      <View style={styles.brandRow}>
+        <Text style={[styles.brandLine, { color: p.muted }]}>{tx(BRAND_LINE)}</Text>
+        <Text raw style={[styles.brandSite, { color: p.text }]}>
+          {BRAND_SITE}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function OwnerAvatar({ owner, ring }: { owner: CardOwner; ring: string }) {
+  const uri = avatarUrl(owner.avatar);
+  const box = { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: owner.levelColor, marginRight: 10 } as const;
+  if (uri) return <Image source={{ uri }} style={[box, { backgroundColor: ring }]} contentFit="cover" />;
+  return (
+    <View style={[box, { backgroundColor: ring, alignItems: 'center', justifyContent: 'center' }]}>
+      <Text raw style={{ fontFamily: fonts.display, fontSize: 17, lineHeight: 22, color: owner.levelColor }}>
+        {upper(owner.username.charAt(0))}
+      </Text>
     </View>
   );
 }
@@ -246,6 +300,38 @@ function WeekBody({ data, p, accent }: BodyProps<'week'>) {
   );
 }
 
+function StreakBody({ data, p, accent }: BodyProps<'streak'>) {
+  return (
+    <>
+      <Kicker color={accent}>{tx('Seri')}</Kicker>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Emoji char="🔥" size={72} />
+        <Text style={[styles.big, { color: p.text }]}>{num(data.streak)}</Text>
+      </View>
+      <Headline p={p}>{tx('Gün seri')}</Headline>
+      {/* Son 14 gün: kayıt olan günler dolu. */}
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          {data.days.map((on, i) => (
+            <View key={i} style={[styles.streakDay, { backgroundColor: on ? accent : p.track }]} />
+          ))}
+        </View>
+        <Text style={[styles.statLabel, { color: p.muted }]}>{tx('Son {0} gün', [data.days.length])}</Text>
+      </View>
+      <Stats
+        p={p}
+        items={[
+          { label: 'En iyi seri', value: tx('{0} gün', [data.best]) },
+          { label: 'Sonraki hedef', value: data.next ? tx('{0} gün', [data.next.target]) : '–' },
+        ]}
+      />
+      <Text style={[styles.dare, { color: p.text }]}>
+        {data.next ? tx('{0} gün sonra {1}. gün. Sen de başla.', [data.next.left, data.next.target]) : tx('Bu seriyi geçebilir misin?')}
+      </Text>
+    </>
+  );
+}
+
 function BadgeBody({ data, p, accent }: BodyProps<'badge'>) {
   return (
     <View style={{ gap: 20 }}>
@@ -291,7 +377,7 @@ function LeagueBody({ data, p, accent }: BodyProps<'league'>) {
 }
 
 const styles = StyleSheet.create({
-  card: { width: CARD_W, height: CARD_H, paddingHorizontal: 28, paddingTop: 28, paddingBottom: 20, overflow: 'hidden' },
+  card: { width: CARD_W, height: CARD_H, paddingHorizontal: 28, paddingTop: 28, paddingBottom: 16, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { fontFamily: fonts.display, fontSize: 17, lineHeight: 24, letterSpacing: 2 },
   headerText: { fontFamily: fonts.bodyBold, fontSize: 12 },
@@ -316,7 +402,11 @@ const styles = StyleSheet.create({
   badgeRing: { width: 156, height: 156, borderRadius: 78, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
   dare: { fontFamily: fonts.bodyBold, fontSize: 16 },
-  ticket: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingVertical: 12, paddingLeft: 16, paddingRight: 4 },
+  ticket: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingVertical: 12, paddingLeft: 12, paddingRight: 4 },
+  brandRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
+  brandLine: { fontFamily: fonts.bodyBold, fontSize: 11 },
+  brandSite: { fontFamily: fonts.display, fontSize: 13, lineHeight: 18, letterSpacing: 1 },
+  streakDay: { flex: 1, height: 22, borderRadius: 4 },
   ticketTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
   ticketSub: { fontFamily: fonts.body, fontSize: 11.5, opacity: 0.7, marginTop: 2 },
   code: { borderLeftWidth: 1, borderStyle: 'dashed', paddingHorizontal: 12, alignItems: 'center', maxWidth: 130 },

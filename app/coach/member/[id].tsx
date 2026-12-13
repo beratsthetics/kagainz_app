@@ -115,7 +115,7 @@ export default function CoachMember() {
         <NutritionEditor memberId={member.id} />
       </Reveal>
 
-      <Reveal index={2}>
+      <Reveal index={2} style={{ gap: spacing.md }}>
         <IntakeCard memberId={member.id} />
         <HabitsEditor memberId={member.id} tier={member.tier} />
       </Reveal>
