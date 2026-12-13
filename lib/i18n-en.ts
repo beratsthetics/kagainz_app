@@ -2172,4 +2172,11 @@ export const EN: Record<string, string> = {
   "Pro salon": "Pro lounge",
   "Plus kulüp": "Plus club",
   "Max salonu": "Max lounge",
+  "Yarım {0} azalt": "Half {0} less",
+  "Yarım {0} artır": "Half {0} more",
+  "{0} {1} ≈ {2} g": "{0} {1} ≈ {2} g",
+  "100 g: {0} kcal · 1 {1} ≈ {2} g": "100 g: {0} kcal · 1 {1} ≈ {2} g",
+  "Adet": "Pieces",
+  "porsiyon": "serving",
+  "adet": "piece",
 };
