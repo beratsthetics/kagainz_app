@@ -39,7 +39,7 @@ const COMPARE: [string, Feature][] = [
   ['Yemek planı', 'meal_plans'],
   ['Haftalık güncellenen kalori hedefi', 'adaptive_kcal'],
   ['Tüm hareket kütüphanesi', 'full_library'],
-  ['#koça-sor kanalında soru sorma', 'ask_coach'],
+  ['Koça sor kanalında soru sorma', 'ask_coach'],
   ['Check-in ve koç yorumu (Plus ayda bir, Max her hafta)', 'checkin'],
   ['Ayda bir form check', 'form_check'],
   ['Önce / sonra karşılaştırması', 'before_after'],
