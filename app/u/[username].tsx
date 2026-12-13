@@ -283,7 +283,7 @@ function MenuRow({ label, onPress, danger, disabled }: { label: string; onPress:
 
 const DAY_MS = 86_400_000;
 
-// Kişisel rekorlar ve 12 haftalık hacim (0038). Sunucuda veri yoksa ya da kişi sıralamada
+// Kişisel rekorlar ve 12 haftalık hacim (0039). Sunucuda veri yoksa ya da kişi sıralamada
 // görünmeyi kapattıysa yerine kısa bir not çıkar.
 function AthleteSections({ stats, error, self }: { stats: AthleteStats | null | undefined; error: string | null; self: boolean }) {
   const colors = useColors();

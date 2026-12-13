@@ -1,4 +1,4 @@
--- Kagainz 0038: herkese açık sporcu profili istatistikleri. Tekrar çalıştırılabilir.
+-- Kagainz 0039: herkese açık sporcu profili istatistikleri. Tekrar çalıştırılabilir.
 -- workout_logs, exercise_bests, points_ledger ve league_status sadece sahibine açık (0031).
 -- Bu fonksiyon başkasının profilinde özet gösterir: toplam antrenman, lig, bu haftanın puanı,
 -- en iyi kaldırışlar ve 12 haftalık hacim. Kullanıcı sıralamada görünmeyi kapattıysa (leaderboard.visible)

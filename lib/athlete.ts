@@ -1,4 +1,4 @@
-// Herkese açık sporcu profili özeti (0038 athlete_stats). Kişi sıralamada görünmeyi kapattıysa
+// Herkese açık sporcu profili özeti (0039 athlete_stats). Kişi sıralamada görünmeyi kapattıysa
 // başkasına sadece visible: false gelir.
 export type AthleteBest = { exercise_id: string; e1rm: number; updated_at: string };
 export type AthleteWeek = { week: string; volume: number; workouts: number };

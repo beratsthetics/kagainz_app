@@ -110,7 +110,7 @@ export function useFollowingIds(userId: string | undefined) {
   return { ids, setIds };
 }
 
-// Sporcu profili özeti (0038): toplam antrenman, lig, rekorlar, 12 haftalık hacim.
+// Sporcu profili özeti (0039): toplam antrenman, lig, rekorlar, 12 haftalık hacim.
 export function useAthleteStats(userId: string | undefined) {
   const [stats, setStats] = useState<AthleteStats | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +118,7 @@ export function useAthleteStats(userId: string | undefined) {
     if (!userId || !isSupabaseConfigured) return setStats(null);
     const { data, error: err } = await supabase.rpc('athlete_stats', { uid: userId });
     if (err) {
-      setError(/athlete_stats|schema cache|does not exist/i.test(err.message) ? "Sunucu güncel değil: 0038 SQL dosyasını Supabase'de çalıştır." : err.message);
+      setError(/athlete_stats|schema cache|does not exist/i.test(err.message) ? "Sunucu güncel değil: 0039 SQL dosyasını Supabase'de çalıştır." : err.message);
       return setStats(null);
     }
     setError(null);
