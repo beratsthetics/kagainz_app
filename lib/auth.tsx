@@ -247,6 +247,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data } = await supabase.storage.from(bucket).list(uid, { limit: 1000 });
         if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${uid}/${f.name}`));
       }
+      // Chat dosyaları oda/kullanıcı/dosya diye durur: her odadaki kendi klasörünü boşalt (0033 SQL ile odası kapalı olanlar da görünür).
+      const { data: rooms } = await supabase.storage.from('chat').list('', { limit: 1000 });
+      for (const room of rooms ?? []) {
+        const { data } = await supabase.storage.from('chat').list(`${room.name}/${uid}`, { limit: 1000 });
+        if (data?.length) await supabase.storage.from('chat').remove(data.map((f) => `${room.name}/${uid}/${f.name}`));
+      }
       const { error } = await supabase.rpc('delete_my_account');
       if (error) return /delete_my_account|schema cache/.test(error.message) ? "Sunucu güncel değil: 0012 SQL dosyasını Supabase'de çalıştır." : error.message;
       await supabase.auth.signOut();
