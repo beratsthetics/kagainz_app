@@ -42,15 +42,15 @@
   },
   {
     "name": "once-sonra",
-    "path": "/compare?tier=max"
+    "path": "/compare?previewTier=max"
   },
   {
     "name": "once-sonra-bos",
-    "path": "/compare?tier=max&empty=checkins,form_checks"
+    "path": "/compare?previewTier=max&previewEmpty=checkins,form_checks"
   },
   {
     "name": "once-sonra-kilitli",
-    "path": "/compare?tier=pro"
+    "path": "/compare?previewTier=pro"
   },
   {
     "name": "paketler",

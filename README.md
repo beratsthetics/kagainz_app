@@ -61,7 +61,7 @@ npm run screenshots -- --only bugun,profil --no-build # sadece seçili ekranlar,
 npm run screenshots -- --out ./ekranlar               # başka klasöre
 ```
 
-Ekran listesi `scripts/screenshots/screens.json` dosyasındadır (`click` ile bir öğeye basılıp açılan pencere de çekilebilir). Adrese `?tier=max` eklenirse örnek kullanıcının paketi değişir, `?empty=checkins,form_checks` ile o tablolar boş gelir (boş durum ekranları için). Tarayıcı olarak önce Playwright denenir (`npm i -D playwright && npx playwright install chromium`); yoksa Qt WebEngine kullanılır (Ubuntu: `apt install python3-pyqt6.qtwebengine python3-pyqt6.sip xvfb`).
+Ekran listesi `scripts/screenshots/screens.json` dosyasındadır (`click` ile bir öğeye basılıp açılan pencere de çekilebilir). Adrese `?previewTier=max` eklenirse örnek kullanıcının paketi değişir, `?previewEmpty=checkins,form_checks` ile o tablolar boş gelir (boş durum ekranları için). Tarayıcı olarak önce Playwright denenir (`npm i -D playwright && npx playwright install chromium`); yoksa Qt WebEngine kullanılır (Ubuntu: `apt install python3-pyqt6.qtwebengine python3-pyqt6.sip xvfb`).
 
 ## Sıradaki adımlar
 - Ana ekran widget'ı (geliştirme derlemesi ve native kod gerektirir)

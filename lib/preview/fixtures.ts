@@ -27,10 +27,10 @@ export const PREVIEW_USER = {
   created_at: iso(120),
 };
 
-// Adres satırından önizleme ayarları: ?tier=max (paketi değiştir), ?empty=checkins,form_checks (boş durum).
+// Adres satırından önizleme ayarları: ?previewTier=max (paketi değiştir), ?previewEmpty=checkins,form_checks (boş durum).
 const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
-const myTier = ['free', 'pro', 'plus', 'max'].includes(params.get('tier') ?? '') ? params.get('tier')! : 'pro';
-const emptyTables = new Set((params.get('empty') ?? '').split(',').filter(Boolean));
+const myTier = ['free', 'pro', 'plus', 'max'].includes(params.get('previewTier') ?? '') ? params.get('previewTier')! : 'pro';
+const emptyTables = new Set((params.get('previewEmpty') ?? '').split(',').filter(Boolean));
 
 // ---- Kişiler ----
 export const people = [
