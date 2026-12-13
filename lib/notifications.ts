@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 
 import { isSupabaseConfigured, supabase } from './supabase';
 import { tx } from './i18n';
+import { legacyRoute } from './routes';
 
 // Yerel bildirimler (dinlenme bitti; hatırlatmalar lib/reminders.ts) ve uzak bildirimler (yanıt / tepki geldi).
 // Uzak bildirim için EAS proje kimliği gerekir: `npx eas init` sonrası app.json'a eklenir.
@@ -77,7 +78,7 @@ export function useNotificationRouting(open: (route: string) => void) {
       const route = data?.route;
       // Panelden gönderilen duyuru: açılma oranı için sunucuya bildir.
       if (data?.kind === 'broadcast' && typeof data.b === 'number') supabase.rpc('open_broadcast', { p_b: data.b }).then(() => undefined, () => undefined);
-      if (typeof route === 'string' && route.startsWith('/')) open(route);
+      if (typeof route === 'string' && route.startsWith('/')) open(legacyRoute(route));
     };
     Notifications.getLastNotificationResponseAsync().then(go);
     const sub = Notifications.addNotificationResponseReceivedListener(go);

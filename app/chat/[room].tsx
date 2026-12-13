@@ -60,6 +60,7 @@ import type { WorkoutMeta } from '@/lib/workouts';
 import { plausibleMinutes } from '@/lib/duration';
 import { locale, tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
+import { plansFor } from '@/lib/routes';
 
 type Kind = 'text' | 'meal' | 'workout' | 'activity' | 'photo';
 type Message = {
@@ -1168,7 +1169,7 @@ export default function ChatRoomScreen() {
                     onPress={() => {
                       if (open) return setBackdrop(b.id);
                       setMenuOpen(false);
-                      router.push('/plans');
+                      router.push(plansFor(b.tier === 'free' ? null : b.tier));
                     }}
                   />
                 );

@@ -12,6 +12,7 @@ import { BADGES, useProgress, type Badge } from '@/lib/progress';
 import { makeStyles, useColors } from '@/lib/theme';
 import { TIER_INFO, TIER_RANK, type Tier } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
+import { plansFor } from '@/lib/routes';
 
 const ORDER: Tier[] = ['free', 'pro', 'plus', 'max'];
 
@@ -89,7 +90,7 @@ export default function BadgesScreen() {
                 arrow
                 onPress={() => {
                   setOpen(null);
-                  router.push('/plans');
+                  router.push(plansFor(open.tier === 'free' ? null : open.tier));
                 }}
               />
             ) : (

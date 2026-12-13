@@ -48,6 +48,7 @@ import { useColors } from '@/lib/theme';
 import { checkinPeriod } from '@/lib/tiers';
 import { tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
+import { plansFor } from '@/lib/routes';
 
 type NewPhoto = { uri: string; base64: string; mime?: string };
 type Form = { weight: string; note: string; photos: string[]; added: NewPhoto[] } & Record<Measure, string>;
@@ -76,7 +77,7 @@ export default function CheckinScreen() {
           title="Check-in"
           body="Kilonu, ölçülerini ve fotoğrafını kaydet, koçun yorumlasın, ilk check-in'inle bugünü yan yana gör. Plus'ta ayda bir, Max'ta her hafta."
           preview={[['İlk check-in', '82,4 kg'], ['Son check-in', '79,1 kg'], ['Koçun yorumu', '✓']]}
-          onPress={() => router.push('/plans')}
+          onPress={() => router.push(plansFor('plus'))}
         />
       </Screen>
     );

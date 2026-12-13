@@ -1,5 +1,5 @@
 // Panel "Üyeler": kullanıcı adıyla arama ve seçilen üyenin özeti (son 5 hafta aktiflik, kullanım,
-// puan, kupa, ödemeler). Paket değiştirme ve mesaj için mevcut koç üye sayfasına geçilir.
+// puan, kupa, ödemeler). Paket, program ve makro hedefi için koç üye sayfasına geçilir.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -185,7 +185,7 @@ export function MembersAdmin({ wide }: { wide: boolean }) {
         <Body muted style={{ fontSize: 13 }}>Mağaza ödemesi yok.</Body>
       )}
 
-      <Button title="Üye sayfası: paket, mesaj, program" variant="outline" onPress={() => router.push(`/coach/member/${detail.id}`)} />
+      <Button title="Üye sayfası: paket, program, makro" variant="outline" onPress={() => router.push(`/coach/member/${detail.id}`)} />
     </Card>
   );
 

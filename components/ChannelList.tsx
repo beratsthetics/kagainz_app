@@ -24,6 +24,7 @@ import { useOnlineNow } from '@/lib/presence';
 import { useRoomPreviews } from '@/lib/roomPreviews';
 import { makeStyles, useColors } from '@/lib/theme';
 import { useUnread } from '@/lib/unread';
+import { plansFor } from '@/lib/routes';
 
 // Her kanalın kendi ikonu ve rengi: liste bir bakışta okunsun.
 const CHANNEL_LOOK: Record<string, { icon: IconName; tint: string }> = {
@@ -103,7 +104,7 @@ export function ChannelList() {
                     <PressScale
                       accessibilityRole="button"
                       accessibilityLabel={tx(c.name)}
-                      onPress={() => (open ? router.push(`/chat/${c.id}`) : lockedMax ? setPreview(c) : router.push('/plans'))}>
+                      onPress={() => (open ? router.push(`/chat/${c.id}`) : lockedMax ? setPreview(c) : router.push(plansFor(c.readTier === 'free' ? null : c.readTier)))}>
                       <Row gap={spacing.md}>
                         <ChannelIcon id={c.id} open={open} />
                         <View style={{ flex: 1, gap: 2 }}>
@@ -131,7 +132,7 @@ export function ChannelList() {
                         <PressScale onPress={() => setPreview(c)} style={styles.ghostBtn}>
                           <Text style={styles.ghostText}>{tx('Önizlemeye göz at')}</Text>
                         </PressScale>
-                        <PressScale onPress={() => router.push('/plans')} style={styles.primaryBtn}>
+                        <PressScale onPress={() => router.push(plansFor('max'))} style={styles.primaryBtn}>
                           <Text style={styles.primaryText}>{tx("Max'a geç")}</Text>
                         </PressScale>
                       </Row>
@@ -165,7 +166,7 @@ export function ChannelList() {
               arrow
               onPress={() => {
                 setPreview(null);
-                router.push('/plans');
+                router.push(plansFor('max'));
               }}
             />
           </View>
