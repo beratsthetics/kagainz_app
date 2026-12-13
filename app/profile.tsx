@@ -153,7 +153,7 @@ export default function ProfileScreen() {
       {isCoach && (
         <Reveal index={4}>
           <Card style={{ gap: 0, paddingVertical: spacing.xs }}>
-            <LinkRow icon={{ ios: 'person.badge.key.fill', android: 'shield_person', web: 'shield_person' }} label="Koç paneli" href="/coach" last />
+            <LinkRow icon={{ ios: 'person.badge.key.fill', android: 'shield_person', web: 'shield_person' }} label="Yönetim paneli" href="/panel?s=inbox" last />
           </Card>
         </Reveal>
       )}
