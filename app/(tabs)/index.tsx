@@ -78,23 +78,17 @@ export default function TodayScreen() {
         </Row>
       </Reveal>
 
-      <Reveal index={2}>
+      {/* Ödül ve ilk adımlar kartları çoğu zaman boş döner. Ayrı Reveal'lerde boş kutu bile
+          sayfa aralığı kadar yer kaplıyordu (Öğün ekle'nin altındaki fazla boşluk); aynı grupta
+          boş olan kart yer tutmaz. */}
+      <Reveal index={2} style={styles.group}>
         <PrizeBanner />
-      </Reveal>
-
-      <Reveal index={2}>
         <FirstSteps />
-      </Reveal>
-
-      <Reveal index={2}>
         <TodaySummary />
       </Reveal>
 
-      <Reveal index={3}>
+      <Reveal index={3} style={styles.group}>
         <LeagueCard />
-      </Reveal>
-
-      <Reveal index={3}>
         <NextUp />
       </Reveal>
 
@@ -123,6 +117,7 @@ function Action({ icon, label, onPress, primary }: { icon: IconName; label: stri
 }
 
 const useStyles = makeStyles((colors) => ({
+  group: { gap: spacing.md },
   sky: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheen },
   hello: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   name: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },
