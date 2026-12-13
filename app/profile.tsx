@@ -134,7 +134,7 @@ export default function ProfileScreen() {
         <TrophyShelf userId={session.user.id} />
       </Reveal>
 
-      <Reveal index={2}>
+      <Reveal index={2} style={{ gap: spacing.md }}>
         <CompetitionStats />
         <Showcase />
       </Reveal>
