@@ -21,6 +21,10 @@ export type Feature =
   | 'before_after'
   | 'habits';
 
+// Hareket kütüphanesi herkese açık mı? false yapılırsa kütüphane Pro'ya geçer; ücretsiz üye sadece
+// başlangıç programındaki hareketleri (exercises.ts'te free: true) açabilir. Tek satırlık ayar.
+export const LIBRARY_FREE = true;
+
 // Her özelliğin açıldığı en düşük üyelik.
 const FEATURE_MIN_TIER: Record<Feature, Tier> = {
   macros: 'free',
@@ -28,7 +32,7 @@ const FEATURE_MIN_TIER: Record<Feature, Tier> = {
   training_programs: 'pro',
   meal_plans: 'pro',
   pro_chat: 'pro',
-  full_library: 'pro',
+  full_library: LIBRARY_FREE ? 'free' : 'pro',
   full_history: 'pro',
   unlimited_scans: 'pro',
   all_badges: 'pro',
@@ -53,7 +57,6 @@ export function minTierFor(feature: Feature): Tier {
 // Paket limitleri. Sunucu tarafı da aynı sayıları kontrol eder (supabase/migrations/0002).
 export const LIMITS = {
   freeScansPerDay: 3,
-  freeLibrarySize: 10,
   freeHistoryDays: 7,
   formCheckDays: { max: 30 } as Partial<Record<Tier, number>>,
 };
@@ -79,7 +82,8 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
       'Haftalık lig ve haftada 1 düello',
       'Günde 3 barkod tarama',
       'Serbest antrenman kaydı (son 7 gün)',
-      '10 hareketlik kas animasyonlu kütüphane',
+      LIBRARY_FREE ? 'Tüm hareket kütüphanesi: kas haritası ve adım adım anlatım' : 'Başlangıç programındaki hareketlerin anlatımı',
+      '4 haftalık ücretsiz başlangıç programı',
       "Topluluk kanalları (yazmak için kullanıcı adı), #koça-sor'u okuma",
       'Seri ve temel rozetler',
     ],
@@ -93,7 +97,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
       'Haftalık yemek planı ve alışveriş listesi',
       'Kilo trendine göre her hafta güncellenen kalori hedefi',
       'Sınırsız barkod tarama',
-      'Tüm hareket kütüphanesi',
+      ...(LIBRARY_FREE ? [] : ['Tüm hareket kütüphanesi']),
       'Tüm antrenman geçmişi, rekorlar ve grafikler',
       '#koça-sor kanalında koça soru sorma',
       'Pro üyelere özel kanal ve tüm rozetler',

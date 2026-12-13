@@ -28,6 +28,8 @@ export type Session = {
   exercises: ExerciseLog[];
   volume?: number;
   prs?: PR[];
+  // Başlangıç programının hangi günü (A/B/C); serbest ve kişisel programda boş.
+  starter?: string;
 };
 export type Record_ = { kg: number; reps: number; e1rm: number; at: string };
 
@@ -321,6 +323,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
           id: `${Date.now()}`,
           title: tx('{0} günü', [day.focus]),
           startedAt: new Date().toISOString(),
+          ...(day.starter ? { starter: day.starter } : {}),
           exercises: day.exercises.map((e) => ({
             exerciseId: e.exerciseId,
             target: { sets: e.sets, reps: e.reps },

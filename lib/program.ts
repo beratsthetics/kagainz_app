@@ -1,7 +1,8 @@
 // Antrenman programı. Koç panelinden üyeye özel program atanırsa o kullanılır (assigned_programs),
 // yoksa bu örnek program gösterilir.
 export type ProgramExercise = { exerciseId: string; sets: number; reps: string; note?: string };
-export type ProgramDay = { day: string; short: string; focus: string; weekday: number; exercises: ProgramExercise[] };
+// starter: ücretsiz başlangıç programının günü (A/B/C); bu günle başlayan antrenman ilerlemeye sayılır.
+export type ProgramDay = { day: string; short: string; focus: string; weekday: number; exercises: ProgramExercise[]; starter?: string };
 export type Program = { name: string; days: ProgramDay[]; note?: string };
 
 export const WEEKDAYS = [

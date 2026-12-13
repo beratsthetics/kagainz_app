@@ -1,5 +1,6 @@
 // Hareket kütüphanesi: çalışan kaslar (vücut haritasında parlar), hareket animasyonu tipi ve
-// adım adım anlatım. free: true olanlar ücretsiz pakette açık (LIMITS.freeLibrarySize).
+// adım adım anlatım. free: true olanlar başlangıç programında; kütüphane
+// Pro'ya geçse de (tiers.ts LIBRARY_FREE) ücretsiz üyede açık kalır.
 
 export type Muscle =
   | 'chest'
@@ -297,6 +298,7 @@ export const EXERCISES: Exercise[] = [
       'Tepede kanadını sık, sonra yavaşça indir.',
     ],
     tip: 'Dambılı yukarı değil kalçaya doğru çek.',
+    free: true,
   },
   {
     id: 'straight_arm_pulldown',
@@ -329,6 +331,7 @@ export const EXERCISES: Exercise[] = [
       'Tepede kalçayı sık, aynı yoldan indir.',
     ],
     tip: 'Bar hareket boyunca bacaklarına değecek kadar yakın olsun.',
+    free: true,
   },
   {
     id: 'shrug',
@@ -705,6 +708,7 @@ export const EXERCISES: Exercise[] = [
       'Topuklardan it, dizleri kilitlemeden dur.',
     ],
     tip: 'Altta kalçan pedden kalkıyorsa fazla iniyorsun.',
+    free: true,
   },
   {
     id: 'bulgarian_split_squat',

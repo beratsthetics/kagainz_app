@@ -15,7 +15,7 @@ import { BUILTIN_MEDIA } from '@/lib/exerciseVideos';
 import { useExercises } from '@/lib/exerciseCatalog';
 import { GROUPS, isHidden, isUnlocked, MUSCLES, type MuscleGroup, type Pattern } from '@/lib/exercises';
 import { makeStyles, useColors } from '@/lib/theme';
-import { hasFeature, LIMITS } from '@/lib/tiers';
+import { hasFeature } from '@/lib/tiers';
 import { useWorkouts } from '@/lib/workouts';
 import { tx } from '@/lib/i18n';
 
@@ -52,7 +52,7 @@ export default function LibraryScreen() {
     <Screen edges={[]}>
       {!full && (
         <Row gap={spacing.sm} style={styles.banner}>
-          <Body style={{ flex: 1, fontSize: 13 }}>{tx('Ücretsiz pakette {0} hareket açık. Tamamı için:', [LIMITS.freeLibrarySize])}</Body>
+          <Body style={{ flex: 1, fontSize: 13 }}>Ücretsiz pakette başlangıç programının hareketleri açık. Tamamı için:</Body>
           <PressScale onPress={() => router.push('/plans')}>
             <TierBadge tier="pro" />
           </PressScale>
