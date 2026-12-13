@@ -258,7 +258,7 @@ export default function CheckinScreen() {
             </View>
           </Row>
         )}
-        <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Fotoğrafları sadece sen{0} görebilir.', [coachReviews ? tx(' ve koçun') : ''])}</Mono>
+        <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Fotoğrafları sadece sen{0} görebilir.', [tx(' ve koçun')])}</Mono>
         <Label>Not (isteğe bağlı)</Label>
         <Input value={form.note} onChangeText={(note) => setForm({ ...form, note })} placeholder="ör. 2 antrenman kaçırdım, uykum iyiydi" multiline maxLength={1000} />
         {error && <Text style={{ fontFamily: fonts.bodyBold, color: colors.danger }}>{error}</Text>}
