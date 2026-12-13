@@ -7,6 +7,8 @@ import { ProfileButton } from '@/components/ProfileButton';
 import { Group, LinkRow } from '@/components/LinkList';
 
 import { BodyMap } from '@/components/BodyMap';
+import { LibraryPreview } from '@/components/LibraryPreview';
+import { StarterProgram } from '@/components/StarterProgram';
 import {
   Body,
   Button,
@@ -46,6 +48,8 @@ export default function TrainingScreen() {
   // Şablon değişince bugünün gününe dön.
   useEffect(() => setDay(todaysDayIndex(program)), [program]);
   const unlocked = hasFeature(tier, 'training_programs');
+  // Ücretsiz üye kilitli program yerine 4 haftalık ücretsiz başlangıç programını görür.
+  const starterMode = !unlocked && !assigned;
   const [intake] = useStored<Intake | null>('program:intake', null);
   const refresh = needsRefresh(intake);
   const fullHistory = hasFeature(tier, 'full_history');
@@ -102,7 +106,7 @@ export default function TrainingScreen() {
       )}
 
       {/* Kişiye özel program: hiç doldurmadıysa davet, 4 haftayı geçtiyse yenileme hatırlatması. */}
-      {!assigned && (!intake || refresh) && (
+      {!assigned && !starterMode && (!intake || refresh) && (
         <Reveal index={2}>
           <PressScale onPress={() => (session ? router.push('/program-wizard') : askAccount())}>
             <GradientCard colors={tierColors.pro}>
@@ -147,73 +151,83 @@ export default function TrainingScreen() {
         </Reveal>
       )}
 
-      <Reveal index={2}>
-        <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
-          {program.days.map((d, i) => (
-            <Chip key={d.day + i} label={`${tx(d.short)} · ${tx(d.focus)}`} active={i === day} onPress={() => setDay(i)} />
-          ))}
-        </Row>
-      </Reveal>
+      {starterMode && (
+        <Reveal index={2}>
+          <StarterProgram history={history} active={active} onStart={(d) => begin(() => startDay(d))} />
+        </Reveal>
+      )}
 
-      <Reveal index={3}>
-        <View>
-          <Card glow>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Label>{current.day}</Label>
-              <Row gap={8}>
-                {assigned && <Tag>Koç</Tag>}
-                <Tag>{current.focus}</Tag>
-              </Row>
+      {!starterMode && (
+        <>
+          <Reveal index={2}>
+            <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+              {program.days.map((d, i) => (
+                <Chip key={d.day + i} label={`${tx(d.short)} · ${tx(d.focus)}`} active={i === day} onPress={() => setDay(i)} />
+              ))}
             </Row>
-            <Heading style={{ fontSize: 28 }}>{tx('{0} günü', [tx(current.focus)])}</Heading>
-            <Mono style={{ color: colors.textMuted }}>{tx('{0} hareket · {1} set · ~ {2} dk', [current.exercises.length, current.exercises.reduce((n, e) => n + e.sets, 0), Math.round(current.exercises.reduce((n, e) => n + e.sets, 0) * 3.2)])}</Mono>
-            <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
-              {current.exercises.map((e, i) => {
-                const ex = exerciseById(e.exerciseId);
-                const rec = records[e.exerciseId];
-                return (
-                  <PressScale key={e.exerciseId + i} onPress={() => router.push(`/exercise/${e.exerciseId}`)} style={styles.exercise}>
-                    <Text style={styles.index}>{String(i + 1).padStart(2, '0')}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.name}>{ex?.trName ?? e.exerciseId}</Text>
-                      <Text style={styles.muscle}>
-                        {ex?.primary.map((m) => MUSCLES[m].name).join(', ')}
-                        {rec ? tx('  ·  En iyi {0} kg', [rec.kg]) : ''}
-                      </Text>
-                    </View>
-                    <Mono style={{ color: colors.textMuted }}>
-                      {e.sets}×{e.reps}
-                    </Mono>
-                    <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} color={colors.textDim} />
-                  </PressScale>
-                );
-              })}
-            </View>
-            {unlocked && (
-              <Button
-                title={active ? 'Antrenmana dön' : 'Bu antrenmanı başlat'}
-                icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
-                onPress={() => begin(() => startDay(current))}
-              />
-            )}
-          </Card>
+          </Reveal>
 
-          {!unlocked && (
-            <LinearGradient colors={['transparent', `${colors.background}F2`, colors.background]} style={styles.lockOverlay}>
-              <View style={styles.lockIcon}>
-                <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={22} />
-              </View>
-              <Heading style={{ fontSize: 24, textAlign: 'center' }}>Program Pro ile</Heading>
-              <Body muted style={{ textAlign: 'center', maxWidth: 300, fontSize: 14 }}>
-                Kişiye özel program, tüm hareketler ve tam geçmiş.
-              </Body>
-              <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.lg }}>
-                <Button title="Paketleri gör" arrow onPress={() => router.push('/plans')} />
-              </View>
-            </LinearGradient>
-          )}
-        </View>
-      </Reveal>
+          <Reveal index={3}>
+            <View>
+              <Card glow>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Label>{current.day}</Label>
+                  <Row gap={8}>
+                    {assigned && <Tag>Koç</Tag>}
+                    <Tag>{current.focus}</Tag>
+                  </Row>
+                </Row>
+                <Heading style={{ fontSize: 28 }}>{tx('{0} günü', [tx(current.focus)])}</Heading>
+                <Mono style={{ color: colors.textMuted }}>{tx('{0} hareket · {1} set · ~ {2} dk', [current.exercises.length, current.exercises.reduce((n, e) => n + e.sets, 0), Math.round(current.exercises.reduce((n, e) => n + e.sets, 0) * 3.2)])}</Mono>
+                <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
+                  {current.exercises.map((e, i) => {
+                    const ex = exerciseById(e.exerciseId);
+                    const rec = records[e.exerciseId];
+                    return (
+                      <PressScale key={e.exerciseId + i} onPress={() => router.push(`/exercise/${e.exerciseId}`)} style={styles.exercise}>
+                        <Text style={styles.index}>{String(i + 1).padStart(2, '0')}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.name}>{ex?.trName ?? e.exerciseId}</Text>
+                          <Text style={styles.muscle}>
+                            {ex?.primary.map((m) => MUSCLES[m].name).join(', ')}
+                            {rec ? tx('  ·  En iyi {0} kg', [rec.kg]) : ''}
+                          </Text>
+                        </View>
+                        <Mono style={{ color: colors.textMuted }}>
+                          {e.sets}×{e.reps}
+                        </Mono>
+                        <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} color={colors.textDim} />
+                      </PressScale>
+                    );
+                  })}
+                </View>
+                {unlocked && (
+                  <Button
+                    title={active ? 'Antrenmana dön' : 'Bu antrenmanı başlat'}
+                    icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
+                    onPress={() => begin(() => startDay(current))}
+                  />
+                )}
+              </Card>
+
+              {!unlocked && (
+                <LinearGradient colors={['transparent', `${colors.background}F2`, colors.background]} style={styles.lockOverlay}>
+                  <View style={styles.lockIcon}>
+                    <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={22} />
+                  </View>
+                  <Heading style={{ fontSize: 24, textAlign: 'center' }}>Program Pro ile</Heading>
+                  <Body muted style={{ textAlign: 'center', maxWidth: 300, fontSize: 14 }}>
+                    Kişiye özel program, tüm hareketler ve tam geçmiş.
+                  </Body>
+                  <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.lg }}>
+                    <Button title="Paketleri gör" arrow onPress={() => router.push('/plans')} />
+                  </View>
+                </LinearGradient>
+              )}
+            </View>
+          </Reveal>
+        </>
+      )}
 
       <Reveal index={4}>
         <Button
@@ -222,6 +236,10 @@ export default function TrainingScreen() {
           icon={{ ios: 'plus', android: 'add', web: 'add' }}
           onPress={() => begin(startEmpty)}
         />
+      </Reveal>
+
+      <Reveal index={5}>
+        <LibraryPreview />
       </Reveal>
 
       {/* Haftalık hacim: kas başına set */}
