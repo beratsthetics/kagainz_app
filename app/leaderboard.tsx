@@ -6,6 +6,7 @@ import { Text } from '@/components/T';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { AvatarRing } from '@/components/BadgeMedal';
+import { CompetitionTabs } from '@/components/CompetitionTabs';
 import { Avatar, Body, Button, Card, Chip, EmptyState, PressScale, Reveal, Row, Screen, Segmented, SkeletonList, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -35,6 +36,7 @@ export default function LeaderboardScreen() {
   if (!session || !profile?.username) {
     return (
       <Screen edges={[]}>
+        <CompetitionTabs value="leaderboard" />
         <EmptyState
           icon={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }}
           title="Sıralamaya katıl"
@@ -51,6 +53,7 @@ export default function LeaderboardScreen() {
 
   return (
     <Screen edges={[]}>
+      <CompetitionTabs value="leaderboard" />
       <Reveal index={1}>
         <Segmented
           options={(Object.keys(BOARDS) as ScreenBoard[]).map((b) => ({ value: b, label: BOARDS[b].label }))}

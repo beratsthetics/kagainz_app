@@ -15,6 +15,8 @@ export const POINT_RULES: [kind: string, label: string, rule: string][] = [
 ];
 export const POINT_LIMITS = 'Günde en fazla 60, haftada en fazla 300 puan. Bir günde en fazla 2 antrenman puan alır, aralarında 4 saat olmalı.';
 export const ZONE = 5;
+// Haftalık puan sınırı (sunucu da aynı sınırı uygular, bkz. POINT_LIMITS).
+export const WEEK_CAP = 300;
 
 export type Zone = 'up' | 'down' | 'stay';
 
@@ -68,4 +70,17 @@ export function duelRecord(duels: Parameters<typeof duelState>[0][], now: Date) 
     if (s !== 'open') r[s] += 1;
   }
   return r;
+}
+
+// Günlük puan sınırı (award_points ile aynı).
+export const DAY_CAP = 60;
+
+// Sunucunun tr_today() ile aynı gün: Türkiye UTC+3, yaz saati yok.
+export function trDay(now = new Date()): string {
+  return new Date(now.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// Bugün daha alınabilecek puan: günlük ve haftalık sınırdan kalanın küçüğü.
+export function pointsLeftToday(todaySum: number, weekSum: number): number {
+  return Math.max(0, Math.min(DAY_CAP - todaySum, WEEK_CAP - weekSum));
 }

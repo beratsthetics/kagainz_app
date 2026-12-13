@@ -13,6 +13,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
 import { isWorking, useWorkouts, type Session } from './workouts';
 import { track } from './analytics';
+import { trDay } from './league';
 
 export type LeagueRow = {
   rank: number;
@@ -199,6 +200,39 @@ export async function createDuel(): Promise<{ code?: string; error?: string }> {
   if (error) return { error: serverMessage(error) };
   changed();
   return { code: data as string };
+}
+
+// Takip ettiğin ya da seni takip eden birini doğrudan düelloya çağırır (0040_duel_invite_friend.sql).
+export async function inviteDuel(targetId: string): Promise<{ code?: string; error?: string }> {
+  track('duel');
+  const { data, error } = await supabase.rpc('invite_duel', { p_target: targetId });
+  if (error) return { error: serverMessage(error) };
+  changed();
+  return { code: data as string };
+}
+
+// Bugün kazandığın puanlar (points_ledger; RLS sadece kendi satırlarını gösterir).
+export function useTodayPoints() {
+  const { session } = useAuth();
+  const v = usePointsVersion();
+  const [sum, setSum] = useState<number | null>(null);
+  const day = trDay();
+  useEffect(() => {
+    if (!session || !isSupabaseConfigured) return setSum(0);
+    let alive = true;
+    supabase
+      .from('points_ledger')
+      .select('points')
+      .eq('user_id', session.user.id)
+      .eq('day', day)
+      .then(({ data }) => {
+        if (alive) setSum(((data ?? []) as { points: number }[]).reduce((a, r) => a + r.points, 0));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session, day, v]);
+  return sum;
 }
 
 export async function duelInvite(code: string) {

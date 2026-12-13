@@ -6,27 +6,20 @@ import { Body, Button, GradientCard, IconBox, Label, Row, type IconName } from '
 import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { MEALS, mealForNow, useDaily } from '@/lib/daily';
-import { exerciseById } from '@/lib/exercises';
 import { locale, tx } from '@/lib/i18n';
-import { isTrainingDay, todaysDayIndex } from '@/lib/program';
 import { useProgress } from '@/lib/progress';
-import { dayKey } from '@/lib/store';
 import { useColors } from '@/lib/theme';
-import { hasFeature } from '@/lib/tiers';
-import { doneSets, useWorkouts } from '@/lib/workouts';
 
 type Next = { icon: IconName; label: string; title: string; body: string; cta: string; onPress: () => void; ctaIcon?: IconName };
 
-const PLAY: IconName = { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' };
 const PLUS: IconName = { ios: 'plus', android: 'add', web: 'add' };
 
-// Ana sayfanın en üstündeki tek kart: şu an yapılacak en önemli şey.
-// Sıra: devam eden antrenman, bu saatin öğünü, bugünkü antrenman, su, günü kapatma.
+// Bugün ekranında beslenme tarafının sıradaki işi (antrenman üstteki TodayHero kartında).
+// Sıra: bu saatin öğünü, su, günü kapatma.
 export function NextUp() {
   const colors = useColors();
-  const { session, tier } = useAuth();
+  const { session } = useAuth();
   const { entries, totals, goals, water, waterGoal, setWater } = useDaily();
-  const { program, active, history, startDay, startEmpty } = useWorkouts();
   const { stats } = useProgress();
   // Hiç kayıt yokken kart "İlk adımın" olur ve kalın kenarlıkla öne çıkar.
   const first = !!session && stats.meals + stats.workouts === 0;
@@ -41,17 +34,6 @@ export function NextUp() {
         body: 'Makrolarını, antrenmanlarını ve serini kaydetmek için 30 saniyede kayıt ol.',
         cta: 'Ücretsiz kayıt ol',
         onPress: () => router.push('/auth'),
-      };
-
-    if (active)
-      return {
-        icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
-        label: 'Devam eden antrenman',
-        title: active.title,
-        body: tx('{0} set tamam. Kaldığın yerden devam et.', [doneSets(active)]),
-        cta: 'Devam et',
-        ctaIcon: PLAY,
-        onPress: () => router.push('/workout'),
       };
 
     const h = new Date().getHours();
@@ -78,31 +60,6 @@ export function NextUp() {
         cta: 'Öğün ekle',
         ctaIcon: PLUS,
         onPress: () => router.push({ pathname: '/macros', params: { meal: slot } }),
-      };
-    }
-
-    const today = dayKey();
-    const trainedToday = history.some((s) => s.endedAt && dayKey(new Date(s.endedAt)) === today);
-    if (isTrainingDay(program) && !trainedToday) {
-      const day = program.days[todaysDayIndex(program)];
-      const canTrain = hasFeature(tier, 'training_programs');
-      const names = day.exercises
-        .slice(0, 3)
-        .map((e) => exerciseById(e.exerciseId)?.trName)
-        .filter(Boolean)
-        .join(', ');
-      return {
-        icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
-        label: 'Bugünkü antrenman',
-        title: tx('{0} günü', [tx(day.focus)]),
-        body: canTrain ? tx('{0} hareket: {1}', [day.exercises.length, names]) : 'Programlar Pro ile açılır. Şimdilik serbest antrenman yapabilirsin.',
-        cta: canTrain ? 'Antrenmana başla' : 'Serbest başla',
-        ctaIcon: PLAY,
-        onPress: () => {
-          if (canTrain) startDay(day);
-          else startEmpty();
-          router.push('/workout');
-        },
       };
     }
 

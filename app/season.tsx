@@ -10,6 +10,7 @@ import { Image } from 'expo-image';
 import { Emoji } from '@/components/Emoji';
 import { RulesCard } from '@/components/panel/RulesCard';
 import { Text } from '@/components/T';
+import { CompetitionTabs } from '@/components/CompetitionTabs';
 import { Avatar, Body, Button, Card, GradientCard, Label, PressScale, Reveal, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -36,6 +37,7 @@ export default function SeasonScreen() {
 
   return (
     <Screen edges={[]}>
+      <CompetitionTabs value="season" />
       <Reveal index={0}>
         <GradientCard vivid colors={['#F5B301', '#E8590C']}>
           <Label style={{ color: '#fff' }}>{tx('{0} sezonu', [now.toLocaleDateString(locale(), { month: 'long' })]).toLocaleUpperCase(locale())}</Label>
