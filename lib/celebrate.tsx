@@ -25,6 +25,7 @@ import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useColors } from './theme';
 import { locale, tx } from './i18n';
 import type { Badge } from './progress';
+import { isPreview } from './preview';
 
 // badge verilirse üstteki kart yerine tam ekran madalya açılır.
 export type Celebration = { title: string; subtitle?: string; emoji?: string; badge?: Badge };
@@ -54,6 +55,8 @@ export function CelebrateProvider({ children }: { children: ReactNode }) {
 
   const celebrate = useCallback(
     (c: Celebration) => {
+      // Önizleme modunda kutlama penceresi ekran görüntülerinin üstünü kapatmasın.
+      if (isPreview) return;
       queue.current.push(c);
       if (!showing.current) showNext();
     },

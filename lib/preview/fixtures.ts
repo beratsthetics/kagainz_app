@@ -1,0 +1,317 @@
+// Önizleme modu için örnek veriler. Tarihler bugüne göre üretilir, böylece "bugün", "bu hafta"
+// gibi alanlar her zaman dolu görünür. Gerçek kullanıcı verisi yoktur.
+// lib/store.ts'teki ile aynı; store -> supabase -> burası döngüsü olmasın diye kopyalandı.
+const dayKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d;
+};
+
+const ME = '00000000-0000-4000-8000-000000000001';
+const iso = (daysBack: number, hour = 18, min = 0) => {
+  const d = daysAgo(daysBack);
+  d.setHours(hour, min, 0, 0);
+  return d.toISOString();
+};
+const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
+export const PREVIEW_USER = {
+  id: ME,
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'onizleme@kagainz.app',
+  app_metadata: { provider: 'email' },
+  user_metadata: {},
+  created_at: iso(120),
+};
+
+// Adres satırından önizleme ayarları: ?previewTier=max (paketi değiştir), ?previewEmpty=checkins,form_checks (boş durum).
+const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
+const myTier = ['free', 'pro', 'plus', 'max'].includes(params.get('previewTier') ?? '') ? params.get('previewTier')! : 'pro';
+const emptyTables = new Set((params.get('previewEmpty') ?? '').split(',').filter(Boolean));
+// ?previewWorkout=1: yarısı yapılmış, süren bir antrenman (antrenman kayıt ekranı için).
+const wantActiveWorkout = params.get('previewWorkout') === '1';
+
+// ---- Kişiler ----
+export const people = [
+  { id: ME, username: 'berat', tier: myTier, role: 'member', xp: 4820, avatar_url: null, created_at: iso(120) },
+  { id: 'u-2', username: 'mert.lifts', tier: 'plus', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
+  { id: 'u-3', username: 'elif_fit', tier: 'pro', role: 'member', xp: 3950, avatar_url: null, created_at: iso(90) },
+  { id: 'u-4', username: 'coach.kaan', tier: 'max', role: 'coach', xp: 12400, avatar_url: null, created_at: iso(400) },
+  { id: 'u-5', username: 'zeynep.run', tier: 'free', role: 'member', xp: 1880, avatar_url: null, created_at: iso(40) },
+  { id: 'u-6', username: 'baris_gym', tier: 'free', role: 'member', xp: 2630, avatar_url: null, created_at: iso(60) },
+];
+
+// ---- Antrenmanlar ----
+type Set_ = { kg: number | null; reps: number | null; done: boolean; type?: 'warmup' | 'normal' };
+const sets = (kg: number, reps: number[], warm = false): Set_[] => [
+  ...(warm ? [{ kg: Math.round(kg * 0.5), reps: 10, done: true, type: 'warmup' as const }] : []),
+  ...reps.map((r) => ({ kg, reps: r, done: true })),
+];
+const PLAN: { title: string; ex: [string, number, number[]][] }[] = [
+  { title: 'Push', ex: [['bench_press', 80, [8, 8, 7]], ['incline_db_press', 30, [10, 9, 8]], ['lateral_raise', 12, [15, 14, 12]], ['triceps_pushdown', 32, [12, 12, 10]]] },
+  { title: 'Pull', ex: [['lat_pulldown', 65, [10, 10, 9]], ['barbell_row', 70, [8, 8, 8]], ['face_pull', 25, [15, 15, 14]], ['barbell_curl', 32, [10, 9, 8]]] },
+  { title: 'Legs', ex: [['squat', 100, [6, 6, 5]], ['rdl', 90, [8, 8, 8]], ['leg_extension', 55, [12, 12, 11]], ['standing_calf_raise', 70, [15, 14, 13]]] },
+];
+const WORKOUT_DAYS = [1, 2, 4, 6, 8, 9, 11, 13, 15, 16, 18, 20, 22, 23, 25, 27];
+export const workouts = WORKOUT_DAYS.map((back, i) => {
+  const p = PLAN[i % 3];
+  const bump = Math.floor((WORKOUT_DAYS.length - i) / 3) * 2.5; // yeni antrenmanlar biraz daha ağır
+  const exercises = p.ex.map(([id, kg, reps], j) => ({ exerciseId: id, target: { sets: 3, reps: '8-12' }, sets: sets(kg + (j === 0 ? bump : 0), reps, j === 0) }));
+  const volume = exercises.reduce((n, e) => n + e.sets.reduce((m, s) => m + (s.type === 'warmup' ? 0 : (s.kg ?? 0) * (s.reps ?? 0)), 0), 0);
+  return {
+    id: `w-${back}`,
+    title: p.title,
+    startedAt: iso(back, 18, 5),
+    endedAt: iso(back, 19, 12),
+    lastActiveAt: iso(back, 19, 12),
+    exercises,
+    volume,
+    prs: i === 0 ? [{ exerciseId: exercises[0].exerciseId, kg: exercises[0].sets[1].kg ?? 0, reps: 8, e1rm: 0, kind: 'weight' as const }] : [],
+  };
+});
+
+const records = {
+  bench_press: { kg: 90, reps: 8, e1rm: 114, at: iso(1) },
+  squat: { kg: 112.5, reps: 6, e1rm: 135, at: iso(4) },
+  rdl: { kg: 100, reps: 8, e1rm: 127, at: iso(4) },
+  lat_pulldown: { kg: 72.5, reps: 10, e1rm: 96.7, at: iso(2) },
+  barbell_row: { kg: 77.5, reps: 8, e1rm: 98.2, at: iso(2) },
+};
+
+// ---- Beslenme ----
+const today = dayKey();
+const todayLog = [
+  { id: 'l1', text: '3 yumurta + 2 dilim tam buğday ekmek', macros: { kcal: 410, protein: 26, fat: 21, carb: 30 }, at: iso(0, 8, 30), meal: 'breakfast', source: 'search' },
+  { id: 'l2', text: 'Tavuk göğsü 200 g, pirinç pilavı 150 g', macros: { kcal: 620, protein: 58, fat: 9, carb: 72 }, at: iso(0, 13, 10), meal: 'lunch', source: 'search' },
+  { id: 'l3', text: 'Protein shake (1 ölçek) + muz', macros: { kcal: 250, protein: 27, fat: 3, carb: 30 }, at: iso(0, 16, 40), meal: 'snack', source: 'favorite' },
+];
+
+function pastLog(back: number) {
+  const k = 1700 + ((back * 137) % 700);
+  return [{ id: `p${back}`, text: 'Günlük öğünler', macros: { kcal: k, protein: 120 + ((back * 13) % 60), fat: 60, carb: 200 }, at: iso(back, 13), meal: 'lunch' }];
+}
+
+// ---- Kilo ----
+const weights = Array.from({ length: 10 }, (_, i) => {
+  const back = 45 - i * 5;
+  return { day: dayKey(daysAgo(back)), kg: Math.round((82.4 - i * 0.42 + (i % 2 ? 0.2 : 0)) * 10) / 10 };
+});
+
+// ---- Aktivite / seri ----
+const activity: Record<string, { m?: number; w?: number; p?: boolean; h?: boolean }> = {};
+for (let back = 0; back < 35; back++) {
+  if (back === 12 || back === 19) continue; // birkaç boş gün
+  activity[dayKey(daysAgo(back))] = { m: back === 0 ? 3 : 3 + (back % 2), w: WORKOUT_DAYS.includes(back) ? 1 : 0, p: back % 3 !== 0, h: back % 4 !== 0 };
+}
+
+// AsyncStorage'a (web'de localStorage) yazılacak anahtarlar. lib/store.ts önüne "kagainz:" ekler.
+// Süren antrenman: ilk hareketin setleri bitmiş, ikincinin yarısı yapılmış.
+export function activeWorkout() {
+  const p = PLAN[0];
+  const exercises = p.ex.map(([id, kg, reps], j) => ({
+    exerciseId: id,
+    target: { sets: 3, reps: '8-12' },
+    sets: sets(kg, reps, j === 0).map((s, k) => ({ ...s, done: j === 0 || (j === 1 && k < 2) })),
+  }));
+  return { id: 'w-aktif', title: p.title, startedAt: minsAgo(26), lastActiveAt: minsAgo(1), exercises };
+}
+
+export function localSeed(): Record<string, unknown> {
+  const seed: Record<string, unknown> = {
+    'device:lang': 'tr',
+    'device:owner': ME,
+    'device:onboarded': true,
+    body: { sex: 'male', age: 27, heightCm: 180, weightKg: 78.6, activity: 'moderate', goal: 'cut', targetKg: 75 },
+    goals: { kcal: 2300, protein: 165, fat: 70, carb: 245 },
+    weights,
+    workouts: [...workouts].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+    records,
+    activity,
+    ...(wantActiveWorkout ? { 'workout:active': activeWorkout() } : {}),
+    counters: { prs: 14, posts: 9, formChecks: 2, scans: 11, photos: 4, checkins: 3, kudos: 37 },
+    badges: Object.fromEntries(
+      ['first_meal', 'first_workout', 'streak_3', 'streak_7', 'protein_day', 'water_day', 'first_post', 'first_scan', 'first_kudos', 'pro_member', 'meals_100', 'workouts_10', 'first_pr', 'prs_10', 'protein_7', 'first_checkin', 'first_form_check'].map((id, i) => [id, iso(110 - i * 6)]),
+    ),
+    [`log:${today}`]: todayLog,
+    [`water:${today}`]: 6,
+    favorites: [{ id: 'f1', text: 'Protein shake (1 ölçek)', macros: { kcal: 120, protein: 24, fat: 1.5, carb: 3 } }],
+    recent: todayLog.map(({ id, text, macros }) => ({ id, text, macros })),
+  };
+  for (let back = 1; back < 30; back++) {
+    if (back === 12 || back === 19) continue;
+    seed[`log:${dayKey(daysAgo(back))}`] = pastLog(back);
+    seed[`water:${dayKey(daysAgo(back))}`] = 5 + (back % 4);
+  }
+  return seed;
+}
+
+// ---- Sohbet ----
+const who = (id: string) => {
+  const p = people.find((x) => x.id === id)!;
+  return { username: p.username, role: p.role, avatar_url: p.avatar_url, xp: p.xp, tier: p.tier };
+};
+const msg = (id: number, user: string, mins: number, body: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  room_id: 'antrenmanlar',
+  user_id: user,
+  body,
+  kind: 'text',
+  macros: null,
+  meta: null,
+  image_path: null,
+  reply_to: null,
+  pinned: false,
+  hidden: false,
+  created_at: minsAgo(mins),
+  edited_at: null,
+  deleted_at: null,
+  client_id: null,
+  profiles: who(user),
+  ...extra,
+});
+export const messages = [
+  msg(101, 'u-4', 95, 'Akşam grubu, bugün bacak günü olanlar burada mı? 🦵'),
+  msg(102, 'u-2', 88, 'Buradayım hocam, squat 120 deneyeceğim bugün'),
+  msg(103, 'u-3', 80, 'Ben de RDL ağırlıklı gideceğim, belim biraz hassas'),
+  msg(104, 'u-4', 76, 'RDL yaparken bar bacağa yakın kalsın, kalçayı geriye it. Ağırlığı 2 hafta sabit tut.', { reply_to: 103 }),
+  msg(105, 'u-2', 40, 'Bitti 💪', {
+    kind: 'workout',
+    meta: {
+      title: 'Bacak günü',
+      minutes: 64,
+      sets: 16,
+      volume: 9840,
+      exercises: [
+        { name: 'Squat', best: '120 kg × 5' },
+        { name: 'Romanian deadlift', best: '100 kg × 8' },
+        { name: 'Leg extension', best: '60 kg × 12' },
+        { name: 'Standing calf raise', best: '80 kg × 15' },
+      ],
+      prs: ['Squat 120 kg'],
+      heat: { quads: 7, glutes: 5, hamstrings: 4, calves: 3 },
+    },
+  }),
+  msg(106, 'u-3', 34, 'Helal olsun, 120 temiz görünüyor!', { reply_to: 105 }),
+  msg(107, ME, 20, 'Ben push yaptım, bench 90 × 8 geldi sonunda 🔥'),
+  msg(108, 'u-6', 12, 'Yarın sabah 7de salona gelen var mı?'),
+  msg(109, 'u-5', 4, 'Ben varım, kardiyo + karın yapacağım'),
+];
+const reactions = [
+  { message_id: 105, user_id: 'u-3', emoji: '🔥' },
+  { message_id: 105, user_id: 'u-4', emoji: '🔥' },
+  { message_id: 105, user_id: ME, emoji: '💪' },
+  { message_id: 104, user_id: 'u-3', emoji: '👏' },
+  { message_id: 107, user_id: 'u-2', emoji: '🔥' },
+  { message_id: 107, user_id: 'u-3', emoji: '👏' },
+];
+
+// ---- Sunucu tabloları (sahte) ----
+// Check-in'ler: 8 hafta arayla üç kayıt, her birinde önden / yandan / arkadan örnek fotoğraf.
+const checkins = [
+  { back: 56, weight: 82.4, waist: 88, chest: 104, arm: 36, hip: 101, thigh: 60 },
+  { back: 28, weight: 80.6, waist: 85.5, chest: 103, arm: 36.5, hip: 99, thigh: 59 },
+  { back: 2, weight: 78.8, waist: 83, chest: 103, arm: 37, hip: 97.5, thigh: 58.5 },
+].map((c, i) => ({
+  id: `ci-${i}`,
+  user_id: ME,
+  week_start: dayKey(daysAgo(c.back + 3)),
+  created_at: iso(c.back, 9),
+  weight: c.weight,
+  waist: c.waist,
+  chest: c.chest,
+  arm: c.arm,
+  hip: c.hip,
+  thigh: c.thigh,
+  photos: ['front', 'side', 'back'].map((pose) => `${ME}/preview-${i}-${pose}.jpg`),
+  note: null,
+  coach_note: i === 1 ? 'Bel 2,5 cm inmiş, güzel gidiyor.' : null,
+  reviewed_at: i === 1 ? iso(c.back - 1) : null,
+}));
+
+export function previewTables(): Record<string, Record<string, unknown>[]> {
+  const all = tables();
+  for (const t of emptyTables) all[t] = [];
+  return all;
+}
+
+function tables(): Record<string, Record<string, unknown>[]> {
+  return {
+    checkins,
+    form_checks: [],
+    profiles: people,
+    user_data: Object.entries(localSeed())
+      .filter(([k]) => !k.startsWith('device:'))
+      .map(([key, value]) => ({ user_id: ME, key, value })),
+    messages: messages.flatMap((m) => [m, ...['genel', 'ogunler', 'koca-sor', 'pro'].map((room) => ({ ...m, room_id: room }))]),
+    message_reactions: reactions,
+    follows: people.filter((p) => p.id !== ME).map((p) => ({ follower_id: ME, followee_id: p.id, created_at: iso(30), user: { id: p.id, username: p.username, avatar_url: null, tier: p.tier } })),
+    blocks: [],
+    message_hides: [],
+    chat_reads: [],
+  };
+}
+
+const league = people
+  .map((p, i) => ({ rank: 0, user_id: p.id, username: p.username, avatar_url: null, tier: p.tier, points: [612, 744, 538, 0, 391, 455][i], is_me: p.id === ME, division: 3, size: 20, week: dayKey(daysAgo(new Date().getDay() || 7)) }))
+  .filter((r) => r.points > 0)
+  .concat(
+    ['ayse.k', 'can_lifts', 'ozan', 'deniz.fit', 'melis_', 'emre.ptr'].map((u, i) => ({ rank: 0, user_id: `x-${i}`, username: u, avatar_url: null, tier: 'free', points: 520 - i * 55, is_me: false, division: 3, size: 20, week: '' })),
+  )
+  .sort((a, b) => b.points - a.points)
+  .map((r, i) => ({ ...r, rank: i + 1 }));
+
+export function previewRpc(name: string): unknown {
+  switch (name) {
+    case 'room_previews':
+      return [
+        { room_id: 'duyurular', last_at: minsAgo(60 * 26), last_kind: 'text', last_body: 'Yeni sezon ödülleri açıklandı 🏆', last_user: 'coach.kaan', pinned_body: null },
+        { room_id: 'genel', last_at: minsAgo(9), last_kind: 'text', last_body: 'Günaydın, bugün kim ne çalışıyor?', last_user: 'elif_fit', pinned_body: null },
+        { room_id: 'ogunler', last_at: minsAgo(31), last_kind: 'meal', last_body: 'Tavuk, pilav, salata', last_user: 'baris_gym', pinned_body: null },
+        { room_id: 'antrenmanlar', last_at: minsAgo(4), last_kind: 'text', last_body: 'Ben varım, kardiyo + karın yapacağım', last_user: 'zeynep.run', pinned_body: null },
+        { room_id: 'koca-sor', last_at: minsAgo(140), last_kind: 'text', last_body: 'Deload haftası ne zaman yapılmalı?', last_user: 'mert.lifts', pinned_body: 'Soruların hafta içi 24 saat içinde yanıtlanır.' },
+        { room_id: 'pro', last_at: minsAgo(55), last_kind: 'workout', last_body: 'Push günü', last_user: 'mert.lifts', pinned_body: null },
+      ];
+    case 'room_unread':
+      return [
+        { room_id: 'genel', unread: 3, notify: 'mentions', last_read_id: 0 },
+        { room_id: 'antrenmanlar', unread: 2, notify: 'all', last_read_id: 0 },
+      ];
+    case 'room_seen_upto':
+      return 109;
+    case 'public_profile':
+      return [{ ...people[1], streak: 23, week_workouts: 4, followers: 182, following: 64, is_following: true, follows_me: true, kudos_today: false }];
+    case 'athlete_stats':
+      return {
+        visible: true,
+        workouts: 214,
+        division: 3,
+        week_points: 744,
+        bests: [
+          { exercise_id: 'squat', e1rm: 140, updated_at: iso(1) },
+          { exercise_id: 'bench_press', e1rm: 112.5, updated_at: iso(6) },
+          { exercise_id: 'deadlift', e1rm: 185, updated_at: iso(10) },
+        ],
+        volume: Array.from({ length: 12 }, (_, i) => ({ week: dayKey(daysAgo((11 - i) * 7)), volume: 18000 + ((i * 3779) % 9000), workouts: 3 + (i % 3) })),
+      };
+    case 'leaderboard_top':
+      return league.map((r) => ({ rank: r.rank, user_id: r.user_id, username: r.username, avatar_url: null, tier: r.tier, value: Math.round(r.points / 30), is_me: r.is_me }));
+    case 'my_league':
+      return league;
+    case 'my_week_points':
+      return [
+        { kind: 'workout', points: 360 },
+        { kind: 'nutrition', points: 168 },
+        { kind: 'weight', points: 40 },
+        { kind: 'streak', points: 44 },
+      ];
+    case 'my_duels':
+      return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 412, their_points: 455 }];
+    case 'my_league_result':
+      return [];
+    default:
+      return null;
+  }
+}
