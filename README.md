@@ -51,5 +51,17 @@ npx expo start
 13. **Lig ve düello:** `0031_competition.sql` çalıştırmadan önce Supabase > Database > Extensions'tan `pg_cron`'u aç (haftalık kapanış ve pazar bildirimi bununla çalışır).
 14. **Instagram hikâyesi paylaşımı:** developers.facebook.com'da bir uygulama oluştur, App ID'yi `EXPO_PUBLIC_FACEBOOK_APP_ID` olarak EAS'e ekle (gizli değildir). Yoksa paylaşım normal menüyle çalışır. Sadece EAS build'de çalışır, Expo Go'da çalışmaz.
 
+## Önizleme modu ve ekran görüntüleri
+
+`EXPO_PUBLIC_PREVIEW=1` ile derlenen web sürümü gerçek ekranları örnek verilerle açar. Supabase'e hiç bağlanmaz: `lib/supabase.ts` bu bayrakla `lib/preview/mockSupabase.ts` içindeki sahte istemciyi kullanır, örnek veriler `lib/preview/fixtures.ts` içindedir ve cihaz deposuna bir kez yazılır. Bayrak verilmeyen derlemelerde (uygulama mağazası, EAS) hiçbir şey değişmez.
+
+```bash
+npm run screenshots                                   # derler, screenshots/ klasörüne PNG yazar (440x956)
+npm run screenshots -- --only bugun,profil --no-build # sadece seçili ekranlar, derlemeden
+npm run screenshots -- --out ./ekranlar               # başka klasöre
+```
+
+Ekran listesi `scripts/screenshots/screens.json` dosyasındadır (`click` ile bir öğeye basılıp açılan pencere de çekilebilir). Tarayıcı olarak önce Playwright denenir (`npm i -D playwright && npx playwright install chromium`); yoksa Qt WebEngine kullanılır (Ubuntu: `apt install python3-pyqt6.qtwebengine python3-pyqt6.sip xvfb`).
+
 ## Sıradaki adımlar
 - Ana ekran widget'ı (geliştirme derlemesi ve native kod gerektirir)

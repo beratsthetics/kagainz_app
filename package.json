@@ -70,7 +70,8 @@
     "typecheck": "tsc --noEmit",
     "check:migrations": "node scripts/migrations.mjs check",
     "migrations:list": "node scripts/migrations.mjs list",
-    "migrations:bundle": "node scripts/migrations.mjs bundle"
+    "migrations:bundle": "node scripts/migrations.mjs bundle",
+    "screenshots": "node scripts/screenshots/run.mjs"
   },
   "private": true
 }
