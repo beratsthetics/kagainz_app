@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/T';
 import { Body, Button, Card, Icon, PressScale, Row, Sheet, type IconName } from '@/components/ui';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import {
   canReadChannel,
@@ -25,15 +25,16 @@ import { useRoomPreviews } from '@/lib/roomPreviews';
 import { makeStyles, useColors } from '@/lib/theme';
 import { useUnread } from '@/lib/unread';
 
-const ICONS: Record<string, IconName> = {
-  duyurular: { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' },
-  genel: { ios: 'globe', android: 'public', web: 'public' },
-  ogunler: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
-  antrenmanlar: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
-  'koca-sor': { ios: 'questionmark.circle', android: 'help', web: 'help' },
-  pro: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' },
-  plus: { ios: 'crown.fill', android: 'workspace_premium', web: 'workspace_premium' },
-  max: { ios: 'diamond.fill', android: 'diamond', web: 'diamond' },
+// Her kanalın kendi ikonu ve rengi: liste bir bakışta okunsun.
+const CHANNEL_LOOK: Record<string, { icon: IconName; tint: string }> = {
+  duyurular: { icon: { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' }, tint: '#FBBF24' },
+  genel: { icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }, tint: '#60A5FA' },
+  ogunler: { icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' }, tint: '#4ADE80' },
+  antrenmanlar: { icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }, tint: '#FB923C' },
+  'koca-sor': { icon: { ios: 'questionmark.bubble.fill', android: 'contact_support', web: 'contact_support' }, tint: '#A78BFA' },
+  pro: { icon: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' }, tint: tierColors.pro[0] },
+  plus: { icon: { ios: 'crown.fill', android: 'workspace_premium', web: 'workspace_premium' }, tint: tierColors.plus[0] },
+  max: { icon: { ios: 'diamond.fill', android: 'diamond', web: 'diamond' }, tint: tierColors.max[0] },
 };
 const FALLBACK_ICON: IconName = { ios: 'bubble.left.fill', android: 'chat', web: 'chat' };
 const LOCK: IconName = { ios: 'lock.fill', android: 'lock', web: 'lock' };
@@ -44,6 +45,19 @@ function groupNote(group: ChannelGroup, state: GroupState): string | null {
   if (group === 'public') return null;
   if (state === 'member') return 'Üyesin';
   return group === 'max' ? 'Kilitli · önizleme açık' : 'Kilitli';
+}
+
+// Kanal ikonu: kanalın renginde yumuşak zemin, ince kenar ve aynı renkte ikon. Kilitliyse gri.
+function ChannelIcon({ id, open }: { id: string; open: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const look = CHANNEL_LOOK[id];
+  const tint = open ? (look?.tint ?? colors.accentBright) : colors.textMuted;
+  return (
+    <View style={[styles.icon, { backgroundColor: open ? tint + '24' : colors.surfaceAlt, borderColor: open ? tint + '40' : colors.border }]}>
+      <Icon name={look?.icon ?? FALLBACK_ICON} size={19} color={tint} />
+    </View>
+  );
 }
 
 export function ChannelList() {
@@ -88,16 +102,14 @@ export function ChannelList() {
                   <View key={c.id} style={[styles.row, i > 0 && styles.divider]}>
                     <PressScale
                       accessibilityRole="button"
-                      accessibilityLabel={`#${c.name}`}
+                      accessibilityLabel={tx(c.name)}
                       onPress={() => (open ? router.push(`/chat/${c.id}`) : lockedMax ? setPreview(c) : router.push('/plans'))}>
                       <Row gap={spacing.md}>
-                        <View style={[styles.icon, { backgroundColor: open ? colors.accentSoft : colors.surfaceAlt }]}>
-                          <Icon name={ICONS[c.id] ?? FALLBACK_ICON} size={18} color={open ? colors.accentBright : colors.textMuted} />
-                        </View>
+                        <ChannelIcon id={c.id} open={open} />
                         <View style={{ flex: 1, gap: 2 }}>
                           <Row style={{ justifyContent: 'space-between' }} gap={spacing.sm}>
-                            <Text raw numberOfLines={1} style={[styles.name, !open && { color: colors.textMuted }]}>
-                              # {c.name}
+                            <Text numberOfLines={1} style={[styles.name, !open && { color: colors.textMuted }]}>
+                              {c.name}
                             </Text>
                             {time ? <Text style={styles.time}>{time}</Text> : !open ? <Icon name={LOCK} size={13} color={colors.textMuted} /> : null}
                           </Row>
@@ -132,7 +144,7 @@ export function ChannelList() {
         );
       })}
 
-      <Sheet visible={preview != null} onClose={() => setPreview(null)} title={preview ? `# ${preview.name}` : undefined}>
+      <Sheet visible={preview != null} onClose={() => setPreview(null)} title={preview ? tx(preview.name) : undefined}>
         {preview && (
           <View style={{ gap: spacing.md }}>
             <Body muted>{tx(preview.description)}</Body>
@@ -169,7 +181,7 @@ const useStyles = makeStyles((colors) => ({
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
   row: { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  icon: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   time: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   line: { flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },

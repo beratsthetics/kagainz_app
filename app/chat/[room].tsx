@@ -142,7 +142,7 @@ export default function ChatRoomScreen() {
   const join = useJoinStep();
   const me = session?.user.id;
   const staff = isStaff(profile?.role);
-  // Kanalın yazma kuralı (0037 can_write_room): #duyurular sadece koç, #koça-sor Pro ve üstü.
+  // Kanalın yazma kuralı (0037 can_write_room): Duyurular sadece koç, Koça sor Pro ve üstü.
   const channel = channelById(room);
   const writable = !channel || canWriteChannel(channel, tier, staff);
   const [messages, setMessages] = useState<Message[]>([]);
