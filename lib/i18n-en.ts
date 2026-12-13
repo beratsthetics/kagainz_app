@@ -505,6 +505,7 @@ export const EN: Record<string, string> = {
   "Gizlemeyi kaldır": "Unhide",
   "24 saat sustur": "Mute for 24 hours",
   "Mesajı sil": "Delete message",
+  "Bu mesaj gönderilemez. Küfür ve hakaret içeren mesajlara izin verilmiyor.": "This message can't be sent. Swearing and insults aren't allowed.",
   "Profilini gör": "View profile",
   "Şikayet et": "Report",
   "Kullanıcıyı engelle": "Block user",
