@@ -146,7 +146,7 @@ function MemberProfile() {
           {profile?.username ? (
             <Row gap={spacing.sm}>
               <View style={{ flex: 1 }}>
-                <Button title="Herkese açık profil" variant="outline" onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })} />
+                <Button title="Açık profilim" variant="outline" onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })} />
               </View>
               <View style={{ flex: 1 }}>
                 <Button title="Arkadaşlar" variant="outline" onPress={() => router.push('/friends')} />

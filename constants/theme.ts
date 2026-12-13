@@ -1,5 +1,5 @@
 // Kagainz (kagainz.com) görünümü: siyah zemin, ince grid, beyaz ana buton,
-// dar ve kalın büyük harf başlıklar, sayılar için mono yazı. Üstüne mavi parıltı ve renkli makro vurguları.
+// dar ve kalın büyük harf başlıklar, sayılar için kalın Inter. Üstüne mavi parıltı ve renkli makro vurguları.
 // Sitedeki güneş/ay düğmesi gibi açık tema da var; renkleri ekranlarda useColors() ile al.
 import type { Tier } from '@/lib/tiers';
 
@@ -89,7 +89,9 @@ export const fonts = {
   displayMedium: 'Oswald_600SemiBold',
   body: 'Inter_400Regular',
   bodyBold: 'Inter_600SemiBold',
-  mono: 'JetBrainsMono_500Medium',
+  // Sayılar için: eskiden JetBrains Mono'ydu; İlerleme ekranındaki gibi Inter kalın yazıya geçildi.
+  // Hizalı rakam gereken yerde fontVariant: ['tabular-nums'] eklenir (Mono bileşeni ekler).
+  mono: 'Inter_600SemiBold',
 };
 
 // Yazı boyu ölçeği: ekranlarda bu adımların dışına (12.5, 17 gibi) çıkma.

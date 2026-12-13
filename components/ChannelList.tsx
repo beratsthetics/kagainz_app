@@ -40,7 +40,7 @@ const CHANNEL_LOOK: Record<string, { icon: IconName; tint: string }> = {
 const FALLBACK_ICON: IconName = { ios: 'bubble.left.fill', android: 'chat', web: 'chat' };
 const LOCK: IconName = { ios: 'lock.fill', android: 'lock', web: 'lock' };
 
-const GROUP_TITLE: Record<ChannelGroup, string> = { public: 'HERKESE AÇIK', pro: 'PRO', max: 'MAX' };
+const GROUP_TITLE: Record<ChannelGroup, string> = { public: 'Herkese açık', pro: 'Pro', max: 'Max' };
 
 function groupNote(group: ChannelGroup, state: GroupState): string | null {
   if (group === 'public') return null;
@@ -80,7 +80,7 @@ export function ChannelList() {
         return (
           <View key={section.group} style={{ gap: spacing.xs }}>
             <Row style={{ justifyContent: 'space-between', paddingHorizontal: spacing.xs }}>
-              <Text style={styles.groupTitle}>{section.group === 'public' ? tx('Herkese açık').toLocaleUpperCase() : GROUP_TITLE[section.group]}</Text>
+              <Text style={styles.groupTitle}>{section.group === 'public' ? tx('Herkese açık') : GROUP_TITLE[section.group]}</Text>
               {section.group === 'public' && connected && count > 0 ? (
                 <Row gap={6}>
                   <View style={styles.dot} />
@@ -177,7 +177,7 @@ export function ChannelList() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  groupTitle: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1, color: colors.textMuted },
+  groupTitle: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   groupNote: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
   row: { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md },

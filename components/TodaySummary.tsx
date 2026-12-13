@@ -239,7 +239,7 @@ function Tile({
         )}
       </Row>
       <View style={{ gap: 2 }}>
-        <Text raw style={styles.tileLabel}>{tx(label).toLocaleUpperCase(locale())}</Text>
+        <Text raw style={styles.tileLabel}>{tx(label)}</Text>
         <Text raw numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tileValue, accent && { color: colors.accentBright }]}>
           {value}
         </Text>
@@ -275,7 +275,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.sheen,
   },
-  tileLabel: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, color: colors.textMuted },
+  tileLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   tileNote: { flexShrink: 1, fontFamily: fonts.body, fontSize: 12, color: colors.textDim },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 11 },

@@ -1585,7 +1585,14 @@ function WorkoutCard({ meta }: { meta: WorkoutMeta }) {
   const stats = [
     minutes != null && { label: 'Süre', value: tx('{0} dk', [minutes]) },
     { label: 'Set', value: `${meta.sets}` },
-    { label: 'Hacim', value: tx('{0} kg', [meta.volume.toLocaleString(locale())]) },
+    // 10.000 kg üstü üç kutuya sığmıyor; ton olarak yazılır (profildeki hacim gibi).
+    {
+      label: 'Hacim',
+      value:
+        meta.volume >= 1000
+          ? tx('{0} t', [(meta.volume / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 })])
+          : tx('{0} kg', [meta.volume.toLocaleString(locale())]),
+    },
   ].filter(Boolean) as { label: string; value: string }[];
   const shown = meta.exercises.slice(0, 5);
   const more = meta.exercises.length - shown.length;
@@ -1791,7 +1798,7 @@ const useStyles = makeStyles((colors) => ({
   quoteText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   workout: { gap: 10, minWidth: 236, paddingTop: 2 },
   workoutIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.accentBright },
+  workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
   workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   workoutStat: { flex: 1, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, gap: 2 },
   workoutStatValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] },

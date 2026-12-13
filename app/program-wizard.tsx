@@ -130,9 +130,9 @@ export default function ProgramWizard() {
           <Input value={weight} onChangeText={setWeight} keyboardType="decimal-pad" suffix="kg" placeholder="78" />
           <Label>Tahmini yağ oranı (isteğe bağlı)</Label>
           <Input value={fat} onChangeText={setFat} keyboardType="decimal-pad" suffix="%" placeholder="18" />
-          <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+          <Row gap={6}>
             {FAT_QUICK.map((f) => (
-              <Chip key={f} label={`%${f}`} active={num(fat) === f} onPress={() => setFat(String(f))} />
+              <Chip fill key={f} label={`%${f}`} active={num(fat) === f} onPress={() => setFat(String(f))} />
             ))}
           </Row>
           <Body muted style={{ fontSize: 13 }}>

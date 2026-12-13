@@ -194,7 +194,7 @@ function ZoneLine({ label, color }: { label: string; color: string }) {
   return (
     <Row gap={spacing.xs} style={{ paddingVertical: 4 }}>
       <View style={[styles.zoneRule, { backgroundColor: `${color}66` }]} />
-      <Text style={[styles.zone, { color }]}>{tx(label).toLocaleUpperCase(locale())}</Text>
+      <Text style={[styles.zone, { color }]}>{tx(label)}</Text>
       <View style={[styles.zoneRule, { backgroundColor: `${color}66` }]} />
     </Row>
   );
@@ -420,7 +420,7 @@ const useStyles = makeStyles((colors) => ({
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   sent: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success },
-  zone: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1, textAlign: 'center' },
+  zone: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: 'center' },
   resultText: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   row: {
     flexDirection: 'row',
