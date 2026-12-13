@@ -73,7 +73,8 @@ export function LevelFrame({ xp, radius, style, children }: { xp: number | null 
 }
 
 // Profilde: seviye adı, bir sonraki seviyeye kalan XP ve ilerleme çubuğu.
-export function LevelProgress({ xp }: { xp: number | null | undefined }) {
+// plain: seviye renkleri yerine sade mavi (sohbet ekranındaki kilit paneli gibi yerlerde).
+export function LevelProgress({ xp, plain }: { xp: number | null | undefined; plain?: boolean }) {
   const colors = useColors();
   const level = levelOf(xp);
   const band = bandOf(level);
@@ -84,12 +85,12 @@ export function LevelProgress({ xp }: { xp: number | null | undefined }) {
   return (
     <View style={{ alignSelf: 'stretch', gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: band.color }}>{tx(band.name)}</Text>
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: plain ? colors.text : band.color }}>{tx(band.name)}</Text>
         <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted }}>{done ? tx('En üst seviye · {0} XP', [value]) : tx('{0} / {1} XP', [value, to])}</Text>
       </View>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, overflow: 'hidden' }}>
         <LinearGradient
-          colors={band.frame ?? [band.color, band.color]}
+          colors={plain ? [colors.accent, colors.accent] : (band.frame ?? [band.color, band.color])}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={{ height: 6, width: done ? '100%' : `${Math.min(100, ((value - from) / (to - from)) * 100)}%` }}

@@ -1903,7 +1903,7 @@ export const EN: Record<string, string> = {
   "Sade": "Plain",
   "Kareli": "Grid",
   "Mavi elektrik": "Blue electric",
-  "Mor aurora": "Purple aurora",
+  "Yeşil aurora": "Green aurora",
   "Altın ışıltı": "Golden glow",
   "SANA ÖZEL PROGRAM": "YOUR PERSONAL PROGRAM",
   "Vücudun": "Your body",
