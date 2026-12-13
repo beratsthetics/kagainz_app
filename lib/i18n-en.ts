@@ -2,7 +2,6 @@
 export const EN: Record<string, string> = {
   "Kanallar": "Channels",
   "Akış": "Feed",
-  "Mesajlar": "Messages",
   "{0} kişi çevrimiçi": "{0} online",
   "Üyesin": "Member",
   "Kilitli": "Locked",

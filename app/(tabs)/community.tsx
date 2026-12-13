@@ -10,28 +10,20 @@ import { Body, Button, Card, Heading, Icon, IconBox, PressScale, Reveal, Row, Sc
 import { spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
 import { tx } from '@/lib/i18n';
-import { hasFeature } from '@/lib/tiers';
 import { makeStyles, useColors } from '@/lib/theme';
 
 type Tab = 'channels' | 'feed';
 
-// Sağ üstteki Mesajlar düğmesi: koça koç paneli, Max üyeye koç sohbeti, diğerlerine paketler.
-function MessagesButton() {
+// Sağ üstteki koç paneli düğmesi: sadece koçlara görünür. Üyelerin koçla birebir sohbeti yok;
+// koça soru #koça-sor kanalından sorulur.
+function CoachButton() {
   const colors = useColors();
   const styles = useStyles();
-  const { tier, isCoach } = useAuth();
-  const dmOpen = hasFeature(tier, 'coach_dm') || isCoach;
+  const { isCoach } = useAuth();
+  if (!isCoach) return null;
   return (
-    <PressScale
-      accessibilityLabel={tx(isCoach ? 'Koç paneli' : 'Mesajlar')}
-      onPress={() => router.push(isCoach ? '/coach' : dmOpen ? '/dm/me' : '/plans')}
-      style={styles.msgBtn}>
+    <PressScale accessibilityLabel={tx('Koç paneli')} onPress={() => router.push('/coach')} style={styles.msgBtn}>
       <Icon name={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }} size={18} color={colors.text} />
-      {!dmOpen && (
-        <View style={styles.msgLock}>
-          <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={9} color={colors.textMuted} />
-        </View>
-      )}
     </PressScale>
   );
 }
@@ -49,7 +41,7 @@ export default function CommunityScreen() {
           title="Topluluk"
           right={
             <Row gap={spacing.sm}>
-              <MessagesButton />
+              <CoachButton />
               <ProfileButton />
             </Row>
           }
@@ -112,19 +104,6 @@ const useStyles = makeStyles((colors) => ({
     height: 42,
     borderRadius: 21,
     backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  msgLock: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
