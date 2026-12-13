@@ -52,3 +52,21 @@ test('pointsToPass', () => {
   assert.equal(pointsToPass([90, 70, 70], 1), 21);
   assert.equal(pointsToPass([90, 70, 70], 2), 1);
 });
+
+test('duelRecord: bitenleri sayar, açık davetleri saymaz', async () => {
+  const { duelRecord } = await import('./league.ts');
+  const now = new Date('2026-12-13T12:00:00Z');
+  const past = { starts_at: '2026-12-01T00:00:00Z', ends_at: '2026-12-08T00:00:00Z' };
+  const r = duelRecord(
+    [
+      { ...past, my_points: 50, their_points: 20 },
+      { ...past, my_points: 10, their_points: 30 },
+      { ...past, my_points: 15, their_points: 15 },
+      { starts_at: '2026-12-10T00:00:00Z', ends_at: '2026-12-17T00:00:00Z', my_points: 5, their_points: 0 },
+      { starts_at: null, ends_at: null, my_points: 0, their_points: 0 },
+    ],
+    now,
+  );
+  assert.deepEqual(r, { won: 1, lost: 1, draw: 1, live: 1 });
+  assert.deepEqual(duelRecord([], now), { won: 0, lost: 0, draw: 0, live: 0 });
+});

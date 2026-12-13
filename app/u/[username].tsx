@@ -7,10 +7,11 @@ import { shownXp } from '@/lib/levels';
 
 import { AvatarRing } from '@/components/BadgeMedal';
 import { TrophyShelf } from '@/components/TrophyShelf';
-import { Avatar, Body, Button, Card, EmptyState, Label, PressScale, Reveal, Row, Screen, SkeletonList, Tag, TierBadge } from '@/components/ui';
+import { Avatar, Body, Button, Card, EmptyState, ErrorState, Label, PressScale, Reveal, Row, Screen, Sheet, SkeletonList, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useProgress } from '@/lib/progress';
+import { REPORT_REASONS, reportUser, setBlocked, useIsBlocked, type ReportReason } from '@/lib/moderation';
 import { KUDOS, sendKudos, setFollowing, usePublicProfile } from '@/lib/social';
 import { useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
@@ -20,10 +21,12 @@ export default function UserProfile() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const { session } = useAuth();
   const { bump } = useProgress();
-  const { profile, setProfile, error } = usePublicProfile(username);
+  const { profile, setProfile, error, reload } = usePublicProfile(username);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const me = session?.user.id;
+  const [blocked, setBlockedState] = useIsBlocked(me, profile?.id);
 
   if (profile === undefined) {
     return (
@@ -32,10 +35,17 @@ export default function UserProfile() {
       </Screen>
     );
   }
+  if (!profile && error) {
+    return (
+      <Screen edges={[]}>
+        <ErrorState title="Profil açılamadı" body={error} onRetry={reload} />
+      </Screen>
+    );
+  }
   if (!profile) {
     return (
       <Screen edges={[]}>
-        <EmptyState icon={{ ios: 'person.crop.circle.badge.questionmark', android: 'person_search', web: 'person_search' }} title="Kullanıcı bulunamadı" body={error ?? undefined} />
+        <EmptyState icon={{ ios: 'person.crop.circle.badge.questionmark', android: 'person_search', web: 'person_search' }} title="Kullanıcı bulunamadı" body="Kullanıcı adı değişmiş ya da hesap silinmiş olabilir." />
       </Screen>
     );
   }
@@ -51,6 +61,30 @@ export default function UserProfile() {
     setBusy(false);
     if (err) return setNotice(err);
     setProfile({ ...profile, is_following: next, followers: profile.followers + (next ? 1 : -1) });
+  }
+
+  async function report(reason: ReportReason) {
+    if (!me || !profile) return;
+    setReportOpen(false);
+    const err = await reportUser(me, profile.id, reason);
+    setNotice(err ?? 'Şikayetin moderatörlere iletildi. Teşekkürler.');
+  }
+
+  async function toggleBlock() {
+    if (!me || !profile) return;
+    setBusy(true);
+    setNotice(null);
+    const next = !blocked;
+    const err = await setBlocked(me, profile.id, next);
+    if (!err && next && profile.is_following) {
+      // Engellenen kişiyi takipten de çıkar; takip listesinde kalmasın.
+      await setFollowing(me, profile.id, false);
+      setProfile({ ...profile, is_following: false, followers: profile.followers - 1 });
+    }
+    setBusy(false);
+    if (err) return setNotice(err);
+    setBlockedState(next);
+    setNotice(next ? 'Engellendi. Sohbette mesajlarını görmeyeceksin.' : 'Engel kaldırıldı.');
   }
 
   async function kudos(emoji: (typeof KUDOS)[number]) {
@@ -94,13 +128,13 @@ export default function UserProfile() {
         <TrophyShelf userId={profile.id} />
       </Reveal>
 
-      {!self && me && (
+      {!self && me && !blocked && (
         <Reveal index={2}>
           <Button title={profile.is_following ? 'Takibi bırak' : 'Takip et'} variant={profile.is_following ? 'outline' : 'primary'} loading={busy} onPress={toggleFollow} />
         </Reveal>
       )}
 
-      {!self && me && (
+      {!self && me && !blocked && (
         <Reveal index={3}>
           <Card>
             <Label>Tebrik et</Label>
@@ -130,6 +164,34 @@ export default function UserProfile() {
       )}
 
       {notice && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>{notice}</Text>}
+
+      {!self && me && (
+        <Row gap={spacing.lg} style={{ justifyContent: 'center' }}>
+          {!blocked && (
+            <PressScale onPress={() => setReportOpen(true)} style={{ paddingVertical: spacing.sm }}>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>Şikayet et</Text>
+            </PressScale>
+          )}
+          <PressScale onPress={toggleBlock} disabled={busy || blocked == null} style={{ paddingVertical: spacing.sm }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: blocked ? colors.textMuted : colors.danger }}>
+              {blocked ? 'Engeli kaldır' : 'Engelle'}
+            </Text>
+          </PressScale>
+        </Row>
+      )}
+
+      <Sheet visible={reportOpen} onClose={() => setReportOpen(false)} title="Neden şikayet ediyorsun?">
+        <View style={{ gap: spacing.sm }}>
+          {REPORT_REASONS.map(([key, label]) => (
+            <PressScale key={key} onPress={() => report(key)}>
+              <View style={{ paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt }}>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{label}</Text>
+              </View>
+            </PressScale>
+          ))}
+          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler koçlara gider; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
+        </View>
+      </Sheet>
 
       {self && <Button title="Arkadaşlarını gör" variant="outline" arrow onPress={() => router.push('/friends')} />}
       {profile.streak == null && profile.week_workouts == null && (

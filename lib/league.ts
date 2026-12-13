@@ -59,3 +59,13 @@ export function pointsToPass(points: number[], myIndex: number) {
   if (myIndex <= 0) return null;
   return points[myIndex - 1] - points[myIndex] + 1;
 }
+
+// Profil istatistiği: bitmiş düellolardan galibiyet/mağlubiyet/beraberlik ve süren düello sayısı.
+export function duelRecord(duels: Parameters<typeof duelState>[0][], now: Date) {
+  const r = { won: 0, lost: 0, draw: 0, live: 0 };
+  for (const d of duels) {
+    const s = duelState(d, now);
+    if (s !== 'open') r[s] += 1;
+  }
+  return r;
+}

@@ -32,6 +32,7 @@ import {
   Screen,
   Segmented,
   Sheet,
+  Skeleton,
   TierBadge,
   type IconName,
 } from '@/components/ui';
@@ -40,6 +41,8 @@ import { useAuth } from '@/lib/auth';
 import { HEALTH_NAME, useHealth } from '@/lib/health';
 import { useDaily } from '@/lib/daily';
 import { useLeaderboardVisible } from '@/lib/leaderboard';
+import { useDuels, useLeague, useWeekPoints } from '@/lib/competition';
+import { DIVISION_COLORS, DIVISIONS, duelRecord } from '@/lib/league';
 import { pickImage, removeAvatar, uploadAvatar } from '@/lib/media';
 import { BADGES, useProgress } from '@/lib/progress';
 import { TIER_INFO } from '@/lib/tiers';
@@ -131,7 +134,8 @@ export default function ProfileScreen() {
         <TrophyShelf userId={session.user.id} />
       </Reveal>
 
-      <Reveal index={2}>
+      <Reveal index={2} style={{ gap: spacing.md }}>
+        <CompetitionStats />
         <Showcase />
       </Reveal>
 
@@ -224,16 +228,85 @@ function DeleteAccount() {
   );
 }
 
-function Summary({ value, label, emoji, onPress }: { value: string; label: string; emoji: string; onPress?: () => void }) {
+function Summary({ value, label, emoji, color, onPress }: { value: string; label: string; emoji: string; color?: string; onPress?: () => void }) {
   const styles = useStyles();
   return (
     <PressScale flex onPress={onPress} style={styles.summary}>
       <Emoji char={emoji} size={22} />
-      <Text raw style={styles.summaryValue}>
+      <Text raw numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.summaryValue, color ? { color } : null]}>
         {value}
       </Text>
       <Label>{label}</Label>
     </PressScale>
+  );
+}
+
+// Rekabet özeti: lig, bu haftaki puan ve düello karnesi (sunucudaki 0031 verisinden).
+function CompetitionStats() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { rows, error: leagueError, reload: reloadLeague } = useLeague();
+  const { total, loaded } = useWeekPoints();
+  const { duels, error: duelError, reload: reloadDuels } = useDuels();
+  const me = rows?.find((r) => r.is_me);
+  const rec = duelRecord(duels ?? [], new Date());
+  const played = rec.won + rec.lost + rec.draw;
+  const error = leagueError || duelError;
+
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Label>Rekabet</Label>
+        <PressScale onPress={() => router.push('/league')}>
+          <Text style={styles.publicText}>Lige git</Text>
+        </PressScale>
+      </Row>
+      {error && rows == null && duels == null ? (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Body muted style={{ fontSize: 13, flex: 1 }}>Rekabet bilgileri yüklenemedi.</Body>
+          <PressScale
+            onPress={() => {
+              reloadLeague();
+              reloadDuels();
+            }}>
+            <Text style={styles.publicText}>Tekrar dene</Text>
+          </PressScale>
+        </Row>
+      ) : rows == null || duels == null ? (
+        <Row gap={spacing.sm}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={{ flex: 1 }}>
+              <Skeleton height={64} radius={radius.md} />
+            </View>
+          ))}
+        </Row>
+      ) : (
+        <>
+          <Row gap={spacing.sm}>
+            <Summary
+              value={me ? tx(DIVISIONS[me.division]) : '–'}
+              label={me ? tx('{0}. sıra', [me.rank]) : 'Lig'}
+              emoji="🏆"
+              color={me ? DIVISION_COLORS[me.division] : undefined}
+              onPress={() => router.push('/league')}
+            />
+            <Summary value={loaded ? `${total}` : '–'} label="Bu hafta puan" emoji="⚡" onPress={() => router.push('/league')} />
+            <Summary value={`${rec.won}-${rec.lost}-${rec.draw}`} label="Düello G-M-B" emoji="⚔️" onPress={() => router.push('/duel')} />
+          </Row>
+          {!me && <Body muted style={{ fontSize: 13 }}>Bu hafta bir antrenman kaydet, lige katıl.</Body>}
+          {me && played === 0 && rec.live === 0 && (
+            <PressScale onPress={() => router.push('/duel')}>
+              <Body muted style={{ fontSize: 13 }}>Henüz düello yok. Bir arkadaşını 7 günlük düelloya çağır.</Body>
+            </PressScale>
+          )}
+          {rec.live > 0 && (
+            <Body muted style={{ fontSize: 13 }}>
+              {tx('{0} düello sürüyor.', [rec.live])}
+            </Body>
+          )}
+        </>
+      )}
+    </Card>
   );
 }
 
