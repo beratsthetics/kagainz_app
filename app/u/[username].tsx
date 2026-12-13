@@ -118,7 +118,7 @@ export default function UserProfile() {
         </View>
       </Reveal>
 
-      <Reveal index={1}>
+      <Reveal index={1} style={{ gap: spacing.md }}>
         <Row gap={spacing.sm}>
           <Box label="Takipçi" value={profile.followers} />
           <Box label="Takip" value={profile.following} />
