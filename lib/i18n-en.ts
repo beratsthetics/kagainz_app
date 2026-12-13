@@ -1322,7 +1322,7 @@ export const EN: Record<string, string> = {
   "2 haftada bir video form check ve yorum": "Video form check and feedback every 2 weeks",
   "Fotoğraftan makro tahmini (ayda 30)": "Macro estimates from photos (30 a month)",
   "Plus üyelere özel chat": "Plus-only chat",
-  "Birebir koçluk": "One-on-one coaching",
+  "Kagainz form yorumlama": "Kagainz form review",
   "Plus'taki her şey": "Everything in Plus",
   "Koçla birebir mesajlaşma": "One-on-one messaging with a coach",
   "Haftada bir form check": "Weekly form check",
