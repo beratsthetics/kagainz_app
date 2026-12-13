@@ -87,7 +87,7 @@ export function VoiceRecordButton({
 
   return (
     <Pressable onPressIn={start} onPressOut={finish} style={[style, state.isRecording && { backgroundColor: colors.danger, transform: [{ scale: 1.15 }] }]}>
-      <Icon name={{ ios: 'mic.fill', android: 'mic', web: 'mic' }} size={20} color={state.isRecording ? '#fff' : colors.primaryText} />
+      <Icon name={{ ios: 'mic.fill', android: 'mic', web: 'mic' }} size={20} color={state.isRecording ? '#fff' : colors.onAccent} />
     </Pressable>
   );
 }
@@ -100,7 +100,7 @@ export function VoicePlayer({ path, ms, mine }: { path: string; ms: number | nul
   const status = useAudioPlayerStatus(player);
   const total = status.duration > 0 ? status.duration * 1000 : (ms ?? 0);
   const progress = total > 0 ? Math.min(1, (status.currentTime * 1000) / total) : 0;
-  const ink = mine ? colors.primaryText : colors.text;
+  const ink = mine ? colors.onAccent : colors.text;
   const bars = useRef(waveform(path)).current;
 
   useEffect(() => {
@@ -118,11 +118,11 @@ export function VoicePlayer({ path, ms, mine }: { path: string; ms: number | nul
 
   return (
     <Row gap={8} style={{ minWidth: 200 }}>
-      <PressScale onPress={toggle} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? colors.primaryText + '1F' : colors.accentSoft }}>
+      <PressScale onPress={toggle} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? colors.onAccentSoft : colors.accentSoft }}>
         <Icon
           name={status.playing ? { ios: 'pause.fill', android: 'pause', web: 'pause' } : { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
           size={16}
-          color={mine ? colors.primaryText : colors.accentBright}
+          color={mine ? colors.onAccent : colors.accentBright}
         />
       </PressScale>
       <Row gap={4} style={{ flex: 1, height: 28, alignItems: 'center' }}>
@@ -130,7 +130,7 @@ export function VoicePlayer({ path, ms, mine }: { path: string; ms: number | nul
           <View key={i} style={{ flex: 1, height: h * 28, borderRadius: 2, backgroundColor: ink, opacity: i / bars.length <= progress && progress > 0 ? 1 : 0.3 }} />
         ))}
       </Row>
-      <Text raw style={{ fontFamily: fonts.mono, fontSize: 12, color: ink, opacity: 0.8 }}>
+      <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: ink, opacity: 0.8, fontVariant: ['tabular-nums'] }}>
         {formatMs(status.playing || status.currentTime > 0 ? status.currentTime * 1000 : total)}
       </Text>
     </Row>

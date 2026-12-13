@@ -106,7 +106,7 @@ export function ChatLockSheet({ feature, onClose }: { feature: ChatFeature | nul
               ? tx('Bu özellik sende açık.')
               : tx('Seviye {0} olunca açılır, {1} XP kaldı.', [state.level, state.xpLeft])}
           </Body>
-          <LevelProgress xp={profile?.xp} />
+          <LevelProgress xp={profile?.xp} plain />
 
           <View style={{ gap: spacing.xs }}>
             {FEATURES.map((f) => {
