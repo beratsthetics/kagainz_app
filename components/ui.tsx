@@ -431,7 +431,7 @@ export function Input({ prefix, suffix, style, ...props }: TextInputProps & { pr
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.inputWrap, focused && styles.inputFocused, style as StyleProp<ViewStyle>]}>
-      {prefix}
+      {typeof prefix === 'string' ? <Text style={styles.inputAffix}>{prefix}</Text> : prefix}
       <TextInput
         placeholderTextColor={colors.textDim}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -447,7 +447,8 @@ export function Input({ prefix, suffix, style, ...props }: TextInputProps & { pr
         }}
         style={styles.input}
       />
-      {suffix}
+      {/* Birim yazısı ("cm", "kg") düz metin gelirse uygulamanın yazı tipi ve soluk rengiyle gösterilir. */}
+      {typeof suffix === 'string' ? <Text style={styles.inputAffix}>{suffix}</Text> : suffix}
     </View>
   );
 }
@@ -569,18 +570,23 @@ export function Chip({
   active,
   onPress,
   icon,
+  fill,
 }: {
   label: string;
   active?: boolean;
   onPress?: () => void;
   icon?: IconName;
+  // fill: satırdaki diğer seçeneklerle eşit genişlikte (tek satıra sığan hızlı seçimler için).
+  fill?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <PressScale onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
+    <PressScale flex={fill} onPress={onPress} style={[styles.chip, fill && styles.chipFill, active && styles.chipActive]}>
       {icon && <Icon name={icon} size={14} color={active ? colors.primaryText : colors.text} />}
-      <Text style={[styles.chipText, active && { color: colors.primaryText }]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit={fill} style={[styles.chipText, active && { color: colors.primaryText }]}>
+        {label}
+      </Text>
     </PressScale>
   );
 }
@@ -927,7 +933,7 @@ const useStyles = makeStyles((colors) => ({
   heading: { fontFamily: fonts.bodyBold, fontSize: textSize.heading, color: colors.text },
   body: { fontFamily: fonts.body, fontSize: textSize.body, lineHeight: 22, color: colors.text },
   label: { fontFamily: fonts.bodyBold, fontSize: textSize.label, color: colors.textMuted },
-  mono: { fontFamily: fonts.mono, fontSize: textSize.label, color: colors.text },
+  mono: { fontFamily: fonts.mono, fontSize: textSize.label, color: colors.text, fontVariant: ['tabular-nums'] },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -970,6 +976,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
   },
+  inputAffix: { fontFamily: fonts.bodyBold, fontSize: textSize.bodySm, color: colors.textMuted },
   inputFocused: { borderColor: colors.accent, backgroundColor: colors.surfaceHigh },
   input: {
     flex: 1,
@@ -998,6 +1005,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
+  chipFill: { justifyContent: 'center', paddingHorizontal: 6 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontFamily: fonts.bodyBold, fontSize: textSize.label, color: colors.text },
 }));

@@ -1,6 +1,5 @@
 import { useAppOpenTracking } from '@/lib/analytics';
 import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
 import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
@@ -57,7 +56,6 @@ function RootLayout() {
     Oswald_700Bold,
     Inter_400Regular,
     Inter_600SemiBold,
-    JetBrainsMono_500Medium,
   });
 
   useEffect(() => {

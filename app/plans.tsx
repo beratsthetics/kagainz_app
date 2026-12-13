@@ -133,35 +133,48 @@ export default function PlansScreen() {
           const perks = TIER_INFO[t].perks.slice(0, open === t ? undefined : compact ? 3 : 4);
           const body = (
             <>
-              <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+              {/* Yan yana kartlar aynı hizada dursun: rozet satırı, başlık, açıklama ve fiyat her kartta aynı yükseklikte. */}
+              <Row style={{ justifyContent: 'space-between', gap: 4, minHeight: 24 }}>
                 <TierBadge tier={t} />
-                {t === POPULAR && <Text style={styles.popular}>{tx('★ En popüler')}</Text>}
-                {current && <Label style={{ color: colors.success }}>Mevcut paketin</Label>}
+                {current && t === 'free' && <Label style={{ color: colors.success }}>Mevcut paketin</Label>}
+                {t === POPULAR && !current && (
+                  <Text numberOfLines={1} style={styles.popular}>
+                    {tx('★ En popüler')}
+                  </Text>
+                )}
               </Row>
-              <Heading style={{ fontSize: compact ? 24 : 30 }}>{TIER_INFO[t].name}</Heading>
-              <Body muted style={{ fontSize: 13, marginTop: -6 }} numberOfLines={compact ? 2 : undefined}>
-                {TIER_INFO[t].tagline}
-              </Body>
+              <View style={{ gap: 2 }}>
+                <Heading style={styles.planName}>{TIER_INFO[t].name}</Heading>
+                <Body muted style={{ fontSize: 13 }} numberOfLines={1}>
+                  {TIER_INFO[t].tagline}
+                </Body>
+              </View>
               {t !== 'free' && <Price monthly={PRICES[t]} period={period} compact={compact} assigned={current} />}
               <View style={{ gap: 6, flexGrow: 1 }}>
                 {perks.map((p) => (
                   <Row key={p} gap={6} style={{ alignItems: 'flex-start' }}>
                     <Icon
                       name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }}
-                      size={compact ? 14 : 16}
+                      size={16}
                       color={t === 'free' ? colors.textMuted : tierColors[t][0]}
                     />
-                    <Body style={{ flex: 1, fontSize: compact ? 12.5 : 14 }}>{p}</Body>
+                    <Body style={{ flex: 1, fontSize: compact ? 13 : 14 }}>{p}</Body>
                   </Row>
                 ))}
                 {TIER_INFO[t].perks.length > perks.length && (
                   <PressScale onPress={() => setOpen(t)}>
-                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.accentBright }}>
+                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>
                       {tx('+{0} özellik daha', [TIER_INFO[t].perks.length - perks.length])}
                     </Text>
                   </PressScale>
                 )}
               </View>
+              {/* Mevcut paketin kartında da aynı yerde bir düğme durur, kartların altı hizalı kalsın. */}
+              {t !== 'free' && current && (
+                <View style={{ marginTop: spacing.sm }}>
+                  <Button title={tx('Paketin')} icon={{ ios: 'checkmark', android: 'check', web: 'check' }} disabled variant="outline" />
+                </View>
+              )}
               {t !== 'free' && !current && (
                 <View style={{ marginTop: spacing.sm }}>
                   {purchasesEnabled && PRICES[t] != null ? (
@@ -190,11 +203,11 @@ export default function PlansScreen() {
             </>
           );
           return (
-            <Reveal key={t} index={2 + i}>
+            <Reveal key={t} index={2 + i} style={compact ? { flex: 1 } : undefined}>
               {t === 'free' ? (
                 <Card>{body}</Card>
               ) : (
-                <GradientCard vivid colors={tierColors[t]} style={compact ? { flex: 1 } : undefined} innerStyle={compact ? { flex: 1, padding: spacing.sm + 4 } : undefined}>
+                <GradientCard vivid colors={tierColors[t]} style={compact ? { flex: 1 } : undefined} innerStyle={compact ? { flex: 1, padding: spacing.md - 2 } : undefined}>
                   {body}
                 </GradientCard>
               )}
@@ -231,8 +244,8 @@ export default function PlansScreen() {
           <>
           <Row>
             <View style={{ flex: 1 }} />
-            {PLANS.map((t) => (
-              <Text key={t} numberOfLines={1} adjustsFontSizeToFit style={[styles.col, { fontFamily: fonts.bodyBold, color: colors.textMuted }]}>
+            {ALL_PLANS.map((t) => (
+              <Text key={t} numberOfLines={1} adjustsFontSizeToFit style={[styles.col, { fontFamily: fonts.bodyBold, color: t === 'free' ? colors.textMuted : tierColors[t][0] }]}>
                 {TIER_INFO[t].name}
               </Text>
             ))}
@@ -240,7 +253,7 @@ export default function PlansScreen() {
           {COMPARE.map(([label, f]) => (
             <Row key={f} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Body style={{ flex: 1, fontSize: 13 }}>{label}</Body>
-              {PLANS.map((t) => (
+              {ALL_PLANS.map((t) => (
                 <View key={t} style={styles.col}>
                   {hasFeature(t, f) ? (
                     <Icon name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={16} color={t === 'free' ? colors.text : tierColors[t][0]} />
@@ -265,16 +278,23 @@ export default function PlansScreen() {
   );
 }
 
-// Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir.
+// Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir. Fiyatı olmayan kartta da aynı
+// yükseklikte durur, yan yana kartların özellik listeleri aynı yerden başlar.
+const PRICE_HEIGHT = 40;
 function Price({ monthly, period, compact, assigned }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean; assigned?: boolean }) {
   const colors = useColors();
   // Fiyatsız paket: üyeye elle verildiyse "Sana tanımlı", kilitten gelindiyse henüz satışta değil.
-  if (monthly == null) return <Body muted style={{ fontSize: 14 }}>{assigned ? 'Sana tanımlı paket' : 'Fiyatı çok yakında'}</Body>;
+  if (monthly == null)
+    return (
+      <View style={{ minHeight: PRICE_HEIGHT, justifyContent: 'center' }}>
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textMuted }}>{assigned ? 'Sana tanımlı paket' : 'Fiyatı çok yakında'}</Text>
+      </View>
+    );
   const yearly = monthly * YEARLY_MONTHS;
   return (
-    <View>
+    <View style={{ minHeight: PRICE_HEIGHT, justifyContent: 'center' }}>
       <Row gap={6} style={{ alignItems: 'baseline' }}>
-        <Text raw style={{ fontFamily: fonts.mono, fontSize: compact ? 20 : 26, color: colors.text }}>
+        <Text raw style={{ fontFamily: fonts.display, fontSize: compact ? 26 : 30, lineHeight: (compact ? 26 : 30) * 1.3, color: colors.text }}>
           {`${money(period === 'year' ? yearly / 12 : monthly)} TL`}
         </Text>
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>/ ay</Text>
@@ -300,5 +320,6 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   popular: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
-  col: { width: 40, alignItems: 'center', textAlign: 'center', fontSize: 10.5 },
+  col: { width: 54, alignItems: 'center', textAlign: 'center', fontSize: 12 },
+  planName: { fontSize: 24, lineHeight: 30 },
 }));

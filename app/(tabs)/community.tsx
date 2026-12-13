@@ -23,7 +23,7 @@ export default function CommunityScreen() {
     <Screen>
       <Reveal index={0}>
         <ScreenHeader
-          eyebrow="KAGAINZ"
+          eyebrow="Kagainz"
           title="Topluluk"
           right={<ProfileButton />}
         />

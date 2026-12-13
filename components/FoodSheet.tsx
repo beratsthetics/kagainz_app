@@ -115,9 +115,9 @@ export function FoodSheet({
           {tx('{0} {1} ≈ {2} g', [num(value), unitName, Math.round(g)])}
         </Body>
       )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
         {presets.map((p) => (
-          <Chip key={p.label} label={p.label} active={value === p.v} onPress={() => setAmount(String(p.v))} />
+          <Chip fill key={p.label} label={p.label} active={value === p.v} onPress={() => setAmount(String(p.v))} />
         ))}
       </View>
       <Row gap={spacing.sm}>

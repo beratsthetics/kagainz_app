@@ -259,10 +259,10 @@ function ExerciseCard({ index }: { index: number }) {
         </Row>
       )}
       <Row style={styles.headRow}>
-        <Text style={[styles.head, { width: 26 }]}>SET</Text>
-        <Text style={[styles.head, { flex: 1 }]}>ÖNCEKİ</Text>
-        <Text style={[styles.head, { width: 70, textAlign: 'center' }]}>KG</Text>
-        <Text style={[styles.head, { width: 60, textAlign: 'center' }]}>TEKRAR</Text>
+        <Text style={[styles.head, { width: 26 }]}>Set</Text>
+        <Text style={[styles.head, { flex: 1 }]}>Önceki</Text>
+        <Text style={[styles.head, { width: 70, textAlign: 'center' }]}>kg</Text>
+        <Text style={[styles.head, { width: 60, textAlign: 'center' }]}>Tekrar</Text>
         <View style={{ width: 38 }} />
       </Row>
       {e.sets.map((s, si) => {
@@ -299,12 +299,12 @@ function ExerciseCard({ index }: { index: number }) {
       <Row style={{ justifyContent: 'space-around' }}>
         <PressScale onPress={() => w.addSet(index)} style={styles.addSet}>
           <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={14} color={colors.textMuted} />
-          <Text style={[styles.head, { color: colors.textMuted, fontSize: 13, letterSpacing: 0 }]}>Set ekle</Text>
+          <Text style={[styles.head, { color: colors.textMuted, fontSize: 13 }]}>Set ekle</Text>
         </PressScale>
         {index < count - 1 && (
           <PressScale onPress={() => w.toggleSuperset(index)} style={styles.addSet}>
             <Icon name={{ ios: 'link', android: 'link', web: 'link' }} size={14} color={e.superset ? colors.accentBright : colors.textMuted} />
-            <Text style={[styles.head, { color: e.superset ? colors.accentBright : colors.textMuted, fontSize: 13, letterSpacing: 0 }]}>
+            <Text style={[styles.head, { color: e.superset ? colors.accentBright : colors.textMuted, fontSize: 13 }]}>
               {e.superset ? 'Süperseti kaldır' : 'Süperset'}
             </Text>
           </PressScale>
@@ -312,7 +312,7 @@ function ExerciseCard({ index }: { index: number }) {
         {ex?.equipment === 'Barbell' && (
           <PressScale onPress={() => setPlates(true)} style={styles.addSet}>
             <Icon name={{ ios: 'circle.circle', android: 'album', web: 'album' }} size={14} color={colors.textMuted} />
-            <Text style={[styles.head, { color: colors.textMuted, fontSize: 13, letterSpacing: 0 }]}>Plaka</Text>
+            <Text style={[styles.head, { color: colors.textMuted, fontSize: 13 }]}>Plaka</Text>
           </PressScale>
         )}
       </Row>
@@ -631,7 +631,7 @@ const useStyles = makeStyles((colors) => ({
   tip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.sheen },
   setBadge: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheen },
   headRow: { gap: spacing.sm, paddingHorizontal: 8 },
-  head: { fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2, color: colors.textDim },
+  head: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   setRow: { gap: spacing.sm, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.sm },
   setIndex: { fontFamily: fonts.mono, fontSize: 14, color: colors.text },
   prev: { flex: 1, fontFamily: fonts.mono, fontSize: 13, color: colors.textDim },

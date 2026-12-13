@@ -108,7 +108,7 @@ export function TodayHero() {
     <GradientCard vivid colors={tierColors.pro}>
       <View style={{ gap: spacing.md }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.eyebrow}>{tx(label).toLocaleUpperCase(locale())}</Text>
+          <Text style={styles.eyebrow}>{tx(label)}</Text>
           {side && (
             <Text raw style={styles.side}>
               {side}
@@ -146,7 +146,7 @@ export function TodayHero() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  eyebrow: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 2, color: colors.accentBright },
+  eyebrow: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   side: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   title: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: colors.text },
   hint: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted },
