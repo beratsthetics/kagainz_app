@@ -1,0 +1,30 @@
+name: CI
+
+# Her PR'da ve main'e her gönderimde tip kontrolü, testler ve migration numarası kontrolü.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Paketleri kur
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Tip kontrolü
+        run: npm run typecheck
+      - name: Testler
+        run: npm test
+      - name: Migration numaraları
+        run: npm run check:migrations
