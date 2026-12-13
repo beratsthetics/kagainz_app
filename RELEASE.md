@@ -31,7 +31,7 @@ Bu listedeki adımlar senin hesaplarında yapılır (hesap açma, ödeme, şartl
 - [ ] Push bildirimleri: `supabase functions deploy push`.
 
 ### 18–20 Aralık: telefonla giriş ve ilk gerçek cihaz testi
-- [ ] Telefonla giriş için Supabase > Authentication > Providers > Phone'da bir SMS sağlayıcısı (Twilio, Vonage, MessageBird) bağla. Yayına yetişmeyecekse butonu gizlemek için bana söyle.
+- [ ] Telefonla giriş için Supabase > Authentication > Providers > Phone'da bir SMS sağlayıcısı (Twilio, Vonage, MessageBird) bağla, sonra `.env`'e `EXPO_PUBLIC_PHONE_LOGIN=1` ekle. Bu ayar olmadan giriş ekranında telefon butonu görünmez.
 - [ ] `npx eas-cli@latest build --profile development --platform all` ile geliştirme build'i al ve kendi telefonuna kur.
 - [ ] `npx eas-cli@latest build --profile preview --platform android` (APK) ile hızlı test.
 - [ ] Sentry: proje aç, DSN'i EAS ortamlarına ekle. Kaynak haritaları için production ortamına `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` ekle (eklenmezse build yine geçer, sadece hata satırları okunaksız olur).
