@@ -12,6 +12,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
+import { REPORT_REASONS } from '@/lib/moderation';
 
 type Tab = 'forms' | 'checkins' | 'reports' | 'members';
 type Report = {
@@ -19,6 +20,7 @@ type Report = {
   message_id: number | null;
   reported_user_id: string | null;
   body_snapshot: string | null;
+  reason: string | null;
   created_at: string;
   reported: { username: string | null } | null;
 };
@@ -53,7 +55,7 @@ export default function CoachPanel() {
       );
     supabase
       .from('reports')
-      .select('id, message_id, reported_user_id, body_snapshot, created_at, reported:profiles!reports_reported_user_id_fkey(username)')
+      .select('id, message_id, reported_user_id, body_snapshot, reason, created_at, reported:profiles!reports_reported_user_id_fkey(username)')
       .eq('status', 'open')
       .order('created_at', { ascending: false })
       .limit(100)
@@ -244,7 +246,11 @@ export default function CoachPanel() {
                   {new Date(r.created_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </Mono>
               </Row>
-              <Body style={{ fontSize: 14 }}>“{r.body_snapshot ?? '...'}”</Body>
+              {r.message_id == null && !r.body_snapshot ? (
+                <Body muted style={{ fontSize: 14 }}>{tx('Profil şikayeti: {0}', [REPORT_REASONS.find(([k]) => k === r.reason)?.[1] ?? r.reason ?? '...'])}</Body>
+              ) : (
+                <Body style={{ fontSize: 14 }}>“{r.body_snapshot ?? '...'}”</Body>
+              )}
               <Row gap={spacing.md} style={{ flexWrap: 'wrap' }}>
                 {r.message_id != null && <ReportAction label="Mesajı sil" danger onPress={() => moderate(r, 'delete')} />}
                 {r.reported_user_id && <ReportAction label="24 saat sustur" onPress={() => moderate(r, 'mute')} />}
