@@ -32,10 +32,10 @@ const dark = {
   water: '#38BDF8',
   gold: '#FBBF24',
   sheen: 'rgba(255,255,255,0.06)',
-  // Sohbette kendi mesaj balonun: koyu zeminde beyaz balon yerine marka mavisi, üstünde beyaz yazı.
-  bubbleMine: '#2563EB',
-  onBubbleMine: '#FFFFFF',
-  bubbleMineSoft: 'rgba(255,255,255,0.18)',
+  // Sohbetteki gönder/mikrofon butonu gibi dolu mavi yüzeyler ve üstündeki beyaz.
+  accentStrong: '#2563EB',
+  onAccent: '#FFFFFF',
+  onAccentSoft: 'rgba(255,255,255,0.18)',
 };
 
 export type Palette = typeof dark;
@@ -69,9 +69,9 @@ const light: Palette = {
   water: '#0284C7',
   gold: '#D97706',
   sheen: 'rgba(255,255,255,0)',
-  bubbleMine: '#2563EB',
-  onBubbleMine: '#FFFFFF',
-  bubbleMineSoft: 'rgba(255,255,255,0.18)',
+  accentStrong: '#2563EB',
+  onAccent: '#FFFFFF',
+  onAccentSoft: 'rgba(255,255,255,0.18)',
 };
 
 export type ThemeMode = 'dark' | 'light';
