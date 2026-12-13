@@ -15,10 +15,10 @@ import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCelebrate } from '@/lib/celebrate';
 import { askReview } from '@/lib/review';
-import { createDuel, shareDuel, useLeague, useLeagueResult, useWeekPoints, type LeagueRow } from '@/lib/competition';
+import { createDuel, inviteDuel, shareDuel, useLeague, useLeagueResult, useTodayPoints, useWeekPoints, type LeagueRow } from '@/lib/competition';
 import { useFollowList } from '@/lib/social';
 import { locale, tx } from '@/lib/i18n';
-import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsToPass, timeLeft, WEEK_CAP, ZONE, zoneFor } from '@/lib/league';
+import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsLeftToday, pointsToPass, timeLeft, WEEK_CAP, ZONE, zoneFor } from '@/lib/league';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -31,6 +31,7 @@ export default function LeagueScreen() {
   const { rows, error } = useLeague();
   useTrack('league');
   const week = useWeekPoints();
+  const today = useTodayPoints();
   const start = useStartWorkout();
   const [now, setNow] = useState(() => new Date());
   const [showRules, setShowRules] = useState(false);
@@ -92,6 +93,13 @@ export default function LeagueScreen() {
             <Text style={[styles.left, { color }]}>{tx('Bitimine {0}', [leftText])}</Text>
           </Row>
           <ProgressBar value={week.total / WEEK_CAP} color={color} height={8} />
+          {today != null && week.loaded && (
+            <Text style={[styles.left, { color }]}>
+              {pointsLeftToday(today, week.total) > 0
+                ? tx('Bugün +{0} puan alınabilir', [pointsLeftToday(today, week.total)])
+                : tx('Bugünkü puan sınırına ulaştın')}
+            </Text>
+          )}
         </View>
         {me && (
           <Body style={{ fontSize: 13 }}>
@@ -196,10 +204,15 @@ function ChallengeCard() {
   const styles = useStyles();
   const colors = useColors();
   const { session } = useAuth();
-  const { rows } = useFollowList(session?.user.id, 'following');
+  const following = useFollowList(session?.user.id, 'following').rows;
+  const followers = useFollowList(session?.user.id, 'followers').rows;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const friends = rows ?? [];
+  const [picking, setPicking] = useState(false);
+  const [sending, setSending] = useState<string | null>(null);
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  // Takip ettiklerin ve seni takip edenler, tekrarsız.
+  const friends = [...(following ?? []), ...(followers ?? [])].filter((f, i, all) => all.findIndex((x) => x.id === f.id) === i);
   const shown = friends.slice(0, 3);
   const more = friends.length - shown.length;
 
@@ -210,6 +223,15 @@ function ChallengeCard() {
     setBusy(false);
     if (r.error) return setErr(r.error);
     if (r.code) await shareDuel(r.code);
+  }
+
+  async function invite(id: string) {
+    setSending(id);
+    setErr(null);
+    const r = await inviteDuel(id);
+    setSending(null);
+    if (r.error) return setErr(r.error);
+    setSent((prev) => new Set(prev).add(id));
   }
 
   return (
@@ -243,7 +265,24 @@ function ChallengeCard() {
       ) : (
         <Body muted style={{ fontSize: 13 }}>Davet linkini bir arkadaşına gönder; kabul edince 7 gün boyunca kim daha çok puan toplayacak, görürsünüz.</Body>
       )}
-      <Button title="7 günlük düello başlat" icon={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} loading={busy} onPress={start} />
+      {friends.length > 0 && (
+        <PressScale onPress={() => setPicking((p) => !p)}>
+          <Text style={styles.link}>{picking ? tx('Listeyi kapat') : tx('Arkadaşını seç')}</Text>
+        </PressScale>
+      )}
+      {picking &&
+        friends.map((f) => (
+          <Row key={f.id} gap={spacing.sm}>
+            <Avatar name={f.username} path={f.avatar_url} size={32} />
+            <Text style={styles.name} numberOfLines={1}>{`@${f.username}`}</Text>
+            {sent.has(f.id) ? (
+              <Text style={styles.sent}>Davet gitti</Text>
+            ) : (
+              <Button title="Çağır" variant="outline" loading={sending === f.id} disabled={sending != null} onPress={() => invite(f.id)} />
+            )}
+          </Row>
+        ))}
+      <Button title={friends.length ? 'Linkle davet et' : '7 günlük düello başlat'} icon={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} loading={busy} onPress={start} />
       {err && <Text style={styles.error}>{err}</Text>}
       <PressScale onPress={() => router.push('/duel')}>
         <Text style={[styles.link, { textAlign: 'center' }]}>Düellolarım</Text>
@@ -379,6 +418,7 @@ const useStyles = makeStyles((colors) => ({
   moreText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
+  sent: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success },
   zone: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1, textAlign: 'center' },
   resultText: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   row: {

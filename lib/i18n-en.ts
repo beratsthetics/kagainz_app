@@ -2113,4 +2113,11 @@ export const EN: Record<string, string> = {
   "rozet": "badges",
   "Son antrenmanlar": "Recent workouts",
   "Rozet vitrini": "Badge showcase",
+  "Bugün +{0} puan alınabilir": "+{0} points still available today",
+  "Bugünkü puan sınırına ulaştın": "You've hit today's points limit",
+  "Arkadaşını seç": "Pick a friend",
+  "Listeyi kapat": "Close list",
+  "Davet gitti": "Invite sent",
+  "Çağır": "Challenge",
+  "Linkle davet et": "Invite with a link",
 };

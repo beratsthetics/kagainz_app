@@ -70,3 +70,18 @@ test('duelRecord: bitenleri sayar, açık davetleri saymaz', async () => {
   assert.deepEqual(r, { won: 1, lost: 1, draw: 1, live: 1 });
   assert.deepEqual(duelRecord([], now), { won: 0, lost: 0, draw: 0, live: 0 });
 });
+
+test('trDay: Türkiye saatine göre gün (UTC+3)', async () => {
+  const { trDay } = await import('./league.ts');
+  assert.equal(trDay(new Date('2026-12-13T20:59:00Z')), '2026-12-13');
+  assert.equal(trDay(new Date('2026-12-13T21:00:00Z')), '2026-12-14');
+});
+
+test('pointsLeftToday: günlük ve haftalık sınırın küçüğü', async () => {
+  const { pointsLeftToday } = await import('./league.ts');
+  assert.equal(pointsLeftToday(0, 0), 60);
+  assert.equal(pointsLeftToday(25, 100), 35);
+  assert.equal(pointsLeftToday(10, 280), 20);
+  assert.equal(pointsLeftToday(60, 100), 0);
+  assert.equal(pointsLeftToday(0, 300), 0);
+});

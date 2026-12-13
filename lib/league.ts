@@ -71,3 +71,16 @@ export function duelRecord(duels: Parameters<typeof duelState>[0][], now: Date) 
   }
   return r;
 }
+
+// Günlük puan sınırı (award_points ile aynı).
+export const DAY_CAP = 60;
+
+// Sunucunun tr_today() ile aynı gün: Türkiye UTC+3, yaz saati yok.
+export function trDay(now = new Date()): string {
+  return new Date(now.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// Bugün daha alınabilecek puan: günlük ve haftalık sınırdan kalanın küçüğü.
+export function pointsLeftToday(todaySum: number, weekSum: number): number {
+  return Math.max(0, Math.min(DAY_CAP - todaySum, WEEK_CAP - weekSum));
+}
