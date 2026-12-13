@@ -27,9 +27,14 @@ export const PREVIEW_USER = {
   created_at: iso(120),
 };
 
+// Adres satırından önizleme ayarları: ?tier=max (paketi değiştir), ?empty=checkins,form_checks (boş durum).
+const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
+const myTier = ['free', 'pro', 'plus', 'max'].includes(params.get('tier') ?? '') ? params.get('tier')! : 'pro';
+const emptyTables = new Set((params.get('empty') ?? '').split(',').filter(Boolean));
+
 // ---- Kişiler ----
 export const people = [
-  { id: ME, username: 'berat', tier: 'pro', role: 'member', xp: 4820, avatar_url: null, created_at: iso(120) },
+  { id: ME, username: 'berat', tier: myTier, role: 'member', xp: 4820, avatar_url: null, created_at: iso(120) },
   { id: 'u-2', username: 'mert.lifts', tier: 'plus', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
   { id: 'u-3', username: 'elif_fit', tier: 'pro', role: 'member', xp: 3950, avatar_url: null, created_at: iso(90) },
   { id: 'u-4', username: 'coach.kaan', tier: 'max', role: 'coach', xp: 12400, avatar_url: null, created_at: iso(400) },
@@ -190,8 +195,38 @@ const reactions = [
 ];
 
 // ---- Sunucu tabloları (sahte) ----
+// Check-in'ler: 8 hafta arayla üç kayıt, her birinde önden / yandan / arkadan örnek fotoğraf.
+const checkins = [
+  { back: 56, weight: 82.4, waist: 88, chest: 104, arm: 36, hip: 101, thigh: 60 },
+  { back: 28, weight: 80.6, waist: 85.5, chest: 103, arm: 36.5, hip: 99, thigh: 59 },
+  { back: 2, weight: 78.8, waist: 83, chest: 103, arm: 37, hip: 97.5, thigh: 58.5 },
+].map((c, i) => ({
+  id: `ci-${i}`,
+  user_id: ME,
+  week_start: dayKey(daysAgo(c.back + 3)),
+  created_at: iso(c.back, 9),
+  weight: c.weight,
+  waist: c.waist,
+  chest: c.chest,
+  arm: c.arm,
+  hip: c.hip,
+  thigh: c.thigh,
+  photos: ['front', 'side', 'back'].map((pose) => `${ME}/preview-${i}-${pose}.jpg`),
+  note: null,
+  coach_note: i === 1 ? 'Bel 2,5 cm inmiş, güzel gidiyor.' : null,
+  reviewed_at: i === 1 ? iso(c.back - 1) : null,
+}));
+
 export function previewTables(): Record<string, Record<string, unknown>[]> {
+  const all = tables();
+  for (const t of emptyTables) all[t] = [];
+  return all;
+}
+
+function tables(): Record<string, Record<string, unknown>[]> {
   return {
+    checkins,
+    form_checks: [],
     profiles: people,
     user_data: Object.entries(localSeed())
       .filter(([k]) => !k.startsWith('device:'))

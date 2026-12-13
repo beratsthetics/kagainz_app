@@ -1,12 +1,59 @@
 [
-  { "name": "bugun", "path": "/" },
-  { "name": "beslenme", "path": "/macros" },
-  { "name": "antrenman", "path": "/training" },
-  { "name": "ilerleme", "path": "/progress" },
-  { "name": "topluluk-kanallar", "path": "/community" },
-  { "name": "kanal-sohbet", "path": "/chat/antrenmanlar" },
-  { "name": "rekabet-lig", "path": "/league" },
-  { "name": "profil", "path": "/profile" },
-  { "name": "sporcu-profili", "path": "/u/mert.lifts" },
-  { "name": "yemek-ekle-adet", "path": "/food/search?q=yumurta", "click": "Yumurta" }
+  {
+    "name": "bugun",
+    "path": "/"
+  },
+  {
+    "name": "beslenme",
+    "path": "/macros"
+  },
+  {
+    "name": "antrenman",
+    "path": "/training"
+  },
+  {
+    "name": "ilerleme",
+    "path": "/progress"
+  },
+  {
+    "name": "topluluk-kanallar",
+    "path": "/community"
+  },
+  {
+    "name": "kanal-sohbet",
+    "path": "/chat/antrenmanlar"
+  },
+  {
+    "name": "rekabet-lig",
+    "path": "/league"
+  },
+  {
+    "name": "profil",
+    "path": "/profile"
+  },
+  {
+    "name": "sporcu-profili",
+    "path": "/u/mert.lifts"
+  },
+  {
+    "name": "yemek-ekle-adet",
+    "path": "/food/search?q=yumurta",
+    "click": "Yumurta"
+  },
+  {
+    "name": "once-sonra",
+    "path": "/compare?tier=max"
+  },
+  {
+    "name": "once-sonra-bos",
+    "path": "/compare?tier=max&empty=checkins,form_checks"
+  },
+  {
+    "name": "once-sonra-kilitli",
+    "path": "/compare?tier=pro"
+  },
+  {
+    "name": "paketler",
+    "path": "/plans"
+  }
 ]
