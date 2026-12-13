@@ -48,7 +48,7 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin geri döner ve hesap penceresi açılır.
 const MEMBERS_ONLY = new Set([
   'badges', 'challenges', 'checkin', 'coach', 'compare', 'duel', 'food', 'form-check', 'friends', 'goals', 'invite',
-  'league', 'meal-plan', 'my-program', 'panel', 'prize', 'profile', 'program-wizard', 'reminders', 'season', 'share', 'u', 'week', 'workout',
+  'league', 'meal-plan', 'my-program', 'panel', 'prize', 'profile', 'program-wizard', 'reminders', 'season', 'settings', 'share', 'u', 'week', 'workout',
 ]);
 
 function RootLayout() {
@@ -157,6 +157,7 @@ function Navigation() {
         <Stack.Screen name="library" options={{ title: translate('HAREKETLER') }} />
         <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
         <Stack.Screen name="profile" options={{ title: translate('PROFİL') }} />
+        <Stack.Screen name="settings" options={{ title: translate('AYARLAR') }} />
         <Stack.Screen name="badges" options={{ title: translate('ROZETLER') }} />
         <Stack.Screen name="meal-plan" options={{ title: translate('YEMEK PLANI') }} />
         <Stack.Screen name="challenges" options={{ title: translate('MEYDAN OKUMA') }} />
@@ -172,12 +173,12 @@ function Navigation() {
         <Stack.Screen name="week" options={{ title: translate('HAFTALIK ÖZET') }} />
         <Stack.Screen name="compare" options={{ title: translate('ÖNCE / SONRA') }} />
         <Stack.Screen name="share" options={{ title: translate('PAYLAŞ'), presentation: 'modal' }} />
-        <Stack.Screen name="leaderboard" options={{ title: translate('SIRALAMA') }} />
-        <Stack.Screen name="league" options={{ title: translate('LİG') }} />
-        <Stack.Screen name="season" options={{ title: translate('SEZON') }} />
+        <Stack.Screen name="leaderboard" options={{ title: translate('REKABET') }} />
+        <Stack.Screen name="league" options={{ title: translate('REKABET') }} />
+        <Stack.Screen name="season" options={{ title: translate('REKABET') }} />
         <Stack.Screen name="panel" options={{ title: translate('YÖNETİM PANELİ') }} />
         <Stack.Screen name="prize/[season]" options={{ title: translate('ÖDÜLÜM') }} />
-        <Stack.Screen name="duel/index" options={{ title: translate('DÜELLO') }} />
+        <Stack.Screen name="duel/index" options={{ title: translate('REKABET') }} />
         <Stack.Screen name="duel/[code]" options={{ title: translate('DÜELLO') }} />
         <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />
         <Stack.Screen name="checkin/[id]" options={{ title: translate('CHECK-IN') }} />

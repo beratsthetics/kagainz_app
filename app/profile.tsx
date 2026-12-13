@@ -1,19 +1,19 @@
 import { MyPrizes } from '@/components/PrizeBanner';
 import { TrophyShelf } from '@/components/TrophyShelf';
-import { router } from 'expo-router';
-import { Emoji } from '@/components/Emoji';
+import { Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Switch, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Text } from '@/components/T';
+import { Emoji } from '@/components/Emoji';
+import { AthleteSections } from '@/components/AthleteSections';
+import { MembershipCard } from '@/components/AccountSettings';
 import { AvatarRing, BadgeMedal } from '@/components/BadgeMedal';
 import { useWeights } from '@/components/WeightSheet';
 import { exerciseById } from '@/lib/exercises';
 import { weightTrend } from '@/lib/weight';
-import { useWorkouts } from '@/lib/workouts';
-import { LevelBadge, LevelProgress } from '@/components/Level';
-import { LegalLinks } from '@/components/LegalLinks';
-import { Group, LinkRow } from '@/components/LinkList';
-import { shownXp } from '@/lib/levels';
+import { useWorkouts, workoutMeta } from '@/lib/workouts';
+import { LevelBadge } from '@/components/Level';
+import { levelOf, MAX_LEVEL, shownXp, xpFor } from '@/lib/levels';
 
 import {
   Avatar,
@@ -21,7 +21,6 @@ import {
   Button,
   Card,
   GradientCard,
-  Heading,
   Hero,
   Icon,
   Label,
@@ -30,34 +29,29 @@ import {
   Reveal,
   Row,
   Screen,
-  Segmented,
-  Sheet,
+  SectionHeader,
   Skeleton,
+  Tag,
   TierBadge,
   type IconName,
 } from '@/components/ui';
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { HEALTH_NAME, useHealth } from '@/lib/health';
-import { useDaily } from '@/lib/daily';
-import { useLeaderboardVisible } from '@/lib/leaderboard';
 import { useDuels, useLeague, useWeekPoints } from '@/lib/competition';
 import { DIVISION_COLORS, DIVISIONS, duelRecord } from '@/lib/league';
 import { pickImage, removeAvatar, uploadAvatar } from '@/lib/media';
-import { useOnlineVisible } from '@/lib/presence';
 import { BADGES, useProgress } from '@/lib/progress';
-import { TIER_INFO } from '@/lib/tiers';
-import { makeStyles, useColors, useTheme } from '@/lib/theme';
-import { LANGS, locale, tx, useLangPref } from '@/lib/i18n';
+import { useAthleteStats, usePublicProfile } from '@/lib/social';
+import { dayKey } from '@/lib/store';
+import { makeStyles, useColors } from '@/lib/theme';
+import { locale, tx } from '@/lib/i18n';
 
 const CHECK: IconName = { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' };
 
 export default function ProfileScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { session, profile, tier, signOut, isCoach } = useAuth();
-  const { goals } = useDaily();
-  const { stats, unlocked } = useProgress();
+  const { session } = useAuth();
 
   if (!session) {
     return (
@@ -90,144 +84,177 @@ export default function ProfileScreen() {
     );
   }
 
+  return <MemberProfile />;
+}
+
+
+// Üyenin kendi profili (demo "Sporcu profili" düzeni): renkli başlık, seviye ve rozetler, dört sayı,
+// rekorlar ve 12 haftalık hacim, rozet vitrini ve son antrenmanlar. Ayarlar sağ üstteki dişlide.
+function MemberProfile() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { session, profile, tier } = useAuth();
+  const { stats, unlocked } = useProgress();
+  const { program } = useWorkouts();
+  const { rows } = useLeague();
+  const { profile: pub } = usePublicProfile(profile?.username ?? undefined);
+  const { stats: athlete, error: athleteError } = useAthleteStats(session?.user.id);
+  if (!session) return null;
+  const xp = shownXp(profile?.xp, profile?.role);
+  const level = levelOf(xp);
+  const pct = level >= MAX_LEVEL ? 100 : Math.floor((((xp ?? 0) - xpFor(level)) / (xpFor(level + 1) - xpFor(level))) * 100);
+  const me = rows?.find((r) => r.is_me);
+  const serverBests = !!athlete && athlete.visible && athlete.bests.length > 0;
+
   return (
     <Screen edges={[]}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <PressScale accessibilityLabel={tx('Ayarlar')} onPress={() => router.push('/settings')} style={{ padding: 4 }}>
+              <Icon name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} size={20} color={colors.text} />
+            </PressScale>
+          ),
+        }}
+      />
       <Reveal index={0}>
-        <View style={{ gap: spacing.sm }}>
-          {/* Kompakt başlık: fotoğraf solda, ad ve rozetler sağda. */}
-          <Row gap={spacing.md} style={{ alignItems: 'center' }}>
-            <ProfilePhoto size={72} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.username}>
-                @{profile?.username ?? 'kullanıcı adı yok'}
-              </Text>
-              <Row gap={8}>
-                <TierBadge tier={tier} />
-                <LevelBadge xp={shownXp(profile?.xp, profile?.role)} size="md" />
-              </Row>
-              <Mono style={{ color: colors.textMuted }}>
-                {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
+        <GradientCard vivid colors={tierColors[tier === 'free' ? 'pro' : tier]}>
+          <Row gap={spacing.md} style={{ alignItems: 'flex-end' }}>
+            <ProfilePhoto size={88} />
+            <View style={{ flex: 1, gap: 4, paddingBottom: 6 }}>
+              <Mono style={{ color: colors.accentBright, fontSize: 11 }}>
+                {level >= MAX_LEVEL ? tx('LV {0} · en üst seviye', [level]) : tx('LV {0} · %{1} → LV {2}', [level, pct, level + 1])}
               </Mono>
+              <Text raw numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.username}>
+                {profile?.username ? `@${profile.username}` : tx('kullanıcı adı yok')}
+              </Text>
             </View>
           </Row>
-          <LevelProgress xp={shownXp(profile?.xp, profile?.role)} />
-          {profile?.username && (
-            <PressScale
-              onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })}
-              style={styles.publicBtn}>
-              <Icon name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} size={16} color={colors.accentBright} />
-              <Text style={styles.publicText}>Herkese açık profilim</Text>
-            </PressScale>
+          <Row gap={6} style={{ flexWrap: 'wrap' }}>
+            <TierBadge tier={tier} />
+            <LevelBadge xp={xp} size="md" />
+            {me && (
+              <Tag color={DIVISION_COLORS[me.division]} bg={`${DIVISION_COLORS[me.division]}22`}>
+                {tx('{0} lig · {1}.', [tx(DIVISIONS[me.division]), me.rank])}
+              </Tag>
+            )}
+          </Row>
+          {program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Haftada {0} gün antrenman · {1}', [program.days.length, tx(program.name)])}</Body>}
+          <Mono style={{ color: colors.textMuted }}>
+            {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
+          </Mono>
+          {profile?.username ? (
+            <Row gap={spacing.sm}>
+              <View style={{ flex: 1 }}>
+                <Button title="Herkese açık profil" variant="outline" onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button title="Arkadaşlar" variant="outline" onPress={() => router.push('/friends')} />
+              </View>
+            </Row>
+          ) : (
+            <Button title="Kullanıcı adı seç" arrow onPress={() => router.push('/auth/username')} />
           )}
-        </View>
-        {/* Tek bakışta özet: seri, antrenman, rekor, rozet */}
-        <Row gap={spacing.sm}>
-          <Summary value={tx('{0} gün', [stats.streak])} label="Seri" emoji="🔥" onPress={() => router.push('/progress')} />
-          <Summary value={`${stats.workouts}`} label="Antrenman" emoji="💪" onPress={() => router.push('/training')} />
-          <Summary value={`${stats.prs}`} label="Rekor" emoji="🏆" onPress={() => router.push('/progress')} />
-          <Summary value={`${Object.keys(unlocked).length}/${BADGES.length}`} label="Rozet" emoji="🏅" onPress={() => router.push('/badges')} />
-        </Row>
+        </GradientCard>
       </Reveal>
 
-      <Reveal index={1} style={{ gap: spacing.md }}>
+      {/* Tek bakışta dört sayı: seri, antrenman, takipçi, rozet. */}
+      <Reveal index={1}>
+        <View style={styles.strip}>
+          <StripStat value={`${stats.streak}`} label="gün seri" onPress={() => router.push('/progress')} />
+          <StripStat value={`${stats.workouts}`} label="antrenman" onPress={() => router.push('/training')} border />
+          <StripStat value={pub ? `${pub.followers}` : '–'} label="takipçi" onPress={() => router.push('/friends')} border />
+          <StripStat value={`${Object.keys(unlocked).length}`} label="rozet" onPress={() => router.push('/badges')} border />
+        </View>
+      </Reveal>
+
+      <Reveal index={2} style={{ gap: spacing.md }}>
         <MyPrizes />
+      </Reveal>
+
+      <AthleteSections stats={athlete} error={athleteError} self />
+
+      <Reveal index={5} style={{ gap: spacing.md }}>
+        <Showcase showPrs={!serverBests} />
+        <RecentWorkouts />
+      </Reveal>
+
+      <Reveal index={6} style={{ gap: spacing.md }}>
+        <CompetitionStats />
         <Journey since={session.user.created_at} />
         <TrophyShelf userId={session.user.id} />
       </Reveal>
 
-      <Reveal index={2} style={{ gap: spacing.md }}>
-        <CompetitionStats />
-        <Showcase />
-      </Reveal>
-
-      <Reveal index={3}>
-        <MembershipCard />
-      </Reveal>
-
-      {!profile?.username && (
-        <Reveal index={1}>
-          <Button title="Kullanıcı adı seç" arrow onPress={() => router.push('/auth/username')} />
+      {tier === 'free' && (
+        <Reveal index={7}>
+          <MembershipCard />
         </Reveal>
       )}
-
-      {isCoach && (
-        <Reveal index={4}>
-          <Card style={{ gap: 0, paddingVertical: spacing.xs }}>
-            <LinkRow icon={{ ios: 'person.badge.key.fill', android: 'shield_person', web: 'shield_person' }} label="Yönetim paneli" href="/panel?s=inbox" last />
-          </Card>
-        </Reveal>
-      )}
-
-      {/* İlerleme, topluluk ve koçluk kendi sekmelerinde; burada hesap ve ayarlar. */}
-      <Reveal index={5}>
-        <Group title="Hedefler ve hatırlatmalar">
-          <LinkRow
-            icon={{ ios: 'target', android: 'target', web: 'target' }}
-            label="Hedeflerim"
-            sub={tx('{0} kcal · {1} g protein', [goals.kcal.toLocaleString(locale()), goals.protein])}
-            href="/goals"
-          />
-          <HealthRow />
-          <LinkRow icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }} label="Hatırlatmalar" href="/reminders" last />
-        </Group>
-      </Reveal>
-
-      <Reveal index={6}>
-        <Group title="Tercihler">
-          <Settings />
-        </Group>
-      </Reveal>
-
-      <Reveal index={7}>
-        <PressScale onPress={signOut} style={styles.signOut}>
-          <Icon
-            name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
-            size={18}
-            color={colors.danger}
-          />
-          <Text style={styles.signOutText}>{tx('Çıkış yap')}</Text>
-        </PressScale>
-        <DeleteAccount />
-        <LegalLinks />
-      </Reveal>
     </Screen>
   );
 }
 
-// Hesabı kalıcı olarak silme (mağaza şartı). Onay penceresiyle korunur.
-function DeleteAccount() {
-  const colors = useColors();
-  const { deleteAccount } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run() {
-    setBusy(true);
-    setError(null);
-    const err = await deleteAccount();
-    setBusy(false);
-    if (err) return setError(err);
-    setOpen(false);
-  }
-
+function StripStat({ value, label, onPress, border }: { value: string; label: string; onPress: () => void; border?: boolean }) {
+  const styles = useStyles();
   return (
-    <>
-      <PressScale onPress={() => setOpen(true)} style={{ alignSelf: 'center', padding: spacing.sm }}>
-        <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textDim, textDecorationLine: 'underline' }}>Hesabımı sil</Text>
-      </PressScale>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Hesabını sil">
-        <Body muted>
-          Hesabın, profilin, öğün ve antrenman kayıtların, check-in fotoğrafların ve mesajların kalıcı olarak silinir. Bu işlem geri
-          alınamaz. Ücretli üyeliğin varsa aboneliğini App Store ya da Google Play'den ayrıca iptal etmelisin.
-        </Body>
-        {error && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>{error}</Text>}
-        <Button title="Evet, hesabımı sil" loading={busy} onPress={run} />
-        <Button title="Vazgeç" variant="ghost" onPress={() => setOpen(false)} />
-      </Sheet>
-    </>
+    <PressScale flex onPress={onPress} style={[styles.stripCell, border && styles.stripBorder]}>
+      <Text raw numberOfLines={1} adjustsFontSizeToFit style={styles.stripValue}>
+        {value}
+      </Text>
+      <Text style={styles.stripLabel}>{label}</Text>
+    </PressScale>
   );
 }
+
+// Son antrenmanlar: bu cihazdaki son 3 kayıt; süre, tonaj ve rekor sayısı.
+function RecentWorkouts() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { history } = useWorkouts();
+  const recent = history
+    .filter((s) => s.endedAt)
+    .sort((a, b) => b.endedAt!.localeCompare(a.endedAt!))
+    .slice(0, 3);
+  if (!recent.length) return null;
+  const today = dayKey();
+  const yesterday = dayKey(new Date(Date.now() - 86_400_000));
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <SectionHeader title="Son antrenmanlar" />
+      {recent.map((s) => {
+        const m = workoutMeta(s);
+        const key = dayKey(new Date(s.endedAt!));
+        const when =
+          key === today
+            ? tx('Bugün')
+            : key === yesterday
+              ? tx('Dün')
+              : new Date(s.endedAt!).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+        const parts = [when, m.minutes ? tx('{0} dk', [m.minutes]) : null, m.volume ? tx('{0} t', [(m.volume / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 })]) : null];
+        return (
+          <Card key={s.id} style={{ paddingVertical: spacing.sm }}>
+            <Row gap={spacing.sm}>
+              <View style={{ flex: 1 }}>
+                <Text raw numberOfLines={1} style={styles.prName}>
+                  {s.title}
+                </Text>
+                <Body muted style={{ fontSize: 12 }}>
+                  {parts.filter(Boolean).join(' · ')}
+                </Body>
+              </View>
+              {m.prs.length > 0 && (
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.gold }}>
+                  {m.prs.length === 1 ? tx('1 rekor') : tx('{0} rekor', [m.prs.length])}
+                </Text>
+              )}
+            </Row>
+          </Card>
+        );
+      })}
+    </View>
+  );
+}
+
 
 function Summary({ value, label, emoji, color, onPress }: { value: string; label: string; emoji: string; color?: string; onPress?: () => void }) {
   const styles = useStyles();
@@ -365,94 +392,8 @@ function ProfilePhoto({ size = 88 }: { size?: number }) {
   );
 }
 
-// Apple Sağlık / Health Connect bağlantısı: adım ve tartı okunur. Yerel modül yoksa (Expo Go, web) görünmez.
-function HealthRow() {
-  const colors = useColors();
-  const styles = useStyles();
-  const { available, connected, steps, connect, disconnect } = useHealth();
-  if (!available) return null;
-  return (
-    <PressScale onPress={() => (connected ? disconnect() : connect())} style={[styles.linkRow, styles.linkBorder]}>
-      <Icon name={{ ios: 'heart.fill', android: 'favorite', web: 'favorite' }} size={18} color={colors.accentBright} />
-      <View style={{ flex: 1 }}>
-        <Text raw style={styles.linkText}>
-          {HEALTH_NAME}
-        </Text>
-        <Text raw style={styles.linkSub}>
-          {connected ? tx('Bağlı · bugün {0} adım', [(steps ?? 0).toLocaleString(locale())]) : tx('Adımların ve tartın otomatik gelsin')}
-        </Text>
-      </View>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: connected ? colors.textMuted : colors.accentBright }}>{connected ? 'Kes' : 'Bağlan'}</Text>
-    </PressScale>
-  );
-}
 
-function Settings() {
-  const colors = useColors();
-  const { pref, setPref } = useTheme();
-  const [leaderboardVisible, setLeaderboardVisible] = useLeaderboardVisible();
-  const [onlineVisible, setOnlineVisible] = useOnlineVisible();
-  const [lang, setLang] = useLangPref();
-  return (
-    <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}>
-      <Label>Dil / Language</Label>
-      <Segmented options={LANGS} value={lang} onChange={setLang} />
-      <Label>Görünüm</Label>
-      <Segmented
-        options={[
-          { value: 'dark', label: 'Koyu' },
-          { value: 'light', label: 'Açık' },
-          { value: 'system', label: 'Sistem' },
-        ]}
-        value={pref}
-        onChange={setPref}
-      />
-      <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
-        <View style={{ flex: 1 }}>
-          <Body style={{ fontSize: 15 }}>Sıralamada görün</Body>
-          <Body muted style={{ fontSize: 13 }}>
-            Kapatırsan serin, meydan okumaların ve sezon sıralaman gösterilmez. Haftalık ligde grubun seni görmeye devam eder.
-          </Body>
-        </View>
-        <Switch value={leaderboardVisible} trackColor={{ true: colors.accent, false: colors.surfaceHigh }} onValueChange={setLeaderboardVisible} />
-      </Row>
-      <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
-        <View style={{ flex: 1 }}>
-          <Body style={{ fontSize: 15 }}>Çevrimiçi görün</Body>
-          <Body muted style={{ fontSize: 13 }}>
-            Kapatırsan sohbette ve toplulukta çevrimiçi görünmezsin, başkalarını da görmezsin.
-          </Body>
-        </View>
-        <Switch value={onlineVisible} trackColor={{ true: colors.accent, false: colors.surfaceHigh }} onValueChange={setOnlineVisible} />
-      </Row>
-    </View>
-  );
-}
 
-function MembershipCard() {
-  const colors = useColors();
-  const { tier } = useAuth();
-  return (
-    <GradientCard colors={tierColors[tier === 'free' ? 'pro' : tier]}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Label>Üyeliğin</Label>
-        <TierBadge tier={tier} />
-      </Row>
-      <Heading style={{ fontSize: 26 }}>{TIER_INFO[tier].name}</Heading>
-      {TIER_INFO[tier].perks.map((p) => (
-        <Row key={p} gap={8}>
-          <Icon name={CHECK} size={15} color={colors.success} />
-          <Body muted style={{ flex: 1, fontSize: 14 }}>
-            {p}
-          </Body>
-        </Row>
-      ))}
-      <View style={{ marginTop: spacing.sm }}>
-        <Button title={tier === 'free' ? "Pro'ya geç" : 'Paketleri gör'} arrow onPress={() => router.push('/plans')} />
-      </View>
-    </GradientCard>
-  );
-}
 
 const useStyles = makeStyles((colors) => ({
   camera: {
@@ -474,6 +415,13 @@ const useStyles = makeStyles((colors) => ({
   linkBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   linkSub: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 4 },
+  moreBadges: { width: 52, height: 52, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  moreBadgesText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
+  strip: { flexDirection: 'row', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  stripCell: { alignItems: 'center', paddingVertical: spacing.sm + 2, gap: 2 },
+  stripBorder: { borderLeftWidth: 1, borderLeftColor: colors.border },
+  stripValue: { fontFamily: fonts.mono, fontSize: 18, color: colors.text },
+  stripLabel: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
   summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   summaryValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
   username: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: colors.text },
@@ -531,7 +479,7 @@ function Journey({ since }: { since?: string }) {
 }
 
 // Vitrin: son kazanılan rozetler ve en yeni rekorlar.
-function Showcase() {
+function Showcase({ showPrs = true }: { showPrs?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const { unlocked } = useProgress();
@@ -539,14 +487,15 @@ function Showcase() {
   const badges = BADGES.filter((b) => unlocked[b.id])
     .sort((a, b) => unlocked[b.id].localeCompare(unlocked[a.id]))
     .slice(0, 4);
-  const prs = Object.entries(records)
+  const prs = (showPrs ? Object.entries(records) : [])
     .sort((a, b) => b[1].at.localeCompare(a[1].at))
     .slice(0, 3);
   if (!badges.length && !prs.length) return null;
+  const more = Object.keys(unlocked).length - badges.length;
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Label>Vitrin</Label>
+        <Label>Rozet vitrini</Label>
         <PressScale onPress={() => router.push('/badges')}>
           <Text style={styles.publicText}>Tüm rozetler</Text>
         </PressScale>
@@ -556,6 +505,11 @@ function Showcase() {
           {badges.map((b, i) => (
             <BadgeMedal key={b.id} badge={b} earned size={52} delay={i * 200} />
           ))}
+          {more > 0 && (
+            <PressScale onPress={() => router.push('/badges')} style={styles.moreBadges}>
+              <Text raw style={styles.moreBadgesText}>{`+${more}`}</Text>
+            </PressScale>
+          )}
         </Row>
       )}
       {prs.map(([id, r]) => (

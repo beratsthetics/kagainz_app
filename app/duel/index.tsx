@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { CompetitionReveal } from '@/components/CompetitionReveal';
 import { Text } from '@/components/T';
+import { CompetitionTabs } from '@/components/CompetitionTabs';
 import { Avatar, Body, Button, Card, EmptyState, Input, Label, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -50,6 +51,7 @@ export default function DuelScreen() {
 
   return (
     <Screen edges={[]}>
+      <CompetitionTabs value="duel" />
       {win && (
         <CompetitionReveal
           color={colors.success}

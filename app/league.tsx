@@ -8,16 +8,17 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { AvatarRing } from '@/components/BadgeMedal';
 import { CompetitionReveal } from '@/components/CompetitionReveal';
-import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
-import { Avatar, Body, Button, Card, EmptyState, Icon, Label, PressScale, Row, Screen, SkeletonList } from '@/components/ui';
+import { CompetitionTabs } from '@/components/CompetitionTabs';
+import { Avatar, Body, Button, Card, EmptyState, GradientCard, Icon, Label, PressScale, ProgressBar, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCelebrate } from '@/lib/celebrate';
 import { askReview } from '@/lib/review';
-import { useLeague, useLeagueResult, useWeekPoints, type LeagueRow } from '@/lib/competition';
+import { createDuel, shareDuel, useLeague, useLeagueResult, useWeekPoints, type LeagueRow } from '@/lib/competition';
+import { useFollowList } from '@/lib/social';
 import { locale, tx } from '@/lib/i18n';
-import { DIVISION_COLORS, DIVISIONS, nextWeekReset, POINT_RULES as RULES, pointsToPass, timeLeft, ZONE, zoneFor } from '@/lib/league';
+import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsToPass, timeLeft, WEEK_CAP, ZONE, zoneFor } from '@/lib/league';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -43,6 +44,7 @@ export default function LeagueScreen() {
   const leftText = left.d > 0 ? tx('{0}g {1}s', [left.d, left.h]) : tx('{0}s {1}dk', [left.h, left.m]);
   const me = rows?.find((r) => r.is_me);
   const division = me?.division ?? 0;
+  const color = DIVISION_COLORS[division];
   const size = rows?.length ?? 0;
   const toPass = me ? pointsToPass(rows!.map((r) => r.points), me.rank - 1) : null;
   const myZone = me ? zoneFor(me.rank, size, me.points, division) : 'stay';
@@ -52,17 +54,22 @@ export default function LeagueScreen() {
     <Screen edges={[]}>
       <LastResult />
 
-      <Card style={{ borderColor: DIVISION_COLORS[division] }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={spacing.sm}>
-            <View style={[styles.medal, { borderColor: DIVISION_COLORS[division] }]}>
-              <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={20} color={DIVISION_COLORS[division]} />
-            </View>
-            <View>
-              <Text style={styles.division}>{tx('{0} ligi', [tx(DIVISIONS[division])]).toLocaleUpperCase(locale())}</Text>
-              <Body muted style={{ fontSize: 13 }}>{tx('Bitimine {0}', [leftText])}</Body>
-            </View>
-          </Row>
+      <CompetitionTabs value="league" />
+
+      {/* Lig kartı: lig adı, grup, sıra, haftalık puan çubuğu ve bitime kalan süre. */}
+      <GradientCard vivid colors={[`${color}55`, color]}>
+        <Row gap={spacing.md}>
+          <View style={[styles.medal, { backgroundColor: `${color}24` }]}>
+            <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={26} color={color} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.division}>{tx('{0} ligi', [tx(DIVISIONS[division])])}</Text>
+            <Body muted style={{ fontSize: 13 }}>
+              {division < DIVISIONS.length - 1
+                ? tx('{0} kişilik grup · ilk {1} {2} ligine çıkar', [size || LEAGUE_SIZE, ZONE, tx(DIVISIONS[division + 1])])
+                : tx('{0} kişilik grup · en üst lig', [size || LEAGUE_SIZE])}
+            </Body>
+          </View>
           {me && (
             <View style={{ alignItems: 'flex-end' }}>
               <Row gap={spacing.xs}>
@@ -73,12 +80,19 @@ export default function LeagueScreen() {
                     </Text>
                   </Animated.View>
                 )}
-                <Text style={styles.big}>#{me.rank}</Text>
+                <Text raw style={styles.big}>{`${me.rank}.`}</Text>
               </Row>
-              <Body muted style={{ fontSize: 12 }}>{tx('{0} puan', [me.points])}</Body>
+              <Text raw style={styles.of}>{`/ ${size}`}</Text>
             </View>
           )}
         </Row>
+        <View style={{ gap: 6 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Body muted style={{ fontSize: 13 }}>{tx('Bu hafta {0} / {1} puan', [week.total, WEEK_CAP])}</Body>
+            <Text style={[styles.left, { color }]}>{tx('Bitimine {0}', [leftText])}</Text>
+          </Row>
+          <ProgressBar value={week.total / WEEK_CAP} color={color} height={8} />
+        </View>
         {me && (
           <Body style={{ fontSize: 13 }}>
             {myZone === 'up'
@@ -90,7 +104,7 @@ export default function LeagueScreen() {
                   : 'Zirvedesin.'}
           </Body>
         )}
-      </Card>
+      </GradientCard>
 
       {error && <Text style={styles.error}>{error}</Text>}
 
@@ -115,10 +129,10 @@ export default function LeagueScreen() {
             const prev = i > 0 ? zoneFor(rows[i - 1].rank, size, rows[i - 1].points, division) : null;
             return (
               <Fragment key={r.user_id}>
-                {zone === 'down' && prev !== 'down' && <Text style={[styles.zone, { color: colors.danger }]}>Düşme bölgesi</Text>}
+                {zone === 'down' && prev !== 'down' && <ZoneLine label="Düşme çizgisi" color={colors.danger} />}
                 <MemberRow row={r} zone={zone} />
                 {zone === 'up' && rows[i + 1] && zoneFor(rows[i + 1].rank, size, rows[i + 1].points, division) !== 'up' && (
-                  <Text style={[styles.zone, { color: colors.success }]}>Yükselme bölgesi ↑</Text>
+                  <ZoneLine label="Yükselme çizgisi" color={colors.success} />
                 )}
               </Fragment>
             );
@@ -154,26 +168,7 @@ export default function LeagueScreen() {
         )}
       </Card>
 
-      <PressScale onPress={() => router.push('/season')}>
-        <Card style={{ borderColor: '#F5B301' }}>
-          <Row gap={spacing.sm}>
-            <Emoji char="🏆" size={34} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.division}>{tx('AYLIK SEZON')}</Text>
-              <Body muted style={{ fontSize: 13 }}>Ayın ilk 3'ü kupa ve ödül kazanır. Sıralamanı gör →</Body>
-            </View>
-          </Row>
-        </Card>
-      </PressScale>
-
-      <Row gap={spacing.sm}>
-        <View style={{ flex: 1 }}>
-          <Button title="Düello at" variant="outline" icon={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} onPress={() => router.push('/duel')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button title="Sıralama" variant="outline" onPress={() => router.push('/leaderboard')} />
-        </View>
-      </Row>
+      <ChallengeCard />
 
       {(tier === 'free' || tier === 'pro') && (
         <PressScale onPress={() => router.push('/plans')}>
@@ -181,6 +176,79 @@ export default function LeagueScreen() {
         </PressScale>
       )}
     </Screen>
+  );
+}
+
+// Yükselme ve düşme sınırı: iki ince çizgi arasında küçük etiket.
+function ZoneLine({ label, color }: { label: string; color: string }) {
+  const styles = useStyles();
+  return (
+    <Row gap={spacing.xs} style={{ paddingVertical: 4 }}>
+      <View style={[styles.zoneRule, { backgroundColor: `${color}66` }]} />
+      <Text style={[styles.zone, { color }]}>{tx(label).toLocaleUpperCase(locale())}</Text>
+      <View style={[styles.zoneRule, { backgroundColor: `${color}66` }]} />
+    </Row>
+  );
+}
+
+// Arkadaşına meydan oku: takip ettiklerinden ilk üçü ve davet linkiyle 7 günlük düello.
+function ChallengeCard() {
+  const styles = useStyles();
+  const colors = useColors();
+  const { session } = useAuth();
+  const { rows } = useFollowList(session?.user.id, 'following');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const friends = rows ?? [];
+  const shown = friends.slice(0, 3);
+  const more = friends.length - shown.length;
+
+  async function start() {
+    setBusy(true);
+    setErr(null);
+    const r = await createDuel();
+    setBusy(false);
+    if (r.error) return setErr(r.error);
+    if (r.code) await shareDuel(r.code);
+  }
+
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Label>Arkadaşına meydan oku</Label>
+        <PressScale onPress={() => router.push('/friends')}>
+          <Text style={styles.link}>Arkadaşlar</Text>
+        </PressScale>
+      </Row>
+      {shown.length > 0 ? (
+        <Row gap={spacing.sm}>
+          <Row>
+            {shown.map((f, i) => (
+              <View key={f.id} style={{ marginLeft: i ? -10 : 0, borderRadius: 21, borderWidth: 2, borderColor: colors.surface }}>
+                <Avatar name={f.username} path={f.avatar_url} size={38} />
+              </View>
+            ))}
+            {more > 0 && (
+              <View style={[styles.more, { marginLeft: -10 }]}>
+                <Text raw style={styles.moreText}>{`+${more}`}</Text>
+              </View>
+            )}
+          </Row>
+          <Body muted numberOfLines={2} style={{ flex: 1, fontSize: 13 }}>
+            {more > 0
+              ? tx('{0} ve {1} arkadaş', [shown.map((f) => f.username).join(', '), more])
+              : shown.map((f) => f.username).join(', ')}
+          </Body>
+        </Row>
+      ) : (
+        <Body muted style={{ fontSize: 13 }}>Davet linkini bir arkadaşına gönder; kabul edince 7 gün boyunca kim daha çok puan toplayacak, görürsünüz.</Body>
+      )}
+      <Button title="7 günlük düello başlat" icon={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} loading={busy} onPress={start} />
+      {err && <Text style={styles.error}>{err}</Text>}
+      <PressScale onPress={() => router.push('/duel')}>
+        <Text style={[styles.link, { textAlign: 'center' }]}>Düellolarım</Text>
+      </PressScale>
+    </Card>
   );
 }
 
@@ -298,15 +366,20 @@ function LastResult() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  medal: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  division: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.text },
+  medal: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  division: { fontFamily: fonts.bodyBold, fontSize: 20, lineHeight: 26, color: colors.text },
   gap: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.textMuted, textAlign: 'center' },
   move: { borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   moveText: { fontFamily: fonts.bodyBold, fontSize: 12 },
-  big: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
+  big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.text },
+  of: { fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted },
+  left: { fontFamily: fonts.bodyBold, fontSize: 13 },
+  zoneRule: { flex: 1, height: 1 },
+  more: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: colors.surface },
+  moreText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
-  zone: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: 'center', paddingVertical: 4 },
+  zone: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1, textAlign: 'center' },
   resultText: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   row: {
     flexDirection: 'row',

@@ -6,13 +6,13 @@ import { View } from 'react-native';
 
 import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
-import { Card, PressScale, ProgressBar, Ring, Row } from '@/components/ui';
+import { Card, Icon, PressScale, ProgressBar, Ring, Row, type IconName } from '@/components/ui';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { askAccount } from '@/lib/guestGate';
 import { useCelebrate } from '@/lib/celebrate';
-import { useDaily } from '@/lib/daily';
+import { mealForNow, useDaily } from '@/lib/daily';
 import { GLASS_ML, remaining } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
 import { isTrainingDay, todaysDayIndex } from '@/lib/program';
@@ -133,8 +133,34 @@ export function TodaySummary() {
           onPress={() => router.push('/progress')}
         />
       </Row>
+      {/* Öğün eklemenin iki hızlı yolu: barkod ve arama (bu saatin öğününe eklenir). */}
+      <Row gap={spacing.sm}>
+        <FoodButton
+          icon={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }}
+          label="Barkod okut"
+          onPress={() => (session ? router.push({ pathname: '/food/scan', params: { meal: mealForNow() } }) : askAccount('macros'))}
+        />
+        <FoodButton
+          icon={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+          label="Yazarak ekle"
+          onPress={() => (session ? router.push({ pathname: '/food/search', params: { meal: mealForNow() } }) : askAccount('macros'))}
+        />
+      </Row>
       <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Card>
+  );
+}
+
+function FoodButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <PressScale flex onPress={onPress} style={styles.food}>
+      <Icon name={icon} size={17} color={colors.text} />
+      <Text numberOfLines={1} style={styles.foodText}>
+        {label}
+      </Text>
+    </PressScale>
   );
 }
 
@@ -197,5 +223,17 @@ const useStyles = makeStyles((colors) => ({
   },
   chip: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  food: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceAlt,
+  },
+  foodText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   tileValue: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
 }));

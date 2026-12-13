@@ -90,3 +90,9 @@ export function todaysDayIndex(program: Program, date = new Date()) {
 export function isTrainingDay(program: Program, date = new Date()) {
   return program.days.some((d) => d.weekday === date.getDay());
 }
+
+// Günün tahmini süresi: set başına yaklaşık 2,5 dakika (set + dinlenme), 5 dakikaya yuvarlanır, en az 10.
+export function estimateMinutes(day: ProgramDay) {
+  const sets = day.exercises.reduce((n, e) => n + e.sets, 0);
+  return Math.max(10, Math.round((sets * 2.5) / 5) * 5);
+}
