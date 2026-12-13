@@ -154,6 +154,13 @@ export default function ProgressScreen() {
           <Stat label="En iyi seri" value={tx('{0} gün', [stats.bestStreak])} />
           <Stat label="Antrenman" value={`${stats.workouts}`} color={colors.accentBright} />
         </Row>
+        {stats.streak > 0 && (
+          <PressScale onPress={() => router.push({ pathname: '/share', params: { kind: 'streak' } })} style={{ marginTop: spacing.sm }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.accentBright, textAlign: 'center' }}>
+              {tx('🔥 {0} günlük serini paylaş', [stats.streak])}
+            </Text>
+          </PressScale>
+        )}
         <PressScale onPress={() => (freezesLeft == null ? router.push('/plans') : undefined)} style={{ marginTop: spacing.sm }}>
           <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>
             {freezesLeft == null
