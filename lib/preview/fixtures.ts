@@ -31,6 +31,8 @@ export const PREVIEW_USER = {
 const params = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
 const myTier = ['free', 'pro', 'plus', 'max'].includes(params.get('previewTier') ?? '') ? params.get('previewTier')! : 'pro';
 const emptyTables = new Set((params.get('previewEmpty') ?? '').split(',').filter(Boolean));
+// ?previewWorkout=1: yarısı yapılmış, süren bir antrenman (antrenman kayıt ekranı için).
+const wantActiveWorkout = params.get('previewWorkout') === '1';
 
 // ---- Kişiler ----
 export const people = [
@@ -106,6 +108,17 @@ for (let back = 0; back < 35; back++) {
 }
 
 // AsyncStorage'a (web'de localStorage) yazılacak anahtarlar. lib/store.ts önüne "kagainz:" ekler.
+// Süren antrenman: ilk hareketin setleri bitmiş, ikincinin yarısı yapılmış.
+export function activeWorkout() {
+  const p = PLAN[0];
+  const exercises = p.ex.map(([id, kg, reps], j) => ({
+    exerciseId: id,
+    target: { sets: 3, reps: '8-12' },
+    sets: sets(kg, reps, j === 0).map((s, k) => ({ ...s, done: j === 0 || (j === 1 && k < 2) })),
+  }));
+  return { id: 'w-aktif', title: p.title, startedAt: minsAgo(26), lastActiveAt: minsAgo(1), exercises };
+}
+
 export function localSeed(): Record<string, unknown> {
   const seed: Record<string, unknown> = {
     'device:lang': 'tr',
@@ -117,6 +130,7 @@ export function localSeed(): Record<string, unknown> {
     workouts: [...workouts].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
     records,
     activity,
+    ...(wantActiveWorkout ? { 'workout:active': activeWorkout() } : {}),
     counters: { prs: 14, posts: 9, formChecks: 2, scans: 11, photos: 4, checkins: 3, kudos: 37 },
     badges: Object.fromEntries(
       ['first_meal', 'first_workout', 'streak_3', 'streak_7', 'protein_day', 'water_day', 'first_post', 'first_scan', 'first_kudos', 'pro_member', 'meals_100', 'workouts_10', 'first_pr', 'prs_10', 'protein_7', 'first_checkin', 'first_form_check'].map((id, i) => [id, iso(110 - i * 6)]),

@@ -12,6 +12,10 @@
     "path": "/training"
   },
   {
+    "name": "antrenman-kayit",
+    "path": "/workout?previewWorkout=1"
+  },
+  {
     "name": "ilerleme",
     "path": "/progress"
   },
