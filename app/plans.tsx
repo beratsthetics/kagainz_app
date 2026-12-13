@@ -30,7 +30,7 @@ import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
 const ALL_PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
-const POPULAR: Tier = 'plus';
+const POPULAR: Tier = 'pro';
 
 // Paket karşılaştırma tablosu: satır başına bir özellik, sütun başına bir paket.
 const COMPARE: [string, Feature][] = [
@@ -39,7 +39,8 @@ const COMPARE: [string, Feature][] = [
   ['Yemek planı', 'meal_plans'],
   ['Haftalık güncellenen kalori hedefi', 'adaptive_kcal'],
   ['Tüm hareket kütüphanesi', 'full_library'],
-  ['Plus chat', 'plus_chat'],
+  ['#koça-sor kanalında soru sorma', 'ask_coach'],
+  ['Check-in ve koç yorumu (Plus ayda bir, Max her hafta)', 'checkin'],
   ['Ayda bir form check', 'form_check'],
   ['Önce / sonra karşılaştırması', 'before_after'],
   ['Koçun günlük görevleri', 'habits'],
@@ -165,7 +166,7 @@ export default function PlansScreen() {
                   {purchasesEnabled ? (
                     <>
                       <Button
-                        title={trials[t] ? tx('{0} gün ücretsiz', [trials[t]]) : compact ? tx('Seç') : tx('{0}\'a geç', [TIER_INFO[t].name])}
+                        title={trials[t] ? tx('{0} gün ücretsiz', [trials[t]]) : compact ? tx('Seç') : tx('{0} paketine geç', [TIER_INFO[t].name])}
                         onPress={() => run(t)}
                         loading={busy === t}
                         disabled={!!busy}
@@ -181,7 +182,7 @@ export default function PlansScreen() {
                       )}
                     </>
                   ) : (
-                    <Button title={compact ? tx('Yakında') : tx('{0}\'a geç · çok yakında', [TIER_INFO[t].name])} disabled variant={t === POPULAR ? 'primary' : 'outline'} />
+                    <Button title={compact ? tx('Yakında') : tx('{0} paketine geç · çok yakında', [TIER_INFO[t].name])} disabled variant={t === POPULAR ? 'primary' : 'outline'} />
                   )}
                 </View>
               )}
@@ -266,7 +267,8 @@ export default function PlansScreen() {
 // Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir.
 function Price({ monthly, period, compact }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean }) {
   const colors = useColors();
-  if (monthly == null) return <Body muted style={{ fontSize: 14 }}>Fiyat çok yakında</Body>;
+  // Fiyatsız paket listede sadece üyeye elle verildiyse görünür.
+  if (monthly == null) return <Body muted style={{ fontSize: 14 }}>Sana tanımlı paket</Body>;
   const yearly = monthly * YEARLY_MONTHS;
   return (
     <View>

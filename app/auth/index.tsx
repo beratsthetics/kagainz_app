@@ -19,6 +19,9 @@ import { GATE_REASONS as REASONS } from '@/lib/guestGate';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MIN_PASSWORD = 6;
 
+// Telefonla giriş SMS sağlayıcısı (Supabase > Auth > Phone) bağlanınca açılır: .env'e EXPO_PUBLIC_PHONE_LOGIN=1 ekle.
+const PHONE_LOGIN = process.env.EXPO_PUBLIC_PHONE_LOGIN === '1';
+
 // Giriş/kayıt ekranı: e-posta + şifre formu, altında Google ve telefon seçenekleri.
 
 export default function EmailScreen() {
@@ -194,10 +197,12 @@ export default function EmailScreen() {
             <GoogleLogo size={18} />
             <Text style={styles.socialText}>Google ile devam et</Text>
           </PressScale>
-          <PressScale onPress={() => { keepRef(); router.push('/auth/phone'); }} style={styles.social}>
-            <Icon name={{ ios: 'phone.fill', android: 'call', web: 'call' }} size={18} />
-            <Text style={styles.socialText}>Telefon ile devam et</Text>
-          </PressScale>
+          {PHONE_LOGIN && (
+            <PressScale onPress={() => { keepRef(); router.push('/auth/phone'); }} style={styles.social}>
+              <Icon name={{ ios: 'phone.fill', android: 'call', web: 'call' }} size={18} />
+              <Text style={styles.socialText}>Telefon ile devam et</Text>
+            </PressScale>
+          )}
 
           <Row style={{ justifyContent: 'center', marginTop: spacing.xs }}>
             <Text style={styles.switchText}>{signup ? 'Hesabın var mı?' : 'Hesabın yok mu?'} </Text>

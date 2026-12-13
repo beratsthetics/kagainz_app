@@ -10,6 +10,8 @@ export type Feature =
   | 'pro_chat'
   | 'plus_chat'
   | 'max_chat'
+  | 'ask_coach'
+  | 'checkin'
   | 'form_check'
   | 'full_library'
   | 'full_history'
@@ -31,6 +33,8 @@ const FEATURE_MIN_TIER: Record<Feature, Tier> = {
   unlimited_scans: 'pro',
   all_badges: 'pro',
   plus_chat: 'plus',
+  ask_coach: 'pro',
+  checkin: 'plus',
   form_check: 'max',
   max_chat: 'max',
   adaptive_kcal: 'pro',
@@ -54,6 +58,13 @@ export const LIMITS = {
   formCheckDays: { max: 30 } as Partial<Record<Tier, number>>,
 };
 
+// Check-in sıklığı: Max haftada bir, Plus ayda bir (sunucu: 0038 can_add_checkin).
+export function checkinPeriod(tier: Tier): 'week' | 'month' | null {
+  if (TIER_RANK[tier] >= TIER_RANK.max) return 'week';
+  if (tier === 'plus') return 'month';
+  return null;
+}
+
 // Aylık fiyat (TL). Mağaza ürünleri açılınca fiyatlar RevenueCat'ten gelecek; null = henüz belli değil.
 // Yıllıkta 12 yerine 10 ay ödenir (2 ay bedava).
 export const PRICES: Record<Exclude<Tier, 'free'>, number | null> = { pro: 150, plus: null, max: null };
@@ -69,7 +80,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
       'Günde 3 barkod tarama',
       'Serbest antrenman kaydı (son 7 gün)',
       '10 hareketlik kas animasyonlu kütüphane',
-      'Genel chat (yazmak için kullanıcı adı)',
+      "Topluluk kanalları (yazmak için kullanıcı adı), #koça-sor'u okuma",
       'Seri ve temel rozetler',
     ],
   },
@@ -84,7 +95,8 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
       'Sınırsız barkod tarama',
       'Tüm hareket kütüphanesi',
       'Tüm antrenman geçmişi, rekorlar ve grafikler',
-      'Pro üyelere özel chat ve tüm rozetler',
+      '#koça-sor kanalında koça soru sorma',
+      'Pro üyelere özel kanal ve tüm rozetler',
     ],
   },
   plus: {
@@ -92,8 +104,8 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
     tagline: 'Koç gözüyle gelişim',
     perks: [
       "Pro'daki her şey",
+      'Aylık Kagainz check-in (kilo, ölçü, fotoğraf) ve koç yorumu',
       'Ayda 1 lig kalkanı: ligden düşmeni engeller',
-      'Plus üyelere özel chat',
     ],
   },
   max: {
@@ -105,8 +117,8 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
       'Ayda bir form check (ön, yan, arka fotoğraf) ve koç yorumu',
       'Önce ve sonra fotoğraf karşılaştırması',
       'Koçun verdiği günlük alışkanlık görevleri',
-      'Max chat ve özel rozetler',
-      "Chat'te sesli mesaj",
+      'Max kanalı ve özel rozetler',
+      "Chat'te fotoğraf, GIF ve sesli mesaj seviye beklemeden açık",
     ],
   },
 };

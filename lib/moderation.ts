@@ -14,7 +14,7 @@ export const REPORT_REASONS = [
 export type ReportReason = (typeof REPORT_REASONS)[number][0];
 
 export function moderationError(message: string) {
-  if (message.includes('duplicate key') && message.includes('reports')) return 'Bu kişiyi zaten şikayet ettin. Koçlar inceleyecek.';
+  if (message.includes('duplicate key') && message.includes('reports')) return 'Bu kişiyi zaten şikayet ettin. Koç inceleyecek.';
   if (message.includes('duplicate key') && message.includes('blocks')) return null;
   return message;
 }

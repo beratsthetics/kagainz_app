@@ -33,6 +33,8 @@ import {
   thisWeekKey,
   uploadCheckinPhoto,
   useMyCheckins,
+  inSameMonth,
+  monthTitle,
   weekTitle,
   type Checkin,
   type Measure,
@@ -43,7 +45,7 @@ import { useProgress } from '@/lib/progress';
 import { dayKey, useStored } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
-import { TIER_RANK } from '@/lib/tiers';
+import { checkinPeriod } from '@/lib/tiers';
 import { tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 
@@ -65,14 +67,15 @@ export default function CheckinScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (TIER_RANK[tier] < TIER_RANK.max) {
+  const period = checkinPeriod(tier);
+  if (!period) {
     return (
       <Screen edges={[]}>
         <LockedCard
-          tier="max"
-          title="Haftalık check-in"
-          body="Her hafta kilonu ve fotoğrafını kaydet, koçun yorumlasın, ilk haftanla bugünü yan yana gör."
-          preview={[['1. hafta', '82,4 kg'], ['Bu hafta', '79,1 kg'], ['Koçun yorumu', '✓']]}
+          tier="plus"
+          title="Check-in"
+          body="Kilonu, ölçülerini ve fotoğrafını kaydet, koçun yorumlasın, ilk check-in'inle bugünü yan yana gör. Plus'ta ayda bir, Max'ta her hafta."
+          preview={[['İlk check-in', '82,4 kg'], ['Son check-in', '79,1 kg'], ['Koçun yorumu', '✓']]}
           onPress={() => router.push('/plans')}
         />
       </Screen>
@@ -80,8 +83,8 @@ export default function CheckinScreen() {
   }
 
   const week = thisWeekKey();
-  const current = items?.find((c) => c.week_start === week);
-  const coachReviews = TIER_RANK[tier] >= TIER_RANK.plus;
+  const monthly = period === 'month';
+  const current = items?.find((c) => (monthly ? inSameMonth(c.created_at) : c.week_start === week));
 
   function edit(c?: Checkin) {
     setError(null);
@@ -137,16 +140,16 @@ export default function CheckinScreen() {
     <Screen edges={[]}>
       <Reveal index={0}>
         <Card glow>
-          <Label>{weekTitle(week)}</Label>
-          <Heading style={{ fontSize: 24 }}>{current ? 'Bu haftayı kaydettin ✓' : 'Bu haftanın check-in\'i'}</Heading>
+          <Label>{monthly ? monthTitle() : weekTitle(week)}</Label>
+          <Heading style={{ fontSize: 24 }}>
+            {current ? (monthly ? 'Bu ayı kaydettin ✓' : 'Bu haftayı kaydettin ✓') : monthly ? 'Bu ayın check-in\'i' : 'Bu haftanın check-in\'i'}
+          </Heading>
           <Body muted style={{ fontSize: 14 }}>
             {current
-              ? coachReviews
-                ? current.coach_note
-                  ? 'Koçun yorum yazdı, aşağıdan açıp okuyabilirsin.'
-                  : 'Koçun check-in\'ini görecek ve yorum yazacak.'
-                : 'Hafta bitene kadar düzenleyebilirsin.'
-              : 'Sabah aç karnına tartıl, ölçüleri aynı yerden al, fotoğrafı aynı ışıkta çek. Her hafta aynı koşullar karşılaştırmayı doğru yapar.'}
+              ? current.coach_note
+                ? 'Koçun yorum yazdı, aşağıdan açıp okuyabilirsin.'
+                : 'Koçun check-in\'ini görecek ve yorum yazacak.'
+              : 'Sabah aç karnına tartıl, ölçüleri aynı yerden al, fotoğrafı aynı ışıkta çek. Her seferinde aynı koşullar karşılaştırmayı doğru yapar.'}
           </Body>
           <Button title={current ? 'Düzenle' : 'Check-in yap'} variant={current ? 'outline' : 'primary'} arrow onPress={() => edit(current)} />
         </Card>
@@ -157,7 +160,7 @@ export default function CheckinScreen() {
       {first && last && (
         <Reveal index={1}>
           <Card>
-            <Label>İlk hafta ve son hafta</Label>
+            <Label>İlk ve son check-in</Label>
             {first.photos[0] && last.photos[0] && (
               <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
                 <View style={{ flex: 1, gap: 4 }}>
@@ -186,7 +189,7 @@ export default function CheckinScreen() {
       {items == null ? (
         <SkeletonList count={3} />
       ) : items.length === 0 ? (
-        <EmptyState icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} title="Henüz check-in yok" body="İlk check-in'in başlangıç noktan olur. Haftalar geçtikçe farkı burada göreceksin." />
+        <EmptyState icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} title="Henüz check-in yok" body="İlk check-in'in başlangıç noktan olur. Zaman geçtikçe farkı burada göreceksin." />
       ) : (
         items.map((c, i) => (
           <Reveal key={c.id} index={3 + i}>
@@ -216,7 +219,7 @@ export default function CheckinScreen() {
         ))
       )}
 
-      <Sheet visible={open} onClose={() => !busy && setOpen(false)} title={current ? 'Check-in\'i düzenle' : 'Haftalık check-in'}>
+      <Sheet visible={open} onClose={() => !busy && setOpen(false)} title={current ? 'Check-in\'i düzenle' : monthly ? 'Aylık check-in' : 'Haftalık check-in'}>
         <Label>Kilo (kg)</Label>
         <Input value={form.weight} onChangeText={(weight) => setForm({ ...form, weight })} keyboardType="decimal-pad" placeholder="ör. 78,4" />
         <Label>Ölçüler (cm)</Label>
@@ -255,9 +258,9 @@ export default function CheckinScreen() {
             </View>
           </Row>
         )}
-        <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Fotoğrafları sadece sen{0} görebilir.', [coachReviews ? tx(' ve koçun') : ''])}</Mono>
+        <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Fotoğrafları sadece sen{0} görebilir.', [tx(' ve koçun')])}</Mono>
         <Label>Not (isteğe bağlı)</Label>
-        <Input value={form.note} onChangeText={(note) => setForm({ ...form, note })} placeholder="ör. Bu hafta 2 antrenman kaçırdım, uykum iyiydi" multiline maxLength={1000} />
+        <Input value={form.note} onChangeText={(note) => setForm({ ...form, note })} placeholder="ör. 2 antrenman kaçırdım, uykum iyiydi" multiline maxLength={1000} />
         {error && <Text style={{ fontFamily: fonts.bodyBold, color: colors.danger }}>{error}</Text>}
         <Button title={busy ? 'Kaydediliyor...' : 'Kaydet'} arrow disabled={busy} onPress={save} />
       </Sheet>

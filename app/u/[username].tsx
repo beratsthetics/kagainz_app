@@ -189,7 +189,7 @@ export default function UserProfile() {
               </View>
             </PressScale>
           ))}
-          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler koçlara gider; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
+          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler koça gider; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
         </View>
       </Sheet>
 

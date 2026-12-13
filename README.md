@@ -5,8 +5,9 @@ iOS, Android ve web için tek kod tabanlı fitness uygulaması (Expo / React Nat
 ## Özellikler
 - **Makro:** yazarak hesaplama, 150+ besin (Türk yemekleri dahil), Open Food Facts araması, barkod okutma (ücretsiz günde 3), kişisel hedef sihirbazı, öğün bölümleri, su takibi, favoriler, haftalık yemek planı ve alışveriş listesi (Pro).
 - **Antrenman:** kas haritası ve hareket animasyonları, 36 hareketlik kütüphane, set/kg/tekrar kaydı (önceki değerler gri), dinlenme sayacı ve bildirimi, rekorlar (e1RM), kas grubu başına haftalık set, koçun atadığı program.
-- **Topluluk:** Genel / Pro / Plus / Max odaları, fotoğraf, tepkiler, yanıt, antrenmanı kart olarak paylaşma, koç rozeti ve sabitleme, şikayet / engelle / sustur / sil, haftalık meydan okuma.
-- **Koçluk:** form check videosu ve saniyeli yorumlar (Plus 14, Max 7 günde bir), Max için koçla birebir mesaj, koç paneli (form check, mesajlar, şikayetler, üye paketi, program atama).
+- **Topluluk:** kanallar: #duyurular (sadece koç yazar), #genel, #öğünler, #antrenmanlar, #koça-sor (herkes okur, Pro ve üstü yazar), #pro-salon, #max-salonu; fotoğraf, tepkiler, yanıt, antrenmanı kart olarak paylaşma, koç rozeti ve sabitleme, şikayet / engelle / sustur / sil, haftalık meydan okuma.
+- **Koçluk:** tek koç (uygulamanın sahibi). Üyeyle birebir mesaj yok; sorular #koça-sor kanalından sorulur. Check-in ve koç yorumu (Plus ayda bir, Max her hafta), form check (Max, ayda bir; ön/yan/arka fotoğraf, isteğe bağlı video), yönetim paneli (check-in, form check, şikayetler, üye paketi, program atama).
+- **Paketler:** Ücretsiz / Pro (150 TL) / Plus / Max. Plus ve Max'ın fiyatı belli olana kadar paket ekranında görünmez. Ayrıntı: `lib/tiers.ts`.
 - **İlerleme:** seri, rozet duvarı, kalori/protein/kilo grafikleri, kutlamalar, açık/koyu tema, akşam hatırlatması, push bildirimleri.
 - **Hesap senkronu:** günlük, hedefler, antrenmanlar ve rozetler `user_data` tablosuyla her cihazda aynı.
 
@@ -21,7 +22,7 @@ npx expo start
 2. `supabase/migrations/0001_init.sql` dosyasını SQL Editor'de çalıştır.
 3. Giriş yöntemleri (Authentication):
    - **E-posta:** Email templates > "Magic Link" ve "Confirm signup" şablonlarına `{{ .Token }}` ekle; böylece e-postaya 6 haneli kod gider.
-   - **Telefon:** Sign In / Providers > Phone'u aç, SMS sağlayıcısı (Twilio vb.) bağla. Chat'e yazmak için zorunlu.
+   - **Telefon:** Sign In / Providers > Phone'u aç, SMS sağlayıcısı (Twilio vb.) bağla, sonra `.env`'e `EXPO_PUBLIC_PHONE_LOGIN=1` ekle. Bu ayar olmadan giriş ekranında telefon butonu görünmez. Chat'e yazmak için telefon gerekmez.
    - **Google:** Google Cloud'da OAuth istemcisi oluştur, Sign In / Providers > Google'a Client ID ve Secret'ı gir.
    - URL Configuration > Redirect URLs: `kagainz://**`, `exp://**`, `http://localhost:8081/**`.
 4. `supabase/migrations/0002_features.sql` dosyasını SQL Editor'de çalıştır (tekrar çalıştırılabilir).

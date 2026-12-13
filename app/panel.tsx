@@ -51,7 +51,7 @@ export default function PanelScreen() {
   if (!isCoach) {
     return (
       <Screen edges={[]}>
-        <EmptyState icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} title="Sadece koçlar" body="Bu panel koç hesaplarına açık. Koç hesabınla giriş yap." />
+        <EmptyState icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} title="Sadece koç" body="Bu panel koç hesabına açık. Koç hesabınla giriş yap." />
       </Screen>
     );
   }
