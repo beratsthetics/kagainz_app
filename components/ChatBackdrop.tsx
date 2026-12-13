@@ -8,7 +8,7 @@ import type { Tier } from '@/lib/tiers';
 import { useColors, useTheme } from '@/lib/theme';
 
 // Odanın seviyesine göre chat arka planı. Genel oda sitedeki kareli zemini kullanır;
-// Pro mavi elektrik, Plus yeşil aurora (mor/pembe yok), Max altın ışıltı. Işıklar yavaşça süzülür,
+// Pro mavi elektrik, Plus mor aurora, Max altın ışıltı. Işıklar yavaşça süzülür,
 // mesajların okunmasını bozmayacak kadar soluktur.
 type Blob = { color: string; size: number; x: number; y: number; dx: number; dy: number; duration: number; opacity: number };
 type Look = { blobs: Blob[]; pattern: 'lines' | 'waves' | 'sparkle'; ink: string };
@@ -23,12 +23,12 @@ const LOOKS: Record<string, Look> = {
     ],
   },
   plus: {
-    ink: '#34D399',
+    ink: '#A78BFA',
     pattern: 'waves',
     blobs: [
-      { color: '#10B981', size: 480, x: 120, y: -160, dx: -70, dy: 60, duration: 10000, opacity: 0.5 },
-      { color: '#14B8A6', size: 360, x: -140, y: 320, dx: 60, dy: -40, duration: 12000, opacity: 0.36 },
-      { color: '#0EA5E9', size: 320, x: 200, y: 620, dx: -40, dy: -60, duration: 9000, opacity: 0.3 },
+      { color: '#8B5CF6', size: 480, x: 120, y: -160, dx: -70, dy: 60, duration: 10000, opacity: 0.6 },
+      { color: '#EC4899', size: 360, x: -140, y: 320, dx: 60, dy: -40, duration: 12000, opacity: 0.4 },
+      { color: '#6366F1', size: 320, x: 200, y: 620, dx: -40, dy: -60, duration: 9000, opacity: 0.36 },
     ],
   },
   max: {
@@ -49,7 +49,7 @@ export const BACKDROPS: { id: BackdropId; label: string; tier?: Tier }[] = [
   { id: 'plain', label: 'Sade' },
   { id: 'grid', label: 'Kareli' },
   { id: 'pro', label: 'Mavi elektrik', tier: 'pro' },
-  { id: 'plus', label: 'Yeşil aurora', tier: 'plus' },
+  { id: 'plus', label: 'Mor aurora', tier: 'plus' },
   { id: 'max', label: 'Altın ışıltı', tier: 'max' },
 ];
 
