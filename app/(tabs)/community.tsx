@@ -6,27 +6,13 @@ import { ChannelList } from '@/components/ChannelList';
 import { CommunityFeed } from '@/components/CommunityFeed';
 import { OnlineStrip } from '@/components/OnlineStrip';
 import { ProfileButton } from '@/components/ProfileButton';
-import { Body, Button, Card, Heading, Icon, IconBox, PressScale, Reveal, Row, Screen, ScreenHeader, Segmented } from '@/components/ui';
+import { Body, Button, Card, Heading, IconBox, Reveal, Row, Screen, ScreenHeader, Segmented } from '@/components/ui';
 import { spacing } from '@/constants/theme';
-import { useAuth, useJoinStep } from '@/lib/auth';
+import { useJoinStep } from '@/lib/auth';
 import { tx } from '@/lib/i18n';
-import { makeStyles, useColors } from '@/lib/theme';
+import { useColors } from '@/lib/theme';
 
 type Tab = 'channels' | 'feed';
-
-// Sağ üstteki koç paneli düğmesi: sadece koçlara görünür. Üyelerin koçla birebir sohbeti yok;
-// koça soru #koça-sor kanalından sorulur.
-function CoachButton() {
-  const colors = useColors();
-  const styles = useStyles();
-  const { isCoach } = useAuth();
-  if (!isCoach) return null;
-  return (
-    <PressScale accessibilityLabel={tx('Koç paneli')} onPress={() => router.push('/coach')} style={styles.msgBtn}>
-      <Icon name={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }} size={18} color={colors.text} />
-    </PressScale>
-  );
-}
 
 export default function CommunityScreen() {
   const colors = useColors();
@@ -39,12 +25,7 @@ export default function CommunityScreen() {
         <ScreenHeader
           eyebrow="KAGAINZ"
           title="Topluluk"
-          right={
-            <Row gap={spacing.sm}>
-              <CoachButton />
-              <ProfileButton />
-            </Row>
-          }
+          right={<ProfileButton />}
         />
       </Reveal>
 
@@ -98,15 +79,3 @@ export default function CommunityScreen() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  msgBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-}));

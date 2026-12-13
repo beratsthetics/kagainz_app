@@ -1,5 +1,6 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "Yönetim paneli": "Admin panel",
   "Kanallar": "Channels",
   "Akış": "Feed",
   "{0} kişi çevrimiçi": "{0} online",
@@ -25,7 +26,7 @@ export const EN: Record<string, string> = {
   "İlk antrenmanı sen kaydet, akışta görün.": "Log the first workout and show up in the feed.",
   "Bu hafta {0}. sırada": "#{0} this week",
   "Bugün tebrik ettin {0}": "Kudos sent today {0}",
-  "Bu kanala sadece koçlar yazar. Okuyabilir ve tepki verebilirsin.": "Only coaches post here. You can read and react.",
+  "Bu kanala sadece koç yazar. Okuyabilir ve tepki verebilirsin.": "Only the coach posts here. You can read and react.",
   "Bu kanalda soru sormak Max üyelere açık. Okumak herkese serbest.": "Asking here is for Max members. Anyone can read.",
   "Şimdi · {0} çevrimiçi": "Now · {0} online",
   "bugün {0} antrenman": "{0} workouts today",

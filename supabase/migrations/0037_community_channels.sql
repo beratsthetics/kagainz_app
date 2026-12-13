@@ -12,7 +12,7 @@ alter table public.chat_rooms add column if not exists post_min_tier public.tier
 alter table public.chat_rooms add column if not exists staff_only_post boolean not null default false;
 
 insert into public.chat_rooms (id, name, description, min_tier, sort) values
-  ('duyurular', 'duyurular', 'Koçtan duyurular. Sadece koçlar yazar.', 'free', -1),
+  ('duyurular', 'duyurular', 'Koçtan duyurular. Sadece koç yazar.', 'free', -1),
   ('ogunler', 'öğünler', 'Öğünlerini paylaş, fikir al.', 'free', 1),
   ('antrenmanlar', 'antrenmanlar', 'Antrenmanlar, rekorlar ve form videoları.', 'free', 2),
   ('koca-sor', 'koça-sor', 'Koça soru sor. Herkes okur, Max üyeler yazar.', 'free', 3)

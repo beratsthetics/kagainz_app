@@ -1008,7 +1008,7 @@ export default function ChatRoomScreen() {
               <Row gap={spacing.sm}>
                 <Icon name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} size={16} color={colors.textMuted} />
                 <Body muted style={{ flex: 1, fontSize: 14 }}>
-                  {channel?.staffOnly ? tx('Bu kanala sadece koçlar yazar. Okuyabilir ve tepki verebilirsin.') : tx('Bu kanalda soru sormak Max üyelere açık. Okumak herkese serbest.')}
+                  {channel?.staffOnly ? tx('Bu kanala sadece koç yazar. Okuyabilir ve tepki verebilirsin.') : tx('Bu kanalda soru sormak Max üyelere açık. Okumak herkese serbest.')}
                 </Body>
               </Row>
               {!channel?.staffOnly && <Button title={tx("Max'a geç")} arrow onPress={() => router.push('/plans')} />}
