@@ -10,6 +10,7 @@ import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TIER_RANK, type Tier } from '@/lib/tiers';
+import { hasProfanity, PROFANITY_MESSAGE } from '@/lib/profanity';
 import {
   Avatar,
   Body,
@@ -482,6 +483,8 @@ export default function ChatRoomScreen() {
     if ((!body && !photo) || !session || !room) return;
     // Sunucu da reddeder; burada önce kilit ekranını gösterelim.
     if ((replyTo || hasMention(body)) && !lock('reply').open) return setLocked('reply');
+    // Sunucu da reddeder (0041); burada önce uyarı çıksın, yazılan metin kutuda kalsın.
+    if (hasProfanity(body)) return setError(tx(PROFANITY_MESSAGE));
     setError(null);
 
     if (editing) {
@@ -719,6 +722,11 @@ export default function ChatRoomScreen() {
       // Sağa kaydırınca yanıtla, çift dokununca 💪.
       swipeReply: (m: Message) => latest.current.run('reply', m),
       doubleTap: (m: Message) => latest.current.toggleReaction(m, '💪'),
+      // İsme ya da fotoğrafa dokununca kişinin profili açılır.
+      openProfile: (m: Message) => {
+        const username = m.profiles?.username;
+        if (username) router.push({ pathname: '/u/[username]', params: { username } });
+      },
     }),
     [],
   );
@@ -1327,6 +1335,7 @@ type BubbleHandlers = {
   retry: (m: Message) => void;
   swipeReply: (m: Message) => void;
   doubleTap: (m: Message) => void;
+  openProfile: (m: Message) => void;
 };
 
 const MessageBubble = memo(function MessageBubble({
@@ -1433,16 +1442,23 @@ const MessageBubble = memo(function MessageBubble({
       style={[styles.msgRow, { marginTop: first ? spacing.md : 2 }, message.hidden && { opacity: 0.55 }]}>
       <View style={styles.avatarCol}>
         {first ? (
-          <View>
+          <PressScale
+            disabled={mine || !message.profiles?.username}
+            onPress={() => handlers.openProfile(message)}
+            accessibilityLabel="Profilini gör">
             <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={36} />
             {online && !mine && <View style={[styles.onlineDot, { borderColor: colors.background }]} />}
-          </View>
+          </PressScale>
         ) : null}
       </View>
       <View style={styles.msgBody}>
         {first && (
           <Row gap={8} style={{ flexWrap: 'wrap' }}>
-            <Text raw numberOfLines={1} style={styles.username}>
+            <Text
+              raw
+              numberOfLines={1}
+              style={styles.username}
+              onPress={mine || !message.profiles?.username ? undefined : () => handlers.openProfile(message)}>
               {name}
             </Text>
             {coach && (

@@ -122,7 +122,8 @@ export default function UserProfile() {
     <Screen edges={[]}>
       <Stack.Screen
         options={{
-          title: `@${profile.username}`.toLocaleUpperCase(locale()),
+          // Kullanıcı adları Latin harfli; Türkçe büyük harf "i"yi "İ" yapıyordu (@MERT.LİFTS).
+          title: `@${profile.username}`.toUpperCase(),
           headerRight: !self && me ? () => (
             <PressScale accessibilityLabel="Diğer" onPress={() => setMenuOpen(true)} style={{ padding: 4 }}>
               <Icon name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }} size={20} color={colors.text} />
