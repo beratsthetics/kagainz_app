@@ -9,7 +9,6 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, with
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AvatarRing } from '@/components/BadgeMedal';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import {
   Avatar,
@@ -22,7 +21,6 @@ import {
   type IconName,
   Input,
   Label,
-  Mono,
   PressScale,
   Row,
   Sheet,
@@ -32,7 +30,6 @@ import {
 } from '@/components/ui';
 import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
-import { LevelBadge, LevelFrame, LevelName } from '@/components/Level';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
@@ -52,7 +49,6 @@ import {
 } from '@/lib/chat';
 import { canWriteChannel, channelById, channelTitle } from '@/lib/channels';
 import { type ChatFeature, hasMention, isStaff } from '@/lib/chatLocks';
-import { bandOf, levelOf, shownXp } from '@/lib/levels';
 import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
 import { useProgress } from '@/lib/progress';
@@ -944,10 +940,10 @@ export default function ChatRoomScreen() {
                 </Row>
               )}
               {kind === 'meal' && preview.kcal > 0 && !editing && (
-                <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
+                <Text raw style={{ fontFamily: fonts.body, color: colors.textMuted, fontSize: 12, fontVariant: ['tabular-nums'] }}>
                   ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>P {preview.protein}</Text> ·{' '}
                   <Text style={{ color: colors.carb }}>K {preview.carb}</Text> · <Text style={{ color: colors.fat }}>Y {preview.fat}</Text>
-                </Mono>
+                </Text>
               )}
               <View style={styles.capsule}>
                 {!editing && (
@@ -959,7 +955,7 @@ export default function ChatRoomScreen() {
                   {recMs != null ? (
                     <Row gap={spacing.sm} style={styles.recording}>
                       <View style={styles.recDot} />
-                      <Mono style={{ color: colors.text }}>{formatMs(recMs)}</Mono>
+                      <Text raw style={{ fontFamily: fonts.bodyBold, color: colors.text, fontVariant: ['tabular-nums'] }}>{formatMs(recMs)}</Text>
                       <Body muted style={{ flex: 1, fontSize: 13 }}>
                         Bırakınca gönderilir
                       </Body>
@@ -984,19 +980,19 @@ export default function ChatRoomScreen() {
                   ) : (
                     // Sesli mesaj seviyeyle açılır (0020): kilitli mikrofon, dokununca ne zaman açılacağı.
                     <PressScale onPress={() => setLocked('voice')} style={[styles.send, { opacity: 0.4 }]}>
-                      <Icon name={{ ios: 'mic.fill', android: 'mic', web: 'mic' }} size={20} color={colors.primaryText} />
+                      <Icon name={{ ios: 'mic.fill', android: 'mic', web: 'mic' }} size={20} color={colors.onAccent} />
                       <LockDot />
                     </PressScale>
                   )
                 ) : (
                   <PressScale onPress={send} disabled={!canSend} style={[styles.send, !canSend && { opacity: 0.4 }]}>
                     {sending ? (
-                      <ActivityIndicator color={colors.primaryText} />
+                      <ActivityIndicator color={colors.onAccent} />
                     ) : (
                       <Icon
                         name={editing ? { ios: 'checkmark', android: 'check', web: 'check' } : { ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }}
                         size={20}
-                        color={colors.primaryText}
+                        color={colors.onAccent}
                       />
                     )}
                   </PressScale>
@@ -1359,14 +1355,9 @@ const MessageBubble = memo(function MessageBubble({
   const styles = useStyles();
   const meta = KINDS.find((k) => k.kind === message.kind);
   const coach = message.profiles?.role === 'coach';
-  const xp = shownXp(message.profiles?.xp, message.profiles?.role);
-  const framed = bandOf(levelOf(xp)).frame != null;
   const time = new Date(message.created_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   const deleted = message.deleted_at != null;
-  // Antrenman paylaşımı kendi koyu kartında durur (kimin gönderdiğinden bağımsız); yazı açık balona göre renklenmez.
-  const card = message.kind === 'workout' && message.meta != null && !deleted;
-  const tinted = mine && !card && !deleted;
-  const ink = tinted ? colors.primaryText : colors.text;
+  const name = message.profiles?.username ? `@${message.profiles.username}` : '@anonim';
   const grouped = EMOJIS.map((e) => ({
     emoji: e,
     count: reactions?.filter((r) => r.emoji === e).length ?? 0,
@@ -1404,15 +1395,29 @@ const MessageBubble = memo(function MessageBubble({
   // Yeni gelen mesaj aşağıdan kayarak girer; geçmiş mesajlar hareketsiz yüklenir.
   const fresh = Date.now() - new Date(message.created_at).getTime() < 8000;
 
-  // Kısa yazı mesajında saat yazının yanına sığar (ayrı satır kaplamaz).
-  const inline = deleted || (!message.audio_path && !(message.kind === 'workout' && message.meta) && !message.macros && !message.image_path);
-  const metaRow = (
-    <Row gap={4} style={{ alignSelf: 'flex-end', marginLeft: 'auto', paddingTop: 2 }}>
-      {message.edited_at && !deleted && <Text style={[styles.time, tinted && { color: colors.primaryText, opacity: 0.55 }]}>{tx('düzenlendi')}</Text>}
-      <Text style={[styles.time, tinted && { color: colors.primaryText, opacity: 0.55 }]}>{time}</Text>
-      {status && !deleted && <StatusMark status={status} />}
-    </Row>
+  // Balonsuz, topluluk sohbeti düzeni (Slack/Discord gibi): grubun ilk mesajında avatar + isim + saat,
+  // sonraki mesajlar aynı hizada sadece yazı. Kendi mesajın da aynı düzende, sola hizalı.
+  const body = (
+    <Text raw style={styles.text}>
+      {splitMentions(message.body).map((p, i) =>
+        p.mention ? (
+          <Text raw key={i} style={[styles.mention, { color: colors.accentBright }]}>
+            {p.text}
+          </Text>
+        ) : (
+          p.text
+        ),
+      )}
+    </Text>
   );
+  const kindTag = message.kind !== 'text' && message.kind !== 'photo' && message.kind !== 'workout' && meta && !deleted;
+  // Grubun ilk mesajı değilse durum (düzenlendi, gönderiliyor/okundu) satırın sonunda küçük durur.
+  const trailing = !first && !deleted && (message.edited_at || status) ? (
+    <Row gap={4} style={styles.trailing}>
+      {message.edited_at && <Text style={styles.time}>{tx('düzenlendi')}</Text>}
+      {status && <StatusMark status={status} />}
+    </Row>
+  ) : null;
 
   return (
     <Animated.View entering={fresh ? FadeInDown.duration(220) : undefined}>
@@ -1420,135 +1425,95 @@ const MessageBubble = memo(function MessageBubble({
     <RNAnimated.View pointerEvents="none" style={[styles.swipeIcon, { opacity: dx.interpolate({ inputRange: [0, 56], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
       <Icon name={{ ios: 'arrowshape.turn.up.left.fill', android: 'reply', web: 'reply' }} size={16} color={colors.text} />
     </RNAnimated.View>
-    <Row gap={spacing.sm} style={{ alignItems: 'flex-end', flexDirection: mine ? 'row-reverse' : 'row', marginTop: first ? spacing.sm : 2 }}>
-      {!mine &&
-        (last ? (
+    <PressScale
+      onLongPress={() => me && handlers.longPress(message)}
+      onPress={press}
+      delayLongPress={300}
+      style={[styles.msgRow, { marginTop: first ? spacing.md : 2 }, message.hidden && { opacity: 0.55 }]}>
+      <View style={styles.avatarCol}>
+        {first ? (
           <View>
-            <AvatarRing tier={message.profiles?.tier} xp={xp} size={28} still>
-              <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={28} />
-            </AvatarRing>
-            {online && <View style={[styles.onlineDot, { borderColor: colors.background }]} />}
+            <Avatar name={message.profiles?.username} path={message.profiles?.avatar_url} size={36} />
+            {online && !mine && <View style={[styles.onlineDot, { borderColor: colors.background }]} />}
           </View>
-        ) : (
-          <View style={{ width: 28 }} />
-        ))}
-      <View style={{ maxWidth: '80%', gap: 4, alignItems: mine ? 'flex-end' : 'flex-start' }}>
-        <LevelFrame xp={deleted ? 0 : xp} radius={mine ? styles.frameMine : styles.frameOther}>
-          <PressScale
-            onLongPress={() => me && handlers.longPress(message)}
-            onPress={press}
-            delayLongPress={300}
-            style={[
-              message.hidden && { opacity: 0.55 },
-              styles.bubble,
-              mine ? styles.bubbleMine : styles.bubbleOther,
-              card && styles.bubbleCard,
-              coach && !mine && styles.bubbleCoach,
-              framed && !deleted && { borderWidth: 0 },
-              deleted && styles.bubbleDeleted,
-              !last && (mine ? { borderBottomRightRadius: 18 } : { borderBottomLeftRadius: 18 }),
-            ]}>
-            {(!mine && first) || message.hidden || message.pinned || (meta && message.kind !== 'text' && message.kind !== 'photo' && !deleted && !card) ? (
-              <Row style={{ justifyContent: 'space-between', gap: spacing.md }}>
-                {!mine && first && (
-                  <Row gap={8}>
-                    {message.profiles?.username ? (
-                      <LevelName username={message.profiles.username} xp={xp} style={styles.username} />
-                    ) : (
-                      <Text style={styles.username}>@anonim</Text>
-                    )}
-                    <LevelBadge xp={xp} />
-                    {coach && (
-                      <Tag color={colors.primaryText} bg={colors.fat}>
-                        Koç
-                      </Tag>
-                    )}
-                  </Row>
-                )}
-                {message.hidden && (
-                  <Tag color={colors.danger} bg={colors.dangerSoft}>
-                    Şikayetle gizlendi
-                  </Tag>
-                )}
-                {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={tinted ? colors.primaryText : colors.fat} />}
-                {message.kind !== 'text' && message.kind !== 'photo' && meta && !deleted && !card && (
-                  <Tag color={tinted ? colors.primary : colors.accentBright} bg={tinted ? colors.primaryText : colors.accentSoft}>
-                    {meta.label}
-                  </Tag>
-                )}
-              </Row>
-            ) : null}
-            {deleted ? (
-              <View style={styles.inline}>
-                <Row gap={6}>
-                  <Icon name={{ ios: 'nosign', android: 'block', web: 'block' }} size={13} color={colors.textMuted} />
-                  <Text style={[styles.text, styles.deletedText]}>Bu mesaj silindi</Text>
-                </Row>
-                {metaRow}
-              </View>
-            ) : (
-              <>
-                {message.reply_to != null && (
-                  <PressScale onPress={() => handlers.replyPress(message)} style={[styles.quote, tinted && { borderLeftColor: colors.primaryText }]}>
-                    <Text style={[styles.quoteUser, tinted && { color: colors.primaryText }]}>@{reply?.profiles?.username ?? '...'}</Text>
-                    <Text raw numberOfLines={2} style={[styles.quoteText, tinted && { color: colors.primaryText }]}>
-                      {reply?.deleted_at ? tx('Bu mesaj silindi') : (reply?.body ?? tx('Önceki bir mesaj'))}
-                    </Text>
-                  </PressScale>
-                )}
-                {message.image_path && <ChatImage path={message.image_path} />}
-                {message.audio_path ? (
-                  <VoicePlayer path={message.audio_path} ms={message.audio_ms ?? null} mine={mine} />
-                ) : message.kind === 'workout' && message.meta ? (
-                  <WorkoutCard meta={message.meta} />
-                ) : inline ? (
-                  <View style={styles.inline}>
-                    <Text raw style={[styles.text, { color: ink }]}>
-                      {splitMentions(message.body).map((p, i) =>
-                        p.mention ? (
-                          <Text raw key={i} style={[styles.mention, { color: tinted ? ink : colors.accentBright }, tinted && { textDecorationLine: 'underline' }]}>
-                            {p.text}
-                          </Text>
-                        ) : (
-                          p.text
-                        ),
-                      )}
-                    </Text>
-                    {metaRow}
-                  </View>
-                ) : message.body !== '📷' || !message.image_path ? (
-                  <Text raw style={[styles.text, { color: ink }]}>
-                    {splitMentions(message.body).map((p, i) =>
-                      p.mention ? (
-                        <Text raw key={i} style={[styles.mention, { color: tinted ? ink : colors.accentBright }, tinted && { textDecorationLine: 'underline' }]}>
-                          {p.text}
-                        </Text>
-                      ) : (
-                        p.text
-                      ),
-                    )}
-                  </Text>
-                ) : null}
-                {message.macros && (
-                  <Row gap={8} style={{ flexWrap: 'wrap', marginTop: 4 }}>
-                    <MacroPill label="kcal" value={message.macros.kcal} color={colors.text} />
-                    <MacroPill label="P" value={message.macros.protein} color={colors.protein} />
-                    <MacroPill label="K" value={message.macros.carb} color={colors.carb} />
-                    <MacroPill label="Y" value={message.macros.fat} color={colors.fat} />
-                  </Row>
-                )}
-              </>
+        ) : null}
+      </View>
+      <View style={styles.msgBody}>
+        {first && (
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <Text raw numberOfLines={1} style={styles.username}>
+              {name}
+            </Text>
+            {coach && (
+              <Tag color={colors.primaryText} bg={colors.fat}>
+                Koç
+              </Tag>
             )}
-            {!inline && metaRow}
-          </PressScale>
-        </LevelFrame>
+            <Text style={styles.time}>{time}</Text>
+            {message.edited_at && !deleted && <Text style={styles.time}>{tx('düzenlendi')}</Text>}
+            {status && !deleted && <StatusMark status={status} />}
+          </Row>
+        )}
+        {(message.hidden || message.pinned || kindTag) && (
+          <Row gap={6}>
+            {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={colors.fat} />}
+            {kindTag && (
+              <Tag color={colors.accentBright} bg={colors.accentSoft}>
+                {meta.label}
+              </Tag>
+            )}
+            {message.hidden && (
+              <Tag color={colors.danger} bg={colors.dangerSoft}>
+                Şikayetle gizlendi
+              </Tag>
+            )}
+          </Row>
+        )}
+        {deleted ? (
+          <Row gap={6}>
+            <Icon name={{ ios: 'nosign', android: 'block', web: 'block' }} size={13} color={colors.textMuted} />
+            <Text style={[styles.text, styles.deletedText]}>Bu mesaj silindi</Text>
+          </Row>
+        ) : (
+          <>
+            {message.reply_to != null && (
+              <PressScale onPress={() => handlers.replyPress(message)} style={styles.quote}>
+                <Text style={styles.quoteUser}>@{reply?.profiles?.username ?? '...'}</Text>
+                <Text raw numberOfLines={2} style={styles.quoteText}>
+                  {reply?.deleted_at ? tx('Bu mesaj silindi') : (reply?.body ?? tx('Önceki bir mesaj'))}
+                </Text>
+              </PressScale>
+            )}
+            {message.image_path && <ChatImage path={message.image_path} />}
+            {message.audio_path ? (
+              <View style={[styles.attachCard, { width: 280 }]}>
+                <VoicePlayer path={message.audio_path} ms={message.audio_ms ?? null} mine={false} />
+              </View>
+            ) : message.kind === 'workout' && message.meta ? (
+              <View style={styles.attachCard}>
+                <WorkoutCard meta={message.meta} />
+              </View>
+            ) : message.body !== '📷' || !message.image_path ? (
+              body
+            ) : null}
+            {message.macros && (
+              <Row gap={8} style={{ flexWrap: 'wrap' }}>
+                <MacroPill label="kcal" value={message.macros.kcal} color={colors.text} />
+                <MacroPill label="P" value={message.macros.protein} color={colors.protein} />
+                <MacroPill label="K" value={message.macros.carb} color={colors.carb} />
+                <MacroPill label="Y" value={message.macros.fat} color={colors.fat} />
+              </Row>
+            )}
+          </>
+        )}
+        {trailing}
         {status === 'failed' && (
           <PressScale onPress={() => handlers.retry(message)}>
             <Text style={styles.failed}>{message.errorText ? tx('Gönderilemedi: {0} · Tekrar dene', [message.errorText]) : tx('Gönderilemedi · Tekrar dene')}</Text>
           </PressScale>
         )}
         {grouped.length > 0 && (
-          <Row gap={4} style={{ flexWrap: 'wrap' }}>
+          <Row gap={4} style={{ flexWrap: 'wrap', marginTop: 2 }}>
             {grouped.map((g) => (
               <PressScale key={g.emoji} onPress={() => handlers.react(message, g.emoji)} style={[styles.reaction, g.mine && styles.reactionMine]}>
                 <Text style={{ fontSize: 13 }}>{g.emoji}</Text>
@@ -1558,7 +1523,7 @@ const MessageBubble = memo(function MessageBubble({
           </Row>
         )}
       </View>
-    </Row>
+    </PressScale>
     </RNAnimated.View>
     </Animated.View>
   );
@@ -1589,12 +1554,13 @@ function TypingDot({ delay }: { delay: number }) {
 // Kendi mesajında durum: saat (gönderiliyor/kuyrukta), tek tik (gönderildi), çift tik (okundu), ünlem (hata).
 function StatusMark({ status }: { status: SendStatus }) {
   const colors = useColors();
+  const base = colors.textMuted;
   if (status === 'sending' || status === 'queued') {
-    return <Icon name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={11} color={colors.primaryText} />;
+    return <Icon name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={11} color={base} />;
   }
   if (status === 'failed') return <Icon name={{ ios: 'exclamationmark.circle.fill', android: 'error', web: 'error' }} size={12} color={colors.danger} />;
   return (
-    <Text accessibilityLabel={tx(status === 'read' ? 'Okundu' : 'Gönderildi')} style={{ fontSize: 11, fontFamily: fonts.bodyBold, color: status === 'read' ? colors.accent : colors.primaryText, opacity: status === 'read' ? 1 : 0.6 }}>
+    <Text accessibilityLabel={tx(status === 'read' ? 'Okundu' : 'Gönderildi')} style={{ fontSize: 11, fontFamily: fonts.bodyBold, color: status === 'read' ? colors.accentBright : base, opacity: status === 'read' ? 1 : 0.65 }}>
       {status === 'read' ? '✓✓' : '✓'}
     </Text>
   );
@@ -1725,16 +1691,17 @@ const useStyles = makeStyles((colors) => ({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accentStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bubble: {
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    gap: 4,
-  },
+  // Balonsuz mesaj satırı: solda avatar sütunu, sağda isim/saat ve düz yazı.
+  msgRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 2, borderRadius: radius.sm },
+  avatarCol: { width: 36 },
+  msgBody: { flex: 1, minWidth: 0, gap: 4 },
+  trailing: { alignSelf: 'flex-start' },
+  // Antrenman ve ses gibi zengin içerik: yazının altında sade koyu kart.
+  attachCard: { alignSelf: 'flex-start', maxWidth: 360, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing.sm + 4 },
   input: {
     minHeight: 40,
     maxHeight: 120,
@@ -1746,16 +1713,10 @@ const useStyles = makeStyles((colors) => ({
     fontSize: 16,
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
   },
-  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 8 },
-  bubbleOther: {
-    backgroundColor: colors.surfaceHigh,
-    borderBottomLeftRadius: 6,
-  },
-  bubbleCoach: { borderWidth: 1, borderColor: colors.fat },
   swipeIcon: {
     position: 'absolute',
     left: -36,
-    bottom: 6,
+    top: 8,
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -1773,10 +1734,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  typing: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: spacing.sm, marginLeft: 36, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh },
+  typing: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: spacing.sm, marginLeft: 46, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: colors.surfaceHigh },
   typingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.textMuted },
-  bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  bubbleDeleted: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
   deletedText: { fontStyle: 'italic', color: colors.textMuted, fontSize: 14 },
   mention: { fontFamily: fonts.bodyBold },
   failed: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.danger },
@@ -1821,17 +1780,14 @@ const useStyles = makeStyles((colors) => ({
   radioOn: { borderColor: colors.accent },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
-  frameOther: { borderRadius: 19.5, borderBottomLeftRadius: 7.5 },
-  frameMine: { borderRadius: 19.5, borderBottomRightRadius: 7.5 },
   recording: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
-  username: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
-  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20, color: colors.text, flexShrink: 1 },
-  time: { fontFamily: fonts.mono, fontSize: 10, color: colors.textDim },
+  username: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, flexShrink: 1 },
+  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text, flexShrink: 1 },
+  time: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: spacing.sm, gap: 4 },
   quoteUser: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
   quoteText: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
-  bubbleCard: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   workout: { gap: 10, minWidth: 236, paddingTop: 2 },
   workoutIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.accentBright },
@@ -1848,7 +1804,7 @@ const useStyles = makeStyles((colors) => ({
   workoutPr: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.fat },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors.surfaceHigh },
-  pillText: { fontFamily: fonts.mono, fontSize: 11 },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 11, fontVariant: ['tabular-nums'] },
   reaction: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1861,7 +1817,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   reactionMine: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  reactionCount: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
+  reactionCount: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text, fontVariant: ['tabular-nums'] },
   emojiBtn: {
     width: 52,
     height: 52,

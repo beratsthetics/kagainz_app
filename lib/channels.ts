@@ -7,7 +7,7 @@ export type ChannelGroup = 'public' | 'pro' | 'max';
 
 export type Channel = {
   id: string; // chat_rooms.id
-  name: string; // #ile gösterilen ad
+  name: string; // ekranda gösterilen ad: büyük harfle başlar, başında # yok
   description: string;
   group: ChannelGroup;
   readTier: Tier;
@@ -17,15 +17,15 @@ export type Channel = {
 };
 
 export const CHANNELS: Channel[] = [
-  { id: 'duyurular', name: 'duyurular', description: 'Koçtan duyurular.', group: 'public', readTier: 'free', staffOnly: true },
-  { id: 'genel', name: 'genel', description: 'Gününü paylaş, sohbet et.', group: 'public', readTier: 'free' },
-  { id: 'ogunler', name: 'öğünler', description: 'Öğünlerini paylaş, fikir al.', group: 'public', readTier: 'free' },
-  { id: 'antrenmanlar', name: 'antrenmanlar', description: 'Antrenmanlar, rekorlar, form videoları.', group: 'public', readTier: 'free' },
-  { id: 'koca-sor', name: 'koça-sor', description: 'Koça soru sor. Herkes okur, Pro ve üstü yazar.', group: 'public', readTier: 'free', writeTier: 'pro' },
-  { id: 'pro', name: 'pro-salon', description: 'Program takip eden Pro üyeler.', group: 'pro', readTier: 'pro' },
+  { id: 'duyurular', name: 'Duyurular', description: 'Koçtan duyurular.', group: 'public', readTier: 'free', staffOnly: true },
+  { id: 'genel', name: 'Genel', description: 'Gününü paylaş, sohbet et.', group: 'public', readTier: 'free' },
+  { id: 'ogunler', name: 'Öğünler', description: 'Öğünlerini paylaş, fikir al.', group: 'public', readTier: 'free' },
+  { id: 'antrenmanlar', name: 'Antrenmanlar', description: 'Antrenmanlar, rekorlar, form videoları.', group: 'public', readTier: 'free' },
+  { id: 'koca-sor', name: 'Koça sor', description: 'Koça soru sor. Herkes okur, Pro ve üstü yazar.', group: 'public', readTier: 'free', writeTier: 'pro' },
+  { id: 'pro', name: 'Pro salon', description: 'Program takip eden Pro üyeler.', group: 'pro', readTier: 'pro' },
   // Eski Plus Kulüp: mesajları korunsun diye duruyor, sadece okuyabilenlere görünür.
-  { id: 'plus', name: 'plus-kulüp', description: 'Plus üyelerin eski odası.', group: 'pro', readTier: 'plus', hideWhenLocked: true },
-  { id: 'max', name: 'max-salonu', description: 'Koçla canlı soru-cevap, Max üyelerle aynı odada.', group: 'max', readTier: 'max' },
+  { id: 'plus', name: 'Plus kulüp', description: 'Plus üyelerin eski odası.', group: 'pro', readTier: 'plus', hideWhenLocked: true },
+  { id: 'max', name: 'Max salonu', description: 'Koçla canlı soru-cevap, Max üyelerle aynı odada.', group: 'max', readTier: 'max' },
 ];
 
 export const GROUP_ORDER: ChannelGroup[] = ['public', 'pro', 'max'];
@@ -35,10 +35,12 @@ export function channelById(id: string | undefined): Channel | undefined {
   return CHANNELS.find((c) => c.id === id);
 }
 
-// Sohbet ekranının başlığı: bilinmeyen oda için büyük harfli kimlik.
+// Sohbet ekranının başlığı: kanalın adı; bilinmeyen oda için ilk harfi büyük kimlik (Türkçe İ/ı ile).
 export function channelTitle(id: string | undefined): string {
   const c = channelById(id);
-  return (c ? c.name : (id ?? 'chat')).toLocaleUpperCase('tr-TR');
+  if (c) return c.name;
+  const raw = (id ?? 'sohbet').replace(/-/g, ' ');
+  return raw.charAt(0).toLocaleUpperCase('tr-TR') + raw.slice(1);
 }
 
 export function canReadChannel(c: Channel, tier: Tier, staff = false) {

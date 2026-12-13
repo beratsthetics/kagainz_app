@@ -125,7 +125,7 @@ export default function CoachPanel() {
             label="Üye"
             value={members?.length ?? 0}
             sub={tx('{0} ücretli', [paid])}
-            color="#A78BFA"
+            color="#2DD4BF"
             wide
           />
         </View>

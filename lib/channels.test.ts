@@ -36,10 +36,12 @@ test('yazma kuralı: duyurulara sadece koç, koça-sor a Pro ve üstü yazar, he
   assert.equal(canReadChannel(channelById('max')!, 'pro'), false);
 });
 
-test('channelTitle: Türkçe büyük harf, bilinmeyen oda kimliğiyle', () => {
-  assert.equal(channelTitle('ogunler'), 'ÖĞÜNLER');
-  assert.equal(channelTitle('koca-sor'), 'KOÇA-SOR');
-  assert.equal(channelTitle('yeni'), 'YENİ');
+test('channelTitle: büyük harfle başlayan ad, # yok; bilinmeyen odada Türkçe İ', () => {
+  assert.equal(channelTitle('ogunler'), 'Öğünler');
+  assert.equal(channelTitle('koca-sor'), 'Koça sor');
+  assert.equal(channelTitle('max'), 'Max salonu');
+  assert.equal(channelTitle('yeni'), 'Yeni');
+  assert.equal(channelTitle('izmir-grubu'), 'İzmir grubu');
 });
 
 test('unreadBadge: 0 gizli, 99 üstü 99+', () => {

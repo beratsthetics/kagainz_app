@@ -32,6 +32,10 @@ const dark = {
   water: '#38BDF8',
   gold: '#FBBF24',
   sheen: 'rgba(255,255,255,0.06)',
+  // Sohbetteki gönder/mikrofon butonu gibi dolu mavi yüzeyler ve üstündeki beyaz.
+  accentStrong: '#2563EB',
+  onAccent: '#FFFFFF',
+  onAccentSoft: 'rgba(255,255,255,0.18)',
 };
 
 export type Palette = typeof dark;
@@ -65,6 +69,9 @@ const light: Palette = {
   water: '#0284C7',
   gold: '#D97706',
   sheen: 'rgba(255,255,255,0)',
+  accentStrong: '#2563EB',
+  onAccent: '#FFFFFF',
+  onAccentSoft: 'rgba(255,255,255,0.18)',
 };
 
 export type ThemeMode = 'dark' | 'light';
@@ -73,7 +80,7 @@ export const palettes: Record<ThemeMode, Palette> = { dark, light };
 export const tierColors: Record<Tier, [string, string]> = {
   free: ['#8E8F98', '#5C5D66'],
   pro: ['#60A5FA', '#2563EB'],
-  plus: ['#C4B5FD', '#7C3AED'],
+  plus: ['#5EEAD4', '#0D9488'],
   max: ['#FDE68A', '#D97706'],
 };
 
