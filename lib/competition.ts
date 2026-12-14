@@ -388,16 +388,19 @@ export async function claimPrize(season: string, c: ClaimInput): Promise<string 
 }
 
 // Panel: kazananlar ve kargo bilgileri (koç RLS ile hepsini görür).
-export type Winner = Trophy & { username: string | null; claim: PrizeClaim | null; image: string | null };
+// flagged: o ay insan temposuna sığmayan (puan almamış) antrenman sayısı; sunucuda 0043 yoksa 0 gelir.
+export type Winner = Trophy & { username: string | null; claim: PrizeClaim | null; image: string | null; flagged: number; workouts: number };
 export function useWinners(season: string) {
   const [list, setList] = useState<Winner[] | null>(null);
   const load = useCallback(async () => {
     if (!isSupabaseConfigured) return setList([]);
-    const [res, cl, pr] = await Promise.all([
+    const [res, cl, pr, fl] = await Promise.all([
       supabase.from('season_results').select('season, user_id, rank, points, trophy, prize, profiles(username)').eq('season', season).lte('rank', 10).order('rank'),
       supabase.from('prize_claims').select(CLAIM_SELECT).eq('season', season),
       supabase.from('season_prizes').select('place, image_path').eq('season', season),
+      supabase.rpc('season_flags', { p_season: season }),
     ]);
+    const flags = (fl.data ?? []) as { user_id: string; flagged: number; workouts: number }[];
     const claims = (cl.data ?? []) as PrizeClaim[];
     const imgs = (pr.data ?? []) as { place: number; image_path: string | null }[];
     setList(
@@ -406,6 +409,8 @@ export function useWinners(season: string) {
         username: r.profiles?.username ?? null,
         claim: claims.find((c) => c.user_id === r.user_id) ?? null,
         image: prizeImageUrl(imgs.find((p) => p.place === r.rank)?.image_path),
+        flagged: flags.find((f) => f.user_id === r.user_id)?.flagged ?? 0,
+        workouts: flags.find((f) => f.user_id === r.user_id)?.workouts ?? 0,
       })),
     );
   }, [season]);

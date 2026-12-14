@@ -242,6 +242,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async deleteAccount() {
       const uid = session?.user.id;
       if (!uid) return null;
+      // Önce sunucu: dosyaları ve hesabı birlikte siler (supabase/functions/delete-account). Fonksiyon henüz
+      // kurulmamışsa eski yola düşülür: dosyalar telefondan silinir, sonra hesap.
+      const { data: res, error: fnError } = await supabase.functions.invoke<{ ok?: boolean }>('delete-account', { method: 'POST' });
+      if (!fnError && res?.ok) {
+        await supabase.auth.signOut();
+        return null;
+      }
+      const reply = (fnError as { context?: Response } | null)?.context;
+      if (reply instanceof Response && reply.status !== 404) {
+        const body = (await reply.json().catch(() => null)) as { error?: string } | null;
+        return body?.error ?? fnError!.message;
+      }
       // Fotoğraflar önce silinir; hesap gidince klasöre erişim kalmaz.
       for (const bucket of ['avatars', 'checkins', 'form-checks']) {
         const { data } = await supabase.storage.from(bucket).list(uid, { limit: 1000 });

@@ -32,7 +32,9 @@ npx expo start
    npx supabase login
    npx supabase link --project-ref PROJE_REF
    npx supabase functions deploy push
+   npx supabase functions deploy delete-account
    ```
+   `delete-account` hesap silinirken üyenin bütün dosyalarını sunucuda siler (JWT denetimi açık kalır, `--no-verify-jwt` kullanma).
 7. Bildirim webhook'u: Database > Webhooks > Create: tablo `notifications`, olay `Insert`, tür "Supabase Edge Functions", fonksiyon `push`.
 8. Push bildirimleri için bir kez `npx eas init` (app.json'a proje kimliği ekler) ve geliştirme derlemesi (`npx eas build --profile development`). Expo Go'da uzak bildirim çalışmaz; yerel hatırlatmalar çalışır.
 9. Üyelik seviyesi `profiles.tier` sütunundadır; istemci değiştiremez. Koç panelinden elle verilebilir; mağaza satın almalarında RevenueCat webhook'u yazar.
