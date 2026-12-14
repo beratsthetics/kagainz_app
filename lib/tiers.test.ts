@@ -6,7 +6,7 @@ import { billingPeriod, PRICES, YEARLY_MONTHS } from './tiers.ts';
 test('paket fiyatları sırayla artar', () => {
   assert.ok(PRICES.pro != null && PRICES.plus != null && PRICES.max != null);
   assert.ok(PRICES.pro! < PRICES.plus! && PRICES.plus! < PRICES.max!);
-  assert.equal(PRICES.max, 800);
+  assert.equal(PRICES.max, 599);
 });
 
 test('Max yalnız aylık satılır, diğerleri yıllık da olur', () => {
