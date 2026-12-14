@@ -331,7 +331,7 @@ export default function TrainingScreen() {
           <LinkRow
             icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
             label="Check-in"
-            sub={tx('Kilo, ölçü ve fotoğraf; koçun yorumlar. Plus ayda bir, Max her hafta.')}
+            sub={tx('Kilo, ölçü ve fotoğraf; koçun ayda bir yorumlar.')}
             locked={!hasFeature(tier, 'checkin')}
             href="/checkin"
             last

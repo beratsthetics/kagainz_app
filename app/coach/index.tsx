@@ -205,7 +205,7 @@ export default function CoachPanel() {
         (checkins == null ? (
           <SkeletonList />
         ) : checkins.length === 0 ? (
-          <EmptyState icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} title="Check-in yok" body="Max üyeler haftalık check-in gönderince burada görünür." />
+          <EmptyState icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} title="Check-in yok" body="Max üyeler aylık check-in gönderince burada görünür." />
         ) : (
           [...checkins.filter((c) => !c.coach_note), ...checkins.filter((c) => c.coach_note)].map((c) => (
             <PressScale key={c.id} onPress={() => router.push({ pathname: '/checkin/[id]', params: { id: c.id } })}>

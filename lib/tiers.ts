@@ -38,7 +38,7 @@ const FEATURE_MIN_TIER: Record<Feature, Tier> = {
   all_badges: 'pro',
   plus_chat: 'plus',
   ask_coach: 'pro',
-  checkin: 'plus',
+  checkin: 'max',
   form_check: 'max',
   max_chat: 'max',
   adaptive_kcal: 'pro',
@@ -61,17 +61,23 @@ export const LIMITS = {
   formCheckDays: { max: 30 } as Partial<Record<Tier, number>>,
 };
 
-// Check-in sıklığı: Max haftada bir, Plus ayda bir (sunucu: 0038 can_add_checkin).
+// Check-in yalnız Max'ta ve ayda bir; haftalık check-in yok (sunucu: 0042 can_add_checkin).
 export function checkinPeriod(tier: Tier): 'week' | 'month' | null {
-  if (TIER_RANK[tier] >= TIER_RANK.max) return 'week';
-  if (tier === 'plus') return 'month';
-  return null;
+  return TIER_RANK[tier] >= TIER_RANK.max ? 'month' : null;
 }
 
 // Aylık fiyat (TL). Mağaza ürünleri açılınca fiyatlar RevenueCat'ten gelecek; null = henüz belli değil.
 // Yıllıkta 12 yerine 10 ay ödenir (2 ay bedava).
-export const PRICES: Record<Exclude<Tier, 'free'>, number | null> = { pro: 150, plus: null, max: null };
+export const PRICES: Record<Exclude<Tier, 'free'>, number | null> = { pro: 99, plus: 199, max: 599 };
 export const YEARLY_MONTHS = 10;
+
+// Max yalnız aylık satılır: koçun haftalık saati sınırlı, bir yıllık koçluk önceden satılmaz.
+export const MONTHLY_ONLY: ReadonlySet<Exclude<Tier, 'free'>> = new Set(['max']);
+
+// Pakete göre satın alınacak dönem: yıllık seçiliyken yalnız aylık olan paket aylık kalır.
+export function billingPeriod(tier: Exclude<Tier, 'free'>, period: 'month' | 'year'): 'month' | 'year' {
+  return MONTHLY_ONLY.has(tier) ? 'month' : period;
+}
 
 export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: string[] }> = {
   free: {
@@ -105,24 +111,62 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
   },
   plus: {
     name: 'Plus',
-    tagline: 'Koç gözüyle gelişim',
+    tagline: 'Pro ve ekstra ayrıcalıklar',
     perks: [
       "Pro'daki her şey",
-      'Aylık Kagainz check-in (kilo, ölçü, fotoğraf) ve koç yorumu',
+      'Plus üyelere özel kanal',
       'Ayda 1 lig kalkanı: ligden düşmeni engeller',
     ],
   },
   max: {
     name: 'Max',
-    tagline: 'Kagainz form yorumlama',
-    perks: [
-      "Plus'taki her şey",
-      'Haftalık check-in (kilo, ölçü, fotoğraf) ve koç yorumu',
-      'Ayda bir form check (ön, yan, arka fotoğraf) ve koç yorumu',
-      'Önce ve sonra fotoğraf karşılaştırması',
-      'Koçun verdiği günlük alışkanlık görevleri',
-      'Max kanalı ve özel rozetler',
-      "Chat'te fotoğraf, GIF ve sesli mesaj seviye beklemeden açık",
-    ],
+    tagline: 'Uygulamanın tamamı ve koçun',
+    perks: [],
   },
 };
+
+// Max uygulamanın tamamını içerir: paket kartında tüm özellikler gruplar halinde yazılır.
+export type PerkGroup = { key: 'coach' | 'training' | 'nutrition' | 'community'; title: string; items: string[] };
+export const MAX_GROUPS: PerkGroup[] = [
+  {
+    key: 'coach',
+    title: 'Koçun seninle',
+    items: [
+      'Ayda bir form check (ön, yan, arka fotoğraf) ve koç yorumu',
+      'Ayda bir check-in (kilo, ölçü, fotoğraf) ve koç yorumu',
+      'Koçun verdiği günlük alışkanlık görevleri',
+      'Önce ve sonra fotoğraf karşılaştırması',
+      'Koça sor kanalında koça soru sorma',
+    ],
+  },
+  {
+    key: 'training',
+    title: 'Antrenman',
+    items: [
+      'Kişiye özel antrenman programı',
+      'Tüm hareket kütüphanesi: kas haritası ve adım adım anlatım',
+      'Tüm antrenman geçmişi, rekorlar ve grafikler',
+    ],
+  },
+  {
+    key: 'nutrition',
+    title: 'Beslenme',
+    items: [
+      'Otomatik makro hesaplama ve kişisel hedef',
+      'Kilo trendine göre her hafta güncellenen kalori hedefi',
+      'Haftalık yemek planı ve alışveriş listesi',
+      'Sınırsız barkod tarama',
+    ],
+  },
+  {
+    key: 'community',
+    title: 'Topluluk ve rekabet',
+    items: [
+      'Haftalık lig, sınırsız düello ve ayda 1 lig kalkanı',
+      'Tüm kanallar: Pro, Plus ve Max kanalları dahil',
+      "Chat'te fotoğraf, GIF ve sesli mesaj seviye beklemeden açık",
+      'Tüm rozetler ve Max üyelere özel rozetler',
+    ],
+  },
+];
+TIER_INFO.max.perks = MAX_GROUPS.flatMap((g) => g.items);
