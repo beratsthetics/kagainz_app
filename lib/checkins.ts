@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { uploadBase64 } from './media';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
-import { locale, tx } from './i18n';
+import { locale } from './i18n';
 
 // Aylık check-in: kilo, ölçüler (cm), en fazla 3 fotoğraf ve not. yalnız Max, ayda bir kayıt (week_start kaydın haftasıdır).
 export type Measure = 'waist' | 'chest' | 'hip' | 'arm' | 'thigh';
@@ -48,9 +48,9 @@ export function monthTitle(now = new Date()) {
   return now.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
 }
 
+// Check-in artık aylık: başlık kaydın ayıdır ("Aralık 2026"). Eski haftalık kayıtlar da ayıyla görünür.
 export function weekTitle(weekStart: string) {
-  const d = new Date(`${weekStart}T12:00:00`);
-  return tx('{0} haftası', [d.toLocaleDateString(locale(), { day: 'numeric', month: 'long' })]);
+  return monthTitle(new Date(`${weekStart}T12:00:00`));
 }
 
 // "72,5" ya da "72.5" -> 72.5; boş ya da geçersizse null.

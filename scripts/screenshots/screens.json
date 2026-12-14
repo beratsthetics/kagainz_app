@@ -83,5 +83,21 @@
     "name": "paketler-karsilastir",
     "path": "/plans",
     "click": "Paketleri karşılaştır"
+  },
+  {
+    "name": "checkin-max",
+    "path": "/checkin?previewTier=max"
+  },
+  {
+    "name": "gorevler",
+    "path": "/challenges"
+  },
+  {
+    "name": "lider-tablosu",
+    "path": "/leaderboard"
+  },
+  {
+    "name": "yemek-plani",
+    "path": "/meal-plan?previewTier=max"
   }
 ]

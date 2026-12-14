@@ -935,6 +935,7 @@ export const EN: Record<string, string> = {
   "Kol": "Arm",
   "Bacak": "Leg",
   "{0} haftası": "Week of {0}",
+  "Bu haftanın puan sınırına ulaştın": "You hit this week's points limit",
   "Check-in için Pro ve üstü üyelik gerekiyor.": "Check-ins require a Pro or higher membership.",
   "Kahvaltı": "Breakfast",
   "Öğle": "Lunch",

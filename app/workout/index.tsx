@@ -105,7 +105,8 @@ export default function WorkoutScreen() {
         <PressScale onPress={() => setConfirm('discard')} style={{ alignItems: 'center', paddingVertical: spacing.md }}>
           <Text style={[styles.finishText, { color: colors.danger }]}>Antrenmanı sil</Text>
         </PressScale>
-        <View style={{ height: 90 }} />
+        {/* Alttaki dinlenme çubuğu (telefonda iki satır) son kartın üstünü kapatmasın. */}
+        <View style={{ height: 140 }} />
       </Screen>
 
       <RestBar />
@@ -530,7 +531,7 @@ function RestBar() {
   }, [rest, left, stopRest, beep]);
 
   return (
-    <View style={[styles.restBar, { backgroundColor: colors.overlay }]}>
+    <View style={[styles.restBar, { backgroundColor: colors.background }]}>
       <Modal visible={resting && !minimized} transparent animationType="fade" onRequestClose={() => setMinimized(true)}>
         <View style={[styles.restFull, { backgroundColor: colors.background }]}>
           <View style={{ alignItems: 'center', gap: spacing.md }}>

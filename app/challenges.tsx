@@ -76,7 +76,8 @@ export default function ChallengesScreen() {
           <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
             {days.map((d, i) => {
               const a = activity[d] ?? {};
-              const active = (a.m ?? 0) > 0 || (a.w ?? 0) > 0;
+              // Gün, bu haftanın görevine sayıldıysa işaretlenir (ör. Protein haftasında yalnız hedefin dolduğu günler).
+              const active = ch.challenge.measure([a]) > 0;
               const today = i === (new Date().getDay() + 6) % 7;
               return (
                 <View key={d} style={{ alignItems: 'center', gap: 4 }}>
@@ -91,7 +92,7 @@ export default function ChallengesScreen() {
                       borderWidth: today ? 2 : 0,
                       borderColor: colors.text,
                     }}>
-                    <Text style={{ fontSize: 12 }}>{(a.w ?? 0) > 0 ? '💪' : active ? '✓' : ''}</Text>
+                    <Text style={{ fontSize: 12 }}>{active ? ((a.w ?? 0) > 0 && ch.challenge.measure([{ w: a.w }]) > 0 ? '💪' : '✓') : ''}</Text>
                   </View>
                   <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: colors.textMuted }}>{DAY_SHORT[i]}</Text>
                 </View>

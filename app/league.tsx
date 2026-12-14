@@ -98,7 +98,9 @@ export default function LeagueScreen() {
             <Text style={[styles.left, { color }]}>
               {pointsLeftToday(today, week.total) > 0
                 ? tx('Bugün +{0} puan alınabilir', [pointsLeftToday(today, week.total)])
-                : tx('Bugünkü puan sınırına ulaştın')}
+                : week.total >= WEEK_CAP
+                  ? tx('Bu haftanın puan sınırına ulaştın')
+                  : tx('Bugünkü puan sınırına ulaştın')}
             </Text>
           )}
         </View>

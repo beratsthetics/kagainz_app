@@ -51,7 +51,8 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
               const fresh = now - new Date(b.updated_at).getTime() < 30 * DAY_MS;
               return (
                 <Card key={b.exercise_id} style={{ flex: 1, gap: 4, padding: spacing.md }}>
-                  <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>
+                  {/* İki satır: "Barbell bench press" ile "Barbell back squat" kesilince ayırt edilemiyordu. Yükseklik sabit, kartlar eşit kalır. */}
+                  <Text numberOfLines={2} style={{ fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 17, minHeight: 34, color: colors.textMuted }}>
                     {exerciseById(b.exercise_id)?.trName ?? b.exercise_id}
                   </Text>
                   <Row gap={4} style={{ alignItems: 'baseline' }}>
