@@ -24,7 +24,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { buy, purchasesEnabled, restore, trialDays } from '@/lib/purchases';
-import { hasFeature, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
+import { billingPeriod, hasFeature, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
 import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
@@ -69,7 +69,7 @@ export default function PlansScreen() {
   useEffect(() => {
     if (!purchasesEnabled) return;
     let live = true;
-    Promise.all((['pro', 'plus', 'max'] as const).map(async (t) => [t, await trialDays(t, period)] as const)).then((list) => {
+    Promise.all((['pro', 'plus', 'max'] as const).map(async (t) => [t, await trialDays(t, billingPeriod(t, period))] as const)).then((list) => {
       if (live) setTrials(Object.fromEntries(list.filter(([, d]) => d != null)));
     });
     return () => {
@@ -84,7 +84,7 @@ export default function PlansScreen() {
     if (target !== 'restore') track('purchase');
     setBusy(target);
     setNotice(null);
-    const err = target === 'restore' ? await restore() : await buy(target as Exclude<Tier, 'free'>, period);
+    const err = target === 'restore' ? await restore() : await buy(target as Exclude<Tier, 'free'>, billingPeriod(target as Exclude<Tier, 'free'>, period));
     setBusy(null);
     if (err === 'cancelled') return;
     if (err) return setNotice(tx(err));
@@ -149,7 +149,7 @@ export default function PlansScreen() {
                   {TIER_INFO[t].tagline}
                 </Body>
               </View>
-              {t !== 'free' && <Price monthly={PRICES[t]} period={period} compact={compact} assigned={current} />}
+              {t !== 'free' && <Price monthly={PRICES[t]} period={billingPeriod(t, period)} monthlyOnly={period === 'year' && billingPeriod(t, period) === 'month'} compact={compact} assigned={current} />}
               <View style={{ gap: 6, flexGrow: 1 }}>
                 {perks.map((p) => (
                   <Row key={p} gap={6} style={{ alignItems: 'flex-start' }}>
@@ -189,8 +189,8 @@ export default function PlansScreen() {
                       {trials[t] != null && PRICES[t] != null && (
                         <Body muted style={{ fontSize: 11.5, textAlign: 'center', marginTop: 4 }}>
                           {tx('Sonra {0} TL / {1}, otomatik yenilenir.', [
-                            money(period === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!),
-                            period === 'year' ? tx('yıl') : tx('ay'),
+                            money(billingPeriod(t, period) === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!),
+                            billingPeriod(t, period) === 'year' ? tx('yıl') : tx('ay'),
                           ])}
                         </Body>
                       )}
@@ -281,7 +281,7 @@ export default function PlansScreen() {
 // Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir. Fiyatı olmayan kartta da aynı
 // yükseklikte durur, yan yana kartların özellik listeleri aynı yerden başlar.
 const PRICE_HEIGHT = 40;
-function Price({ monthly, period, compact, assigned }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean; assigned?: boolean }) {
+function Price({ monthly, period, compact, assigned, monthlyOnly }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean; assigned?: boolean; monthlyOnly?: boolean }) {
   const colors = useColors();
   // Fiyatsız paket: üyeye elle verildiyse "Sana tanımlı", kilitten gelindiyse henüz satışta değil.
   if (monthly == null)
@@ -301,9 +301,12 @@ function Price({ monthly, period, compact, assigned }: { monthly: number | null;
       </Row>
       {period === 'year' && (
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>
-          {tx('Yılda {0} TL, {1} TL yerine', [money(yearly), money(monthly * 12)])}
+          {/* Yan yana dar kartta tek satır kalsın, "yerine" alt satıra kaymasın. */}
+          {compact ? tx('Yılda {0} TL', [money(yearly)]) : tx('Yılda {0} TL, {1} TL yerine', [money(yearly), money(monthly * 12)])}
         </Text>
       )}
+      {/* Yıllık seçiliyken yalnız aylık olan paket: diğer kartlar gibi iki satır, aynı yükseklik. */}
+      {monthlyOnly && <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>Yalnız aylık, koçun haftası sınırlı</Text>}
     </View>
   );
 }

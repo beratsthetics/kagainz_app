@@ -1410,6 +1410,8 @@ export const EN: Record<string, string> = {
   "Koçun günlük görevleri": "Daily tasks from coach",
   "/ ay": "/ mo",
   "Yılda {0} TL, {1} TL yerine": "{0} TL a year instead of {1} TL",
+  "Yılda {0} TL": "{0} TL a year",
+  "Yalnız aylık, koçun haftası sınırlı": "Monthly only, the coach's week is limited",
   "Koçunun görevleri": "Your coach's tasks",
   "{0}/{1} tamam": "{0}/{1} done",
   "Günlük alışkanlıklar": "Daily habits",

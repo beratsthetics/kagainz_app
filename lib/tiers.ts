@@ -70,8 +70,16 @@ export function checkinPeriod(tier: Tier): 'week' | 'month' | null {
 
 // Aylık fiyat (TL). Mağaza ürünleri açılınca fiyatlar RevenueCat'ten gelecek; null = henüz belli değil.
 // Yıllıkta 12 yerine 10 ay ödenir (2 ay bedava).
-export const PRICES: Record<Exclude<Tier, 'free'>, number | null> = { pro: 150, plus: null, max: null };
+export const PRICES: Record<Exclude<Tier, 'free'>, number | null> = { pro: 150, plus: 350, max: 800 };
 export const YEARLY_MONTHS = 10;
+
+// Max yalnız aylık satılır: koçun haftalık saati sınırlı, bir yıllık koçluk önceden satılmaz.
+export const MONTHLY_ONLY: ReadonlySet<Exclude<Tier, 'free'>> = new Set(['max']);
+
+// Pakete göre satın alınacak dönem: yıllık seçiliyken yalnız aylık olan paket aylık kalır.
+export function billingPeriod(tier: Exclude<Tier, 'free'>, period: 'month' | 'year'): 'month' | 'year' {
+  return MONTHLY_ONLY.has(tier) ? 'month' : period;
+}
 
 export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: string[] }> = {
   free: {
