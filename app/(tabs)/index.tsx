@@ -16,9 +16,8 @@ import { WeekStrip } from '@/components/WeekStrip';
 import { PressScale, Reveal, Row, Screen, TierBadge } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { WEEKDAYS } from '@/lib/program';
 import { makeStyles } from '@/lib/theme';
-import { tx } from '@/lib/i18n';
+import { locale, tx } from '@/lib/i18n';
 
 // Saate göre selam ve 3D ikonu (güneş doğuyor, güneş, ay).
 function greeting() {
@@ -53,8 +52,9 @@ export default function TodayScreen() {
             <Row gap={spacing.xs} style={{ marginTop: 4 }}>
               <TierBadge tier={tier} />
               <StreakPill />
-              <Text numberOfLines={1} style={styles.hello}>
-                {tx(WEEKDAYS[new Date().getDay()].day)}
+              {/* Rozetlerin yanında boşta durmasın: tarihle birlikte, ayırıcıyla yazılır ("· 14 Aralık Pazartesi"). */}
+              <Text raw numberOfLines={1} style={[styles.hello, { flex: 1 }]}>
+                {`· ${new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', weekday: 'long' })}`}
               </Text>
             </Row>
           </View>

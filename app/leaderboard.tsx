@@ -124,7 +124,7 @@ function Podium({ rows, unit }: { rows: LeaderRow[]; unit: string }) {
   const colors = useColors();
   // 2. solda, 1. ortada, 3. sağda.
   const order = [rows[1], rows[0], rows[2]];
-  const heights = [96, 128, 76];
+  const heights = [104, 136, 88];
   return (
     <Row style={{ alignItems: 'flex-end', gap: spacing.sm }}>
       {order.map((r, i) =>
@@ -134,12 +134,13 @@ function Podium({ rows, unit }: { rows: LeaderRow[]; unit: string }) {
               <AvatarRing tier={r.tier} size={i === 1 ? 68 : 54}>
                 <Avatar name={r.username} path={r.avatar_url} size={i === 1 ? 68 : 54} />
               </AvatarRing>
-              <Text style={styles.medal}>{MEDAL[r.rank - 1] ?? ''}</Text>
             </PressScale>
-            <Text style={[styles.podiumName, r.is_me && { color: colors.accentBright }]} numberOfLines={1}>
-              @{r.username}
+            {/* Tüm isimler aynı renkte; kendi yerin "Sen" diye yazar. Madalya avatarın üstüne binmesin diye basamakta. */}
+            <Text style={styles.podiumName} numberOfLines={1}>
+              {r.is_me ? tx('Sen') : `@${r.username}`}
             </Text>
             <View style={[styles.step, { height: heights[i] }, i === 1 && { borderColor: colors.accent, backgroundColor: colors.accentSoft }]}>
+              <Text style={styles.medal}>{MEDAL[r.rank - 1] ?? ''}</Text>
               <Text style={styles.stepValue}>{r.value}</Text>
               <Text style={styles.stepUnit}>{unit}</Text>
             </View>
@@ -181,7 +182,7 @@ const useStyles = makeStyles((colors) => ({
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   gap: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.textMuted, textAlign: 'center' },
-  medal: { position: 'absolute', right: -6, bottom: -4, fontSize: 22 },
+  medal: { fontSize: 20, lineHeight: 26 },
   podiumName: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text, maxWidth: '100%' },
   step: {
     alignSelf: 'stretch',

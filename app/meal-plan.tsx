@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { MacroLine } from '@/components/bits';
@@ -96,11 +96,12 @@ export default function MealPlanScreen() {
 
       {tab === 'menu' ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+          {/* Yedi gün telefonda tek satıra sığsın, kaydırma gerekmesin. */}
+          <Row gap={6}>
             {ORDER.map((wd, i) => (
-              <Chip key={wd} label={WEEKDAYS[wd].short} active={i === day} onPress={() => setDay(i)} />
+              <Chip key={wd} fill label={WEEKDAYS[wd].short} active={i === day} onPress={() => setDay(i)} />
             ))}
-          </ScrollView>
+          </Row>
 
           <Card glow>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -134,15 +135,15 @@ export default function MealPlanScreen() {
                   <Body style={{ fontSize: 14 }}>{it.label}</Body>
                 </Row>
               ))}
-              <Row style={{ justifyContent: 'space-between' }}>
-                <MacroLine p={m.macros.protein} c={m.macros.carb} f={m.macros.fat} />
-                <PressScale
-                  onPress={() =>
-                    add(m.items.map((i) => i.label).join(', '), m.macros, { meal: m.slot, source: 'plan' })
-                  }>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Günlüğe ekle +</Text>
-                </PressScale>
-              </Row>
+              {/* Makrolar ve "Günlüğe ekle" ayrı satırda: telefonda yan yana sığmayıp kesiliyordu. */}
+              <MacroLine p={m.macros.protein} c={m.macros.carb} f={m.macros.fat} />
+              <PressScale
+                style={{ alignSelf: 'flex-end' }}
+                onPress={() =>
+                  add(m.items.map((i) => i.label).join(', '), m.macros, { meal: m.slot, source: 'plan' })
+                }>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Günlüğe ekle +</Text>
+              </PressScale>
             </Card>
           ))}
 

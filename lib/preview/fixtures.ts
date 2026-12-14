@@ -255,10 +255,10 @@ function tables(): Record<string, Record<string, unknown>[]> {
 }
 
 const league = people
-  .map((p, i) => ({ rank: 0, user_id: p.id, username: p.username, avatar_url: null, tier: p.tier, points: [612, 744, 538, 0, 391, 455][i], is_me: p.id === ME, division: 3, size: 20, week: dayKey(daysAgo(new Date().getDay() || 7)) }))
+  .map((p, i) => ({ rank: 0, user_id: p.id, username: p.username, avatar_url: null, tier: p.tier, points: [248, 286, 221, 0, 162, 188][i], is_me: p.id === ME, division: 3, size: 20, week: dayKey(daysAgo(new Date().getDay() || 7)) }))
   .filter((r) => r.points > 0)
   .concat(
-    ['ayse.k', 'can_lifts', 'ozan', 'deniz.fit', 'melis_', 'emre.ptr'].map((u, i) => ({ rank: 0, user_id: `x-${i}`, username: u, avatar_url: null, tier: 'free', points: 520 - i * 55, is_me: false, division: 3, size: 20, week: '' })),
+    ['ayse.k', 'can_lifts', 'ozan', 'deniz.fit', 'melis_', 'emre.ptr'].map((u, i) => ({ rank: 0, user_id: `x-${i}`, username: u, avatar_url: null, tier: 'free', points: 210 - i * 24, is_me: false, division: 3, size: 20, week: '' })),
   )
   .sort((a, b) => b.points - a.points)
   .map((r, i) => ({ ...r, rank: i + 1 }));
@@ -288,7 +288,7 @@ export function previewRpc(name: string): unknown {
         visible: true,
         workouts: 214,
         division: 3,
-        week_points: 744,
+        week_points: 286,
         bests: [
           { exercise_id: 'squat', e1rm: 140, updated_at: iso(1) },
           { exercise_id: 'bench_press', e1rm: 112.5, updated_at: iso(6) },
@@ -297,18 +297,18 @@ export function previewRpc(name: string): unknown {
         volume: Array.from({ length: 12 }, (_, i) => ({ week: dayKey(daysAgo((11 - i) * 7)), volume: 18000 + ((i * 3779) % 9000), workouts: 3 + (i % 3) })),
       };
     case 'leaderboard_top':
-      return league.map((r) => ({ rank: r.rank, user_id: r.user_id, username: r.username, avatar_url: null, tier: r.tier, value: Math.round(r.points / 30), is_me: r.is_me }));
+      return league.map((r) => ({ rank: r.rank, user_id: r.user_id, username: r.username, avatar_url: null, tier: r.tier, value: Math.round(r.points / 12), is_me: r.is_me }));
     case 'my_league':
       return league;
     case 'my_week_points':
       return [
-        { kind: 'workout', points: 360 },
-        { kind: 'nutrition', points: 168 },
-        { kind: 'weight', points: 40 },
-        { kind: 'streak', points: 44 },
+        { kind: 'workout', points: 120 },
+        { kind: 'nutrition', points: 80 },
+        { kind: 'weight', points: 12 },
+        { kind: 'streak', points: 36 },
       ];
     case 'my_duels':
-      return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 412, their_points: 455 }];
+      return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 186, their_points: 214 }];
     case 'my_league_result':
       return [];
     default:
