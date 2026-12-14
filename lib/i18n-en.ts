@@ -2208,5 +2208,5 @@ export const EN: Record<string, string> = {
   "Haftalık lig, sınırsız düello ve ayda 1 lig kalkanı": "Weekly league, unlimited duels and 1 league shield a month",
   "Tüm kanallar: Pro, Plus ve Max kanalları dahil": "Every channel, including Pro, Plus and Max",
   "Tüm rozetler ve Max üyelere özel rozetler": "All badges plus Max-only badges",
-  "Pro ve ekstra ayrıcalıklar": "Pro plus extra perks",
+  "Ekstra ayrıcalıklar": "Extra perks",
 };

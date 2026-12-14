@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode, type RefObject, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type AccessibilityRole, type ColorValue, type DimensionValue, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
 import { MAX_FONT_SCALE, Text, translateChildren } from '@/components/T';
 import Animated, {
@@ -84,9 +84,12 @@ export function Screen({
   glow,
   full,
   wide,
+  scrollRef,
 }: {
   children: ReactNode;
   scroll?: boolean;
+  // Sayfa içinde bir yere kaydırmak için (ör. Paketler'de "Max ile aç" ile gelinince Max kartı).
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
   glow?: boolean;
   // Bilgisayar ekranları (panel): 720 sınırı yerine tüm genişlik.
   wide?: boolean;
@@ -110,6 +113,7 @@ export function Screen({
         {header && <View style={styles.screenHeader}>{header}</View>}
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={[styles.screenContent, { paddingBottom: endPad }, wide && { maxWidth: '100%', paddingHorizontal: spacing.lg }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>

@@ -111,7 +111,7 @@ export const TIER_INFO: Record<Tier, { name: string; tagline: string; perks: str
   },
   plus: {
     name: 'Plus',
-    tagline: 'Pro ve ekstra ayrıcalıklar',
+    tagline: 'Ekstra ayrıcalıklar',
     perks: [
       "Pro'daki her şey",
       'Plus üyelere özel kanal',
