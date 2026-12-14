@@ -60,7 +60,8 @@ export function FoodSheet({
   const step = (d: number) => setAmount(String(Math.max(0.5, Math.round((value + d) * 2) / 2)));
 
   const presets = byUnit
-    ? [0.5, 1, 2, 3, 4].map((n) => ({ label: `${num(n)} ${unitName}`, v: n }))
+    // Birim, giriş kutusunun yanında yazıyor; çiplerde yalnız sayı (telefonda "0,5 adet" kesiliyordu).
+    ? [0.5, 1, 2, 3, 4].map((n) => ({ label: num(n), v: n }))
     : [50, 100, 150, 200].map((n) => ({ label: `${n} g`, v: n }));
 
   return (
@@ -121,10 +122,10 @@ export function FoodSheet({
         ))}
       </View>
       <Row gap={spacing.sm}>
-        <MacroStat label="Kalori" value={`${m.kcal}`} unit="kcal" />
-        <MacroStat label="Protein" value={`${m.protein}`} unit="g" color={colors.protein} />
-        <MacroStat label="Karb." value={`${m.carb}`} unit="g" color={colors.carb} />
-        <MacroStat label="Yağ" value={`${m.fat}`} unit="g" color={colors.fat} />
+        <MacroStat label="Kalori" value={num(m.kcal)} unit="kcal" />
+        <MacroStat label="Protein" value={num(m.protein)} unit="g" color={colors.protein} />
+        <MacroStat label="Karb." value={num(m.carb)} unit="g" color={colors.carb} />
+        <MacroStat label="Yağ" value={num(m.fat)} unit="g" color={colors.fat} />
       </Row>
       <Segmented options={MEAL_ORDER.map((v) => ({ value: v, label: MEALS[v].label }))} value={meal} onChange={setMeal} />
       {food.source === 'off' && (

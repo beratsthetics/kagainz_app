@@ -189,11 +189,20 @@ function DatePicker({ label, snaps, value, onChange }: { label: string; snaps: S
   return (
     <View style={{ gap: spacing.xs }}>
       <Label>{label}</Label>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-        {snaps.map((s) => (
-          <Chip key={s.id} label={dateLabel(s.date)} active={value === s.id} onPress={() => onChange(s.id)} />
-        ))}
-      </ScrollView>
+      {/* Üç tarihe kadar eşit genişlikte tek satır (telefonda sonuncusu sağda kesiliyordu); daha fazlası kaydırılır. */}
+      {snaps.length <= 3 ? (
+        <Row gap={6}>
+          {snaps.map((s) => (
+            <Chip fill key={s.id} label={dateLabel(s.date)} active={value === s.id} onPress={() => onChange(s.id)} />
+          ))}
+        </Row>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+          {snaps.map((s) => (
+            <Chip key={s.id} label={dateLabel(s.date)} active={value === s.id} onPress={() => onChange(s.id)} />
+          ))}
+        </ScrollView>
+      )}
     </View>
   );
 }
