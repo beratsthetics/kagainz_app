@@ -1,6 +1,6 @@
 import { track, useTrack } from '@/lib/analytics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import {
@@ -20,7 +20,7 @@ import {
   TierBadge,
 } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { buy, purchasesEnabled, restore, trialDays } from '@/lib/purchases';
@@ -65,6 +65,14 @@ export default function PlansScreen() {
   const { from, tier: wanted } = useLocalSearchParams<{ from?: string; tier?: string }>();
   const PLANS = ALL_PLANS.filter((t) => t === 'free' || PRICES[t] != null || t === tier || t === wanted);
   const paywall = from === 'onboarding';
+  // Kilitten (ör. "Max ile aç") gelindiyse telefonda o kart ekranın altında kalmasın: bir kez ona kaydırılır.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrolled = useRef(false);
+  function focusCard(t: Tier, y: number) {
+    if (t !== wanted || t === 'pro' || t === 'plus' || scrolled.current) return;
+    scrolled.current = true;
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true }), 350);
+  }
   const [trials, setTrials] = useState<Partial<Record<Tier, number>>>({});
   useEffect(() => {
     if (!purchasesEnabled) return;
@@ -95,6 +103,7 @@ export default function PlansScreen() {
   return (
     <Screen
       glow
+      scrollRef={scrollRef}
       edges={['top', 'bottom']}
       header={
         <Row style={{ justifyContent: 'flex-end' }}>
@@ -228,7 +237,11 @@ export default function PlansScreen() {
                 </View>
               ))}
             </View>
-            {paid.slice(2).map((t, i) => card(t, 2 + i, false))}
+            {paid.slice(2).map((t, i) => (
+              <View key={t} onLayout={(e) => focusCard(t, e.nativeEvent.layout.y)}>
+                {card(t, 2 + i, false)}
+              </View>
+            ))}
             {paywall ? (
               <Button title={tx('Ücretsiz devam et')} variant="ghost" onPress={() => router.back()} />
             ) : (
