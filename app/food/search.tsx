@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Text } from '@/components/T';
+import { locale } from '@/lib/i18n';
 
 import { FoodSheet } from '@/components/FoodSheet';
 import { EmptyState, Icon, Input, Label, Mono, PressScale, Row, Screen, Tag, Title } from '@/components/ui';
@@ -106,6 +107,9 @@ export default function FoodSearchScreen() {
   );
 }
 
+// Ondalıklar uygulamanın geri kalanı gibi yerel biçimde (Türkçede virgül: 12,6).
+const dec = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
+
 function Result({ food, onPress }: { food: FoodResult; onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
@@ -118,8 +122,8 @@ function Result({ food, onPress }: { food: FoodResult; onPress: () => void }) {
         <Row gap={8}>
           {food.brand ? <Tag color={colors.textMuted} bg={colors.surfaceAlt}>{food.brand}</Tag> : null}
           <Mono style={{ fontSize: 12, color: colors.textMuted }}>
-            <Text style={{ color: colors.protein }}>P {food.per100g.protein}</Text> · <Text style={{ color: colors.carb }}>K {food.per100g.carb}</Text> ·{' '}
-            <Text style={{ color: colors.fat }}>Y {food.per100g.fat}</Text>
+            <Text style={{ color: colors.protein }}>P {dec(food.per100g.protein)}</Text> · <Text style={{ color: colors.carb }}>K {dec(food.per100g.carb)}</Text> ·{' '}
+            <Text style={{ color: colors.fat }}>Y {dec(food.per100g.fat)}</Text>
           </Mono>
         </Row>
       </View>
