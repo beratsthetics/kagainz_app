@@ -5,7 +5,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
 import { locale, tx } from './i18n';
 
-// Haftalık check-in: kilo, ölçüler (cm), en fazla 3 fotoğraf ve not. Haftada bir kayıt (pazartesi başlar).
+// Aylık check-in: kilo, ölçüler (cm), en fazla 3 fotoğraf ve not. yalnız Max, ayda bir kayıt (week_start kaydın haftasıdır).
 export type Measure = 'waist' | 'chest' | 'hip' | 'arm' | 'thigh';
 
 export type Checkin = {

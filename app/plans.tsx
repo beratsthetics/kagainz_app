@@ -24,7 +24,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { buy, purchasesEnabled, restore, trialDays } from '@/lib/purchases';
-import { billingPeriod, hasFeature, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
+import { billingPeriod, hasFeature, MAX_GROUPS, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
 import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
@@ -40,7 +40,7 @@ const COMPARE: [string, Feature][] = [
   ['Haftalık güncellenen kalori hedefi', 'adaptive_kcal'],
   ['Tüm hareket kütüphanesi', 'full_library'],
   ['Koça sor kanalında soru sorma', 'ask_coach'],
-  ['Check-in ve koç yorumu (Plus ayda bir, Max her hafta)', 'checkin'],
+  ['Ayda bir check-in ve koç yorumu', 'checkin'],
   ['Ayda bir form check', 'form_check'],
   ['Önce / sonra karşılaştırması', 'before_after'],
   ['Koçun günlük görevleri', 'habits'],
@@ -150,6 +150,9 @@ export default function PlansScreen() {
                 </Body>
               </View>
               {t !== 'free' && <Price monthly={PRICES[t]} period={billingPeriod(t, period)} monthlyOnly={period === 'year' && billingPeriod(t, period) === 'month'} compact={compact} assigned={current} />}
+              {t === 'max' && !compact ? (
+                <MaxFeatures />
+              ) : (
               <View style={{ gap: 6, flexGrow: 1 }}>
                 {perks.map((p) => (
                   <Row key={p} gap={6} style={{ alignItems: 'flex-start' }}>
@@ -169,6 +172,7 @@ export default function PlansScreen() {
                   </PressScale>
                 )}
               </View>
+              )}
               {/* Mevcut paketin kartında da aynı yerde bir düğme durur, kartların altı hizalı kalsın. */}
               {t !== 'free' && current && (
                 <View style={{ marginTop: spacing.sm }}>
@@ -275,6 +279,41 @@ export default function PlansScreen() {
       )}
       <LegalLinks />
     </Screen>
+  );
+}
+
+// Max kartı: uygulamanın tüm özellikleri dört grupta. Her grubun başında ikonlu başlık,
+// gruplar arasında ince çizgi; uzun liste kalabalık değil düzenli görünsün.
+const GROUP_ICONS = {
+  coach: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
+  training: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
+  nutrition: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
+  community: { ios: 'trophy.fill', android: 'emoji_events', web: 'emoji_events' },
+} as const;
+function MaxFeatures() {
+  const colors = useColors();
+  const gold = tierColors.max[0];
+  return (
+    <View style={{ flexGrow: 1, marginTop: 2 }}>
+      {MAX_GROUPS.map((g, i) => (
+        <View
+          key={g.key}
+          style={{ gap: 7, paddingVertical: spacing.sm + 2, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: `${gold}2E`, paddingTop: i === 0 ? 0 : spacing.sm + 2 }}>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: `${gold}24` }}>
+              <Icon name={GROUP_ICONS[g.key]} size={15} color={gold} />
+            </View>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: gold }}>{g.title}</Text>
+          </Row>
+          {g.items.map((item) => (
+            <Row key={item} gap={8} style={{ alignItems: 'flex-start', paddingLeft: 4 }}>
+              <Icon name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={15} color={gold} />
+              <Body style={{ flex: 1, fontSize: 14, color: colors.text }}>{item}</Body>
+            </Row>
+          ))}
+        </View>
+      ))}
+    </View>
   );
 }
 

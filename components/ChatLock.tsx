@@ -78,7 +78,7 @@ const XP_WAYS: [string, string][] = [
   ['Antrenmanı bitir', '+20'],
   ['Seriyi sürdür (gün başına)', '+5'],
   ['Haftalık meydan okuma', '+50'],
-  ['Haftalık check-in', '+30'],
+  ['Aylık check-in', '+30'],
   ['Form check gönder', '+20'],
   ['Tebrik al', '+5'],
   ['Chat mesajı (günde 10)', '+2'],

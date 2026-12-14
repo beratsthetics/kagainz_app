@@ -73,11 +73,11 @@ export default function CheckinScreen() {
     return (
       <Screen edges={[]}>
         <LockedCard
-          tier="plus"
+          tier="max"
           title="Check-in"
-          body="Kilonu, ölçülerini ve fotoğrafını kaydet, koçun yorumlasın, ilk check-in'inle bugünü yan yana gör. Plus'ta ayda bir, Max'ta her hafta."
+          body="Kilonu, ölçülerini ve fotoğrafını kaydet, koçun yorumlasın, ilk check-in'inle bugünü yan yana gör. Max'ta ayda bir."
           preview={[['İlk check-in', '82,4 kg'], ['Son check-in', '79,1 kg'], ['Koçun yorumu', '✓']]}
-          onPress={() => router.push(plansFor('plus'))}
+          onPress={() => router.push(plansFor('max'))}
         />
       </Screen>
     );

@@ -74,5 +74,14 @@
     "name": "once-sonra-max-ile-ac",
     "path": "/compare?previewTier=pro",
     "click": "Max ile aç"
+  },
+  {
+    "name": "checkin-plus-kilitli",
+    "path": "/checkin?previewTier=plus"
+  },
+  {
+    "name": "paketler-karsilastir",
+    "path": "/plans",
+    "click": "Paketleri karşılaştır"
   }
 ]
