@@ -1,14 +1,17 @@
-// Küfür filtresi. Asıl engel sunucudadır (supabase/migrations/0041_profanity_filter.sql); bu dosya aynı
+// Küfür filtresi. Asıl engel sunucudadır (supabase/migrations/0043_security_fixes.sql); bu dosya aynı
 // kuralları uygulamada önceden çalıştırır, böylece mesaj gönderilmeden "Bu mesaj gönderilemez" uyarısı çıkar
 // ve yazılan metin kutuda kalır. Kelime listesi iki yerde aynı olmalı (lib/profanity.test.ts denetler).
 //
 // Kurallar (SQL'deki has_profanity ile birebir):
+// - Unicode düzleştirilir (tam genişlik harfler normale döner), Kiril benzeri harfler Latin'e çevrilir.
 // - Küçük harf; ç ğ ö ş ü â î û düz harfe çevrilir. Küçük "ı" ayrı kalır: "sık" ile "sik" karışmasın.
 // - Rakam ve işaretle yazım düzeltilir: 0→o 1→i 3→e 4→a 5→s 7→t @→a $→s !→i
 // - Her kelimeden harf dışı her şey atılır; tek harfli kelimeler birleştirilir ("s i k t i r").
 // - Kelime, listedeki bir kelimeyle aynıysa (whole) ya da onunla başlıyorsa (prefix) engellenir.
 //   Tekrarlanan harfler teke indirilmiş hâli de denenir ("kufuuur", "ammk").
 // - Harfler arasına * . _ - gibi işaret konmuşsa ("k*fur", "s.ktir") sesli harfler atılmış iskelet karşılaştırılır.
+// - Büyük "I" ile yazılmış kelime ("AMINA") için i'ler ı yapılıp ı içeren kelimelerle de karşılaştırılır.
+// - İkiye bölünmüş kelime ("sik tir"): yan yana iki parça birleştirilip en az 4 harfli kelimelerle karşılaştırılır.
 
 export type BlockedWord = { word: string; whole: boolean };
 
@@ -92,13 +95,13 @@ export const BLOCKED_WORDS: BlockedWord[] = [
   { word: 'dick', whole: true },
 ];
 
-const FROM = 'çğöşüâîûÇĞÖŞÜÂÎÛİI013457@$!';
-const TO = 'cgosuaiucgosuaiuiioieastasi';
+const FROM = 'çğöşüâîûÇĞÖŞÜÂÎÛİI013457@$!аеорсхукмтвнАЕОРСХУКМТВНіІѕЅ';
+const TO = 'cgosuaiucgosuaiuiioieastasiaeopcxykmtbhaeopcxykmtbhiiss';
 
 // Harfleri düzleştirir. Büyük "I" da "i" sayılır: büyük harfle yazılan küfür kaçmasın.
 export function flatten(text: string): string {
   let out = '';
-  for (const ch of text) {
+  for (const ch of text.normalize('NFKC')) {
     const i = FROM.indexOf(ch);
     out += i >= 0 ? TO[i] : ch;
   }
@@ -140,12 +143,19 @@ function matches(tok: string, word: string, whole: boolean) {
 
 export function hasProfanity(text: string): boolean {
   if (!text) return false;
-  for (const t of tokens(text)) {
+  const toks = tokens(text);
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
     const forms = [t.clean, collapse(t.clean)];
+    const dotless = t.clean.replace(/i/g, 'ı');
     const skel = skeleton(t.clean);
+    const next = toks[i + 1];
+    const joined = next ? t.clean + next.clean : '';
     for (const b of NORMALIZED) {
       if (forms.some((f) => matches(f, b.word, b.whole))) return true;
+      if (b.word.includes('ı') && matches(dotless, b.word, b.whole)) return true;
       if (t.masked && b.skel.length >= 3 && matches(skel, b.skel, b.whole)) return true;
+      if (joined && b.word.length >= 4 && t.clean.length < b.word.length && matches(joined, b.word, b.whole)) return true;
     }
   }
   return false;

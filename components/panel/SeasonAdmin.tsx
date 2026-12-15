@@ -177,12 +177,17 @@ function WinnerRow({ w, season, onDone }: { w: Winner; season: string; onDone: (
         <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{`${MEDALS[w.rank - 1] ?? `${w.rank}.`} @${w.username ?? '?'} · ${w.points}`}</Text>
         <Text raw style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>{w.prize ?? (w.rank <= 3 ? tx('Sadece kupa') : tx('Finalist madalyası'))}</Text>
       </Row>
+      {w.flagged > 0 && (
+        <Body raw style={{ fontSize: 13, color: colors.danger }}>
+          {tx('{0} şüpheli antrenman ({1} antrenmandan). Ödülü göndermeden önce kayıtlarına bak.', [String(w.flagged), String(w.workouts)])}
+        </Body>
+      )}
       {w.prize && !c && <Body muted style={{ fontSize: 13 }}>Kargo bilgisi bekleniyor.</Body>}
       {c && (
         <>
           <Body raw style={{ fontSize: 13 }}>{full}</Body>
           <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
-            <Button title="Adresi kopyala" variant="ghost" onPress={() => Clipboard.setStringAsync(full).then(() => setMsg(tx('Kopyalandı')))} />
+            <Button title="Adresi kopyala" variant="outline" onPress={() => Clipboard.setStringAsync(full).then(() => setMsg(tx('Kopyalandı')))} />
             {c.status === 'shipped' ? (
               <Body style={{ fontSize: 13, color: colors.success }}>{tx('Kargolandı ✓ {0}', [c.tracking_code ?? ''])}</Body>
             ) : (

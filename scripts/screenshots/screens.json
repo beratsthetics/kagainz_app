@@ -99,5 +99,10 @@
   {
     "name": "yemek-plani",
     "path": "/meal-plan?previewTier=max"
+  },
+  {
+    "name": "panel-sezon-kazananlar",
+    "path": "/panel?s=season&previewRole=coach",
+    "click": "Geçen ay"
   }
 ]

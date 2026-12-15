@@ -33,10 +33,12 @@ const myTier = ['free', 'pro', 'plus', 'max'].includes(params.get('previewTier')
 const emptyTables = new Set((params.get('previewEmpty') ?? '').split(',').filter(Boolean));
 // ?previewWorkout=1: yarısı yapılmış, süren bir antrenman (antrenman kayıt ekranı için).
 const wantActiveWorkout = params.get('previewWorkout') === '1';
+// ?previewRole=coach: koç hesabı (koç paneli ekranları için).
+const myRole = params.get('previewRole') === 'coach' ? 'coach' : 'member';
 
 // ---- Kişiler ----
 export const people = [
-  { id: ME, username: 'berat', tier: myTier, role: 'member', xp: 4820, avatar_url: null, created_at: iso(120) },
+  { id: ME, username: 'berat', tier: myTier, role: myRole, xp: 4820, avatar_url: null, created_at: iso(120) },
   { id: 'u-2', username: 'mert.lifts', tier: 'plus', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
   { id: 'u-3', username: 'elif_fit', tier: 'pro', role: 'member', xp: 3950, avatar_url: null, created_at: iso(90) },
   { id: 'u-4', username: 'coach.kaan', tier: 'max', role: 'coach', xp: 12400, avatar_url: null, created_at: iso(400) },
@@ -251,8 +253,27 @@ function tables(): Record<string, Record<string, unknown>[]> {
     blocks: [],
     message_hides: [],
     chat_reads: [],
+    season_results: seasonResults,
+    season_prizes: [1, 2, 3].map((place) => ({ season: lastSeason, place, title: ['Kagainz tişört ve shaker', 'Kagainz shaker', 'Kagainz havlu'][place - 1], image_path: null })),
+    prize_claims: [
+      { season: lastSeason, user_id: 'u-2', first_name: 'Mert', last_name: 'Yılmaz', phone: '5551234567', city: 'İstanbul', district: 'Kadıköy', address: 'Örnek Mah. Deneme Sok. No 1', status: 'shipped', tracking_code: 'YK123456' },
+    ],
   };
 }
+
+// Geçen ayın sezon sonucu (koç panelindeki "Kazananlar ve kargo" için).
+const lastSeason = (() => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+})();
+const seasonResults = [
+  { user_id: 'u-2', rank: 1, points: 1184, trophy: 'gold', prize: 'Kagainz tişört ve shaker' },
+  { user_id: 'u-3', rank: 2, points: 1121, trophy: 'silver', prize: 'Kagainz shaker' },
+  { user_id: 'u-6', rank: 3, points: 968, trophy: 'bronze', prize: 'Kagainz havlu' },
+  { user_id: 'u-5', rank: 4, points: 902, trophy: 'finalist', prize: null },
+].map((r) => ({ ...r, season: lastSeason, profiles: { username: people.find((p) => p.id === r.user_id)?.username ?? null } }));
 
 const league = people
   .map((p, i) => ({ rank: 0, user_id: p.id, username: p.username, avatar_url: null, tier: p.tier, points: [248, 286, 221, 0, 162, 188][i], is_me: p.id === ME, division: 3, size: 20, week: dayKey(daysAgo(new Date().getDay() || 7)) }))
@@ -311,6 +332,11 @@ export function previewRpc(name: string): unknown {
       return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 186, their_points: 214 }];
     case 'my_league_result':
       return [];
+    case 'season_flags':
+      return [
+        { user_id: 'u-2', flagged: 0, workouts: 22 },
+        { user_id: 'u-3', flagged: 3, workouts: 19 },
+      ];
     default:
       return null;
   }

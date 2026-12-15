@@ -13,7 +13,7 @@ export const POINT_RULES: [kind: string, label: string, rule: string][] = [
   ['weight', 'Tartı', '1, haftada en fazla 3'],
   ['streak', '7 gün seri', '10'],
 ];
-export const POINT_LIMITS = 'Günde en fazla 60, haftada en fazla 300 puan. Bir günde en fazla 2 antrenman puan alır, aralarında 4 saat olmalı.';
+export const POINT_LIMITS = 'Günde en fazla 60, haftada en fazla 300 puan. Bir günde en fazla 2 antrenman puan alır, aralarında 4 saat olmalı. Gerçek tempoya sığmayan antrenman (set başına 40 saniyeden kısa) puan almaz.';
 export const ZONE = 5;
 // Haftalık puan sınırı (sunucu da aynı sınırı uygular, bkz. POINT_LIMITS).
 export const WEEK_CAP = 300;
