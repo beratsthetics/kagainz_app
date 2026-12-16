@@ -102,7 +102,7 @@ export async function submitWeight(kg: number) {
   if (data) changed();
 }
 
-// Bitmiş ama gönderilmemiş antrenmanları (son 36 saat) ve günün beslenme özetini gönderir.
+// Bitmiş ama gönderilmemiş antrenmanları (son 72 saat) ve günün beslenme özetini gönderir.
 // Sunucu aynı kaydı iki kez saymaz; internet yokken biten antrenman sonra gider.
 export function useCompetitionSync() {
   const { session } = useAuth();
@@ -114,7 +114,7 @@ export function useCompetitionSync() {
 
   useEffect(() => {
     if (!userId || !sentLoaded) return;
-    const since = Date.now() - 36 * 3600_000;
+    const since = Date.now() - 72 * 3600_000;
     const todo = history.filter((s) => s.endedAt && new Date(s.endedAt).getTime() > since && !sent.includes(s.id));
     if (todo.length === 0) return;
     let alive = true;

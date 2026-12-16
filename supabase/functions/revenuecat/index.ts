@@ -3,6 +3,8 @@
 // Kurulum (README): supabase functions deploy revenuecat --no-verify-jwt
 //   supabase secrets set REVENUECAT_WEBHOOK_AUTH=<uzun rastgele değer> REVENUECAT_SECRET_KEY=<sk_...>
 //   RevenueCat > Integrations > Webhooks: URL bu fonksiyon, Authorization başlığı REVENUECAT_WEBHOOK_AUTH.
+// Uygulama da satın almadan hemen sonra kendi oturumuyla çağırır ({ sync: true }); o zaman yalnız
+// oturumdaki üyenin paketi RevenueCat'ten okunup yazılır, böylece webhook gecikse de paket hemen açılır.
 // RevenueCat'te entitlement kimlikleri: pro, plus, max.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -39,15 +41,24 @@ export function activeTier(entitlements: Record<string, Entitlement>, now = Date
   return ORDER.find((t) => active(entitlements[t])) ?? 'free';
 }
 
-async function sync(userId: string) {
+// onlyUpgrade: uygulamadan gelen istekte paket yalnız yükseltilir; koçun elle verdiği paket düşürülmez
+// (süresi biten abonelikte düşürme webhook ile olur).
+async function sync(userId: string, onlyUpgrade = false): Promise<Tier> {
   const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${SECRET}` },
   });
   if (!res.ok) throw new Error(`RevenueCat ${res.status}`);
   const body = (await res.json()) as { subscriber?: { entitlements?: Record<string, Entitlement> } };
   const tier = activeTier(body.subscriber?.entitlements ?? {});
+  if (onlyUpgrade) {
+    const { data: p } = await admin.from('profiles').select('tier').eq('id', userId).maybeSingle();
+    const rank = (t: string) => ['free', 'pro', 'plus', 'max'].indexOf(t);
+    const current = (p?.tier ?? 'free') as Tier;
+    if (rank(tier) <= rank(current)) return current;
+  }
   const { error } = await admin.from('profiles').update({ tier }).eq('id', userId);
   if (error) throw error;
+  return tier;
 }
 
 // Panel > Gelir için olayı saklar. Aynı olay (RevenueCat yeniden denese de) bir kez yazılır.
@@ -77,7 +88,19 @@ async function record(e: Event) {
 
 Deno.serve(async (req) => {
   if (!AUTH || !SECRET) return new Response('ayarlanmamış', { status: 500 });
-  if (req.headers.get('Authorization') !== AUTH) return new Response('yetkisiz', { status: 401 });
+  const auth = req.headers.get('Authorization') ?? '';
+  if (auth !== AUTH) {
+    // Uygulamadan gelen istek: yalnız oturum sahibinin kendi paketi yenilenir.
+    const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    const { data } = token ? await admin.auth.getUser(token) : { data: { user: null } };
+    if (!data.user) return new Response('yetkisiz', { status: 401 });
+    try {
+      const tier = await sync(data.user.id, true);
+      return new Response(JSON.stringify({ tier }), { headers: { 'Content-Type': 'application/json' } });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err) }), { status: 502, headers: { 'Content-Type': 'application/json' } });
+    }
+  }
   const payload = (await req.json().catch(() => null)) as { event?: Event } | null;
   const e = payload?.event;
   if (!e) return new Response('olay yok', { status: 400 });

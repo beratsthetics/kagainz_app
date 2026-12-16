@@ -23,7 +23,8 @@ import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
-import { buy, purchasesEnabled, restore, trialDays } from '@/lib/purchases';
+import { buy, purchasesEnabled, restore, storePrice, syncTier, trialDays, type StorePrice } from '@/lib/purchases';
+import { supabase } from '@/lib/supabase';
 import { billingPeriod, hasFeature, MAX_GROUPS, PRICES, TIER_INFO, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
 import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -51,7 +52,7 @@ const money = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits:
 export default function PlansScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { tier, refreshProfile } = useAuth();
+  const { tier, profile, session, refreshProfile } = useAuth();
   useTrack('plans');
   const [period, setPeriod] = useState<'month' | 'year'>('month');
   const [busy, setBusy] = useState<Tier | 'restore' | null>(null);
@@ -74,11 +75,16 @@ export default function PlansScreen() {
     setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated: true }), 350);
   }
   const [trials, setTrials] = useState<Partial<Record<Tier, number>>>({});
+  // Mağazanın gerçek fiyatı (para birimi dahil); gelmezse kartta koddaki fiyat kalır.
+  const [prices, setPrices] = useState<Partial<Record<Tier, StorePrice>>>({});
   useEffect(() => {
     if (!purchasesEnabled) return;
     let live = true;
     Promise.all((['pro', 'plus', 'max'] as const).map(async (t) => [t, await trialDays(t, billingPeriod(t, period))] as const)).then((list) => {
       if (live) setTrials(Object.fromEntries(list.filter(([, d]) => d != null)));
+    });
+    Promise.all((['pro', 'plus', 'max'] as const).map(async (t) => [t, await storePrice(t, billingPeriod(t, period))] as const)).then((list) => {
+      if (live) setPrices(Object.fromEntries(list.filter(([, p]) => p != null)));
     });
     return () => {
       live = false;
@@ -86,18 +92,38 @@ export default function PlansScreen() {
   }, [period]);
   const anyTrial = Object.values(trials).find((d) => d != null);
 
-  // Paketi mağaza onayından sonra sunucu (RevenueCat webhook) açar; profil birkaç saniye sonra yenilenir.
+  // Paketi mağaza onayından sonra sunucu açar: önce uygulama sunucudan hemen yazdırmayı dener,
+  // olmazsa RevenueCat webhook'u beklenir ve paket yarım dakika boyunca birkaç kez kontrol edilir.
+  const userId = session?.user.id;
+  async function serverTier(): Promise<string | null> {
+    if (!userId) return null;
+    const { data } = await supabase.from('profiles').select('tier').eq('id', userId).maybeSingle();
+    return (data as { tier?: string } | null)?.tier ?? null;
+  }
   async function run(target: Tier | 'restore') {
     if (busy) return;
     if (target !== 'restore') track('purchase');
     setBusy(target);
     setNotice(null);
+    const before = profile?.tier ?? 'free';
     const err = target === 'restore' ? await restore() : await buy(target as Exclude<Tier, 'free'>, billingPeriod(target as Exclude<Tier, 'free'>, period));
+    if (err === 'cancelled') return setBusy(null);
+    if (err) {
+      setBusy(null);
+      return setNotice(tx(err));
+    }
+    setNotice(target === 'restore' ? tx('Satın almaların kontrol ediliyor…') : tx('Teşekkürler! Paketin açılıyor…'));
+    await syncTier();
+    let now = await serverTier();
+    for (let i = 0; i < 8 && now === before && target !== 'restore'; i++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      now = await serverTier();
+    }
+    await refreshProfile();
     setBusy(null);
-    if (err === 'cancelled') return;
-    if (err) return setNotice(tx(err));
-    setNotice(tx('Teşekkürler! Paketin birkaç saniye içinde açılır.'));
-    setTimeout(() => refreshProfile(), 4000);
+    if (target === 'restore') setNotice(now !== before ? tx('Satın almaların geri yüklendi.') : tx('Geri yüklenecek aktif bir abonelik bulunamadı.'));
+    else if (now !== before) setNotice(tx('Teşekkürler! Paketin açıldı.'));
+    else setNotice(tx('Ödemen alındı ama paketin henüz açılmadı. Birkaç dakika sonra "Satın almaları geri yükle"ye dokun.'));
   }
 
   return (
@@ -158,7 +184,7 @@ export default function PlansScreen() {
                   {TIER_INFO[t].tagline}
                 </Body>
               </View>
-              {t !== 'free' && <Price monthly={PRICES[t]} period={billingPeriod(t, period)} monthlyOnly={period === 'year' && billingPeriod(t, period) === 'month'} compact={compact} assigned={current} />}
+              {t !== 'free' && <Price monthly={PRICES[t]} store={prices[t]} period={billingPeriod(t, period)} monthlyOnly={period === 'year' && billingPeriod(t, period) === 'month'} compact={compact} assigned={current} />}
               {t === 'max' && !compact ? (
                 <MaxFeatures />
               ) : (
@@ -201,8 +227,8 @@ export default function PlansScreen() {
                       />
                       {trials[t] != null && PRICES[t] != null && (
                         <Body muted style={{ fontSize: 11.5, textAlign: 'center', marginTop: 4 }}>
-                          {tx('Sonra {0} TL / {1}, otomatik yenilenir.', [
-                            money(billingPeriod(t, period) === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!),
+                          {tx('Sonra {0} / {1}, otomatik yenilenir.', [
+                            prices[t]?.price ?? `${money(billingPeriod(t, period) === 'year' ? PRICES[t]! * YEARLY_MONTHS : PRICES[t]!)} TL`,
                             billingPeriod(t, period) === 'year' ? tx('yıl') : tx('ay'),
                           ])}
                         </Body>
@@ -333,7 +359,7 @@ function MaxFeatures() {
 // Fiyat satırı: yıllıkta aylık karşılığı ve yıllık toplam gösterilir. Fiyatı olmayan kartta da aynı
 // yükseklikte durur, yan yana kartların özellik listeleri aynı yerden başlar.
 const PRICE_HEIGHT = 40;
-function Price({ monthly, period, compact, assigned, monthlyOnly }: { monthly: number | null; period: 'month' | 'year'; compact?: boolean; assigned?: boolean; monthlyOnly?: boolean }) {
+function Price({ monthly, store, period, compact, assigned, monthlyOnly }: { monthly: number | null; store?: StorePrice; period: 'month' | 'year'; compact?: boolean; assigned?: boolean; monthlyOnly?: boolean }) {
   const colors = useColors();
   // Fiyatsız paket: üyeye elle verildiyse "Sana tanımlı", kilitten gelindiyse henüz satışta değil.
   if (monthly == null)
@@ -343,18 +369,21 @@ function Price({ monthly, period, compact, assigned, monthlyOnly }: { monthly: n
       </View>
     );
   const yearly = monthly * YEARLY_MONTHS;
+  // Mağaza fiyatı varsa ekranda o yazar (kullanıcı tam olarak bunu öder); yoksa koddaki TL fiyatı.
+  const perMonth = store ? (period === 'year' ? (store.perMonth ?? store.price) : store.price) : `${money(period === 'year' ? yearly / 12 : monthly)} TL`;
+  const perYear = store ? store.price : `${money(yearly)} TL`;
   return (
     <View style={{ minHeight: PRICE_HEIGHT, justifyContent: 'center' }}>
       <Row gap={6} style={{ alignItems: 'baseline' }}>
         <Text raw style={{ fontFamily: fonts.display, fontSize: compact ? 26 : 30, lineHeight: (compact ? 26 : 30) * 1.3, color: colors.text }}>
-          {`${money(period === 'year' ? yearly / 12 : monthly)} TL`}
+          {perMonth}
         </Text>
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>/ ay</Text>
       </Row>
       {period === 'year' && (
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.textMuted }}>
           {/* Yan yana dar kartta tek satır kalsın, "yerine" alt satıra kaymasın. */}
-          {compact ? tx('Yılda {0} TL', [money(yearly)]) : tx('Yılda {0} TL, {1} TL yerine', [money(yearly), money(monthly * 12)])}
+          {compact || store ? tx('Yılda {0}', [perYear]) : tx('Yılda {0}, {1} TL yerine', [perYear, money(monthly * 12)])}
         </Text>
       )}
       {/* Yıllık seçiliyken yalnız aylık olan paket: diğer kartlar gibi iki satır, aynı yükseklik. */}

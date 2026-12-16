@@ -332,6 +332,8 @@ export function previewRpc(name: string): unknown {
       return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 186, their_points: 214 }];
     case 'my_league_result':
       return [];
+    case 'setup_status':
+      return { sql_0039: true, sql_0041: true, sql_0042: false, sql_0043: false, cron: true, cron_jobs: ['kagainz-week-close', 'kagainz-week-warn', 'kagainz-season-close', 'kagainz-broadcasts'], push_hook: false, push_tokens: 0 };
     case 'season_flags':
       return [
         { user_id: 'u-2', flagged: 0, workouts: 22 },

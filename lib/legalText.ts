@@ -43,7 +43,7 @@ export const PRIVACY: LegalText = {
           title: 'Saklama ve silme',
           body: [
             'Verilerini hesabın açık olduğu sürece saklarız.',
-            'Hesabını istediğin zaman Profil > Hesabı sil ile silebilirsin. Hesabın, kayıtların ve yüklediğin fotoğraflar silinir. Yasal olarak saklamamız gereken kayıtlar varsa yalnızca o süre kadar tutulur.',
+            'Hesabını istediğin zaman Profil > Ayarlar > Hesabımı sil ile silebilirsin; uygulaman yoksa kagainz.com/hesap-silme sayfasındaki adımları izle. Hesabın, kayıtların ve yüklediğin fotoğraflar silinir. Yasal olarak saklamamız gereken kayıtlar varsa yalnızca o süre kadar tutulur.',
           ],
         },
         {
@@ -79,7 +79,7 @@ export const TERMS: LegalText = {
           title: 'Hesabın',
           body: [
             'Uygulamayı kullanmak için hesap açman gerekir. Bilgilerinin doğru olmasından ve şifreni korumaktan sen sorumlusun.',
-            'Hesabını istediğin zaman Profil > Hesabı sil ile silebilirsin.',
+            'Hesabını istediğin zaman Profil > Ayarlar > Hesabımı sil ile silebilirsin; uygulaman yoksa kagainz.com/hesap-silme sayfasındaki adımları izle.',
           ],
         },
         {
@@ -123,4 +123,35 @@ export const TERMS: LegalText = {
           body: ['Bu şartları değiştirirsek güncel hâlini bu sayfada yayınlarız. Değişiklikten sonra uygulamayı kullanmaya devam etmen, yeni şartları kabul ettiğin anlamına gelir.'],
         },
       ],
+};
+
+// Google Play'in istediği, uygulama dışından da açılabilen hesap silme sayfası (kagainz.com/hesap-silme).
+export const DELETION: LegalText = {
+  title: 'Hesabını sil',
+  updated: '16 Aralık 2026',
+  intro: 'Kagainz hesabını ve hesabındaki verileri istediğin zaman silebilirsin. Silme kalıcıdır, geri alınamaz.',
+  sections: [
+    {
+      title: 'Uygulamadan',
+      body: ['Kagainz uygulamasında Profil sekmesini aç, sağ üstteki dişliye (Ayarlar) dokun, en alttaki "Hesabımı sil"e dokun ve onayla.'],
+    },
+    {
+      title: 'Uygulaman yoksa',
+      body: [
+        'Bir tarayıcıdan kagainz.com adresine git ve Kagainz hesabınla giriş yap.',
+        'Profil > Ayarlar > "Hesabımı sil" adımlarını izle.',
+      ],
+    },
+    {
+      title: 'Neler silinir',
+      body: [
+        'Hesabın, profilin, öğün ve antrenman kayıtların, check-in ve form check fotoğrafların, sohbet mesajların ve yüklediğin dosyalar hemen silinir.',
+        'Yasal olarak saklamamız gereken kayıtlar (ör. satın alma kayıtları) varsa yalnızca yasal süre kadar, hesabınla eşleşmeyecek şekilde tutulur.',
+      ],
+    },
+    {
+      title: 'Abonelik',
+      body: ['Hesabını silmek aboneliğini iptal etmez. Ücretli üyeliğin varsa App Store ya da Google Play abonelik ayarlarından ayrıca iptal et.'],
+    },
+  ],
 };
