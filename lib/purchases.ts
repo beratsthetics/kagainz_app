@@ -89,7 +89,8 @@ export async function trialDays(tier: Exclude<Tier, 'free'>, period: Period): Pr
 
 // Satın alır. Başarılıysa null, kullanıcı vazgeçtiyse 'cancelled', hata varsa mesajı döner.
 export async function buy(tier: Exclude<Tier, 'free'>, period: Period): Promise<string | null> {
-  if (!configured) return 'Satın almak için önce giriş yap.';
+  // Çıkış yapınca RevenueCat anonim kullanıcıya düşer; hesapsız alınan paket kimseye yazılamaz.
+  if (!configured || !current) return 'Satın almak için önce giriş yap.';
   try {
     const pkg = await findPackage(tier, period);
     if (!pkg) return 'Bu paket mağazada henüz yok.';
@@ -103,7 +104,8 @@ export async function buy(tier: Exclude<Tier, 'free'>, period: Period): Promise<
 }
 
 export async function restore(): Promise<string | null> {
-  if (!configured) return 'Satın almak için önce giriş yap.';
+  // Çıkış yapınca RevenueCat anonim kullanıcıya düşer; hesapsız alınan paket kimseye yazılamaz.
+  if (!configured || !current) return 'Satın almak için önce giriş yap.';
   try {
     await Purchases.restorePurchases();
     return null;

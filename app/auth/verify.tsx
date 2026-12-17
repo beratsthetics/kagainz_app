@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
@@ -6,7 +6,7 @@ import { Text } from '@/components/T';
 import { AuthShell } from '@/components/AuthShell';
 import { Body, Button, Eyebrow, Hero, Reveal } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
-import { formatTarget, nextAfterSignIn, useAuth, type CodeMethod } from '@/lib/auth';
+import { finishSignIn, formatTarget, useAuth, type CodeMethod } from '@/lib/auth';
 import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
 
@@ -31,6 +31,7 @@ export default function VerifyScreen() {
   }, [wait]);
 
   async function submit(value = code) {
+    if (loading) return;
     setLoading(true);
     setError(null);
     const err = await verifyCode(method, target, value);
@@ -39,10 +40,8 @@ export default function VerifyScreen() {
       setCode('');
       return setError('Kod hatalı ya da süresi dolmuş. Tekrar dene.');
     }
-    const next = await nextAfterSignIn();
+    await finishSignIn();
     setLoading(false);
-    if (next) router.replace(next);
-    else router.dismissAll();
   }
 
   function onChange(t: string) {
@@ -75,8 +74,7 @@ export default function VerifyScreen() {
       <Reveal index={1}>
         <Body muted>
           <Text style={{ color: colors.text, fontFamily: fonts.mono }}>{formatTarget(method, target)}</Text>{' '}
-          {method === 'email' ? 'adresine' : 'numarasına'}
-          gelen 6 haneli kodu yaz.
+          {method === 'email' ? 'adresine' : 'numarasına'} gelen 6 haneli kodu yaz.
         </Body>
       </Reveal>
       <Reveal index={2}>

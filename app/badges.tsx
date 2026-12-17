@@ -53,7 +53,7 @@ export default function BadgesScreen() {
               <Label>{t === 'free' ? 'Herkese açık' : tx('{0} rozetleri', [TIER_INFO[t].name])}</Label>
               {!reachable && <TierBadge tier={t} />}
             </Row>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.sm, marginHorizontal: -spacing.xs, rowGap: spacing.sm }}>
               {list.map((b, j) => (
                 <BadgeTile key={b.id} badge={b} earned={Boolean(unlocked[b.id])} locked={!reachable} delay={j * 250} onPress={() => setOpen(b)} />
               ))}
@@ -107,19 +107,23 @@ function BadgeTile({ badge, earned, locked, delay, onPress }: { badge: Badge; ea
   const styles = useStyles();
   const colors = useColors();
   return (
-    <PressScale onPress={onPress} style={[styles.tile, earned && { borderColor: tierColors[badge.tier][0] }]}>
-      <BadgeMedal badge={badge} earned={earned} locked={locked} size={58} delay={delay} />
-      <Text numberOfLines={2} style={[styles.tileText, { color: earned ? colors.text : colors.textMuted }]}>
-        {badge.title}
-      </Text>
-    </PressScale>
+    <View style={styles.cell}>
+      <PressScale onPress={onPress} style={[styles.tile, earned && { borderColor: tierColors[badge.tier][0] }]}>
+        <BadgeMedal badge={badge} earned={earned} locked={locked} size={58} delay={delay} />
+        <Text numberOfLines={2} style={[styles.tileText, { color: earned ? colors.text : colors.textMuted }]}>
+          {badge.title}
+        </Text>
+      </PressScale>
+    </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
+  // 3 eşit sütun: her hücre üçte bir genişlik ve iki yandan 4px boşluk (aradaki boşluk 8px).
+  // Yüzde + gap 375 pt genişlikte satırı taşırıp 2 sütuna düşürüyordu.
+  cell: { width: '33.3333%', paddingHorizontal: spacing.xs },
   tile: {
-    // 3 eşit sütun (aradaki iki boşluk 8px): satırın sağında boşluk kalmasın.
-    width: '31.8%',
+    width: '100%',
     aspectRatio: 0.9,
     borderRadius: radius.lg,
     borderWidth: 1,

@@ -246,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // kurulmamışsa eski yola düşülür: dosyalar telefondan silinir, sonra hesap.
       const { data: res, error: fnError } = await supabase.functions.invoke<{ ok?: boolean }>('delete-account', { method: 'POST' });
       if (!fnError && res?.ok) {
+        leaveForSignOut();
         await supabase.auth.signOut();
         return null;
       }
@@ -267,6 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const { error } = await supabase.rpc('delete_my_account');
       if (error) return /delete_my_account|schema cache/.test(error.message) ? "Sunucu güncel değil: 0012 SQL dosyasını Supabase'de çalıştır." : error.message;
+      leaveForSignOut();
       await supabase.auth.signOut();
       return null;
     },
@@ -281,20 +283,36 @@ export function useAuth() {
   return ctx;
 }
 
-// Girişten sonra: kullanıcı adı yoksa onu sor, varsa uygulamaya dön.
-// Girişten sonra giriş ekranı kapanır, kişi giriş/kayıt butonuna bastığı sayfaya döner.
+// Çıkış ya da hesap silme: önce hesap gerektiren ekrandan (Ayarlar) ana sayfaya dönülür. Yoksa oturum kapanınca
+// kök layout'taki misafir kilidi devreye girer ve kişi çıkış yapar yapmaz "hesap oluştur" penceresiyle karşılaşır.
+export function leaveForSignOut() {
+  try {
+    router.dismissTo('/');
+  } catch {
+    router.replace('/');
+  }
+}
+
+// Giriş ekranı kapanır, kişi giriş/kayıt butonuna bastığı sayfaya döner.
 export function leaveAuth() {
   if (router.canDismiss()) router.dismissAll();
   else router.replace('/');
 }
 
+// Girişten sonra: kullanıcı adı yoksa onu sor (oradan ilk kurulum açılır), varsa geldiği sayfaya dön.
+// E-posta, Google ve Apple girişi de telefon/web girişiyle aynı yoldan geçer.
+export async function finishSignIn() {
+  const next = await nextAfterSignIn().catch(() => null);
+  if (next) router.replace(next);
+  else leaveAuth();
+}
+
 export async function nextAfterSignIn(): Promise<'/auth/username' | null> {
   const { data: user } = await supabase.auth.getUser();
-  const { data } = await supabase
-    .from('profiles')
-    .select('username')
-    .eq('id', user.user?.id ?? '')
-    .maybeSingle();
+  if (!user.user) return null;
+  const { data, error } = await supabase.from('profiles').select('username').eq('id', user.user.id).maybeSingle();
+  // Profil okunamadıysa (ağ hatası) kişiyi kullanıcı adı ekranına zorla sokma.
+  if (error) return null;
   return data?.username ? null : '/auth/username';
 }
 

@@ -21,7 +21,8 @@ import { useAuth } from '@/lib/auth';
 import { useDaily } from '@/lib/daily';
 import { ACTIVITY, calculateGoals, GOALS, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
 import { dayKey, useStored } from '@/lib/store';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { redeemCode } from '@/lib/refcode';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 import { useWorkouts } from '@/lib/workouts';
@@ -170,7 +171,7 @@ export default function Onboarding() {
                 );
               })}
             </View>
-            {isSupabaseConfigured && <InviteCode />}
+            {isSupabaseConfigured && !profile?.invited_by && !profile?.ref_code && <InviteCode />}
           </>
         )}
 
@@ -215,11 +216,13 @@ function InviteCode() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function apply() {
+    if (busy) return;
     setBusy(true);
-    const { data, error } = await supabase.rpc('redeem_invite', { code });
+    // Influencer kodu da arkadaşın kullanıcı adı da girilebilir (davet ekranıyla aynı yol).
+    const { data, error } = await redeemCode(code);
     setBusy(false);
-    if (error) return setMsg({ ok: false, text: /redeem_invite|schema cache/.test(error.message) ? 'Davet kodu şu an kullanılamıyor.' : error.message });
-    setMsg({ ok: true, text: tx('@{0} davetiyle katıldın 🎉', [data]) });
+    if (error || !data) return setMsg({ ok: false, text: error ?? 'Davet kodu şu an kullanılamıyor.' });
+    setMsg({ ok: true, text: data.kind === 'ref' ? data.bonus_days > 0 ? tx('{0} koduyla katıldın. {1} gün Pro hediye!', [data.name, data.bonus_days]) : tx('{0} koduyla katıldın. Hoş geldin!', [data.name]) : tx('@{0} davetiyle katıldın 🎉', [data.name]) });
     refreshProfile();
   }
 

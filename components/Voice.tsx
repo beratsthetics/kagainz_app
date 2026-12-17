@@ -45,34 +45,44 @@ export function VoiceRecordButton({
   const recorder = useAudioRecorder(RECORDING);
   const state = useAudioRecorderState(recorder, 200);
   const holding = useRef(false);
+  // busy: kayıt gerçekten başladı. starting: izin/hazırlık sürüyor (parmak bu arada kalkabilir).
   const busy = useRef(false);
+  const starting = useRef(false);
 
   async function start() {
     holding.current = true;
-    if (busy.current) return;
-    const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) return onError('Sesli mesaj için mikrofon izni gerekiyor.');
-    // İzin penceresi açıldıysa parmak çoktan kalkmıştır; bir sonraki basışta kaydeder.
-    if (!holding.current) return;
-    busy.current = true;
+    if (busy.current || starting.current) return;
+    starting.current = true;
     try {
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) return onError('Sesli mesaj için mikrofon izni gerekiyor.');
+      // İzin penceresi açıldıysa parmak çoktan kalkmıştır; bir sonraki basışta kaydeder.
+      if (!holding.current) return;
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record({ forDuration: VOICE_MAX_MS / 1000 });
-      if (!holding.current) await finish();
+      busy.current = true;
     } catch {
-      busy.current = false;
       onError('Kayıt başlatılamadı.');
+    } finally {
+      starting.current = false;
     }
+    // Hazırlık sürerken bırakıldıysa: kaydı burada bitir (yoksa mikrofon açık kalırdı).
+    if (busy.current && !holding.current) await finish();
   }
 
   async function finish() {
     holding.current = false;
+    // Kayıt henüz başlamadıysa start() kendi sonunda bitirir.
     if (!busy.current) return;
-    const ms = recorder.getStatus().durationMillis;
-    await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     busy.current = false;
+    const ms = recorder.getStatus().durationMillis;
+    try {
+      await recorder.stop();
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+    } catch {
+      // Durdurulamasa da arayüz kayıt modunda kalmasın.
+    }
     onTick(null);
     if (ms < 1000 || !recorder.uri) return onError('Kaydetmek için mikrofona basılı tut.');
     onDone(recorder.uri, Math.min(ms, VOICE_MAX_MS));
@@ -130,7 +140,7 @@ export function VoicePlayer({ path, ms, mine }: { path: string; ms: number | nul
           <View key={i} style={{ flex: 1, height: h * 28, borderRadius: 2, backgroundColor: ink, opacity: i / bars.length <= progress && progress > 0 ? 1 : 0.3 }} />
         ))}
       </Row>
-      <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: ink, opacity: 0.8, fontVariant: ['tabular-nums'] }}>
+      <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: ink, opacity: 0.8 }}>
         {formatMs(status.playing || status.currentTime > 0 ? status.currentTime * 1000 : total)}
       </Text>
     </Row>

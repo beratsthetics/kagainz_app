@@ -52,7 +52,7 @@ export function GhostBar() {
         </PressScale>
         {pick.kind === 'off' ? null : !ghost || !race ? (
           <Body muted style={{ fontSize: 13 }}>
-            {pick.kind === 'self' ? 'Karşılaştıracak eski antrenman yok. Bir arkadaşını seç ya da bu antrenmanı bitir, sonraki sefer kendinle yarış.' : 'Arkadaşın yükleniyor…'}
+            {pick.kind === 'self' ? 'Karşılaştıracak eski antrenman yok. Bir arkadaşını seç ya da bu antrenmanı bitir, sonraki sefer kendinle yarış.' : friends ? 'Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.' : 'Arkadaşın yükleniyor…'}
           </Body>
         ) : race.shared === 0 ? (
           <Body muted style={{ fontSize: 13 }}>{tx('{0}: ortak hareket yok.', [ghost.label])}</Body>

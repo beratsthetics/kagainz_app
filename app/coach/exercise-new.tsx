@@ -48,6 +48,7 @@ export default function NewExercise() {
   const toggle = (list: Muscle[], set: (l: Muscle[]) => void, m: Muscle) => set(list.includes(m) ? list.filter((x) => x !== m) : [...list, m]);
 
   async function save() {
+    if (busy) return;
     if (name.trim().length < 2) return setError('Hareketin adını yaz.');
     if (primary.length === 0) return setError('En az bir ana kas seç.');
     setBusy(true);

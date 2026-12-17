@@ -42,7 +42,7 @@ export function TodayWidgetAndroid({ data }: { data: TodayProps | null }) {
         <TextWidget text="Uygulamayı aç, günün burada görünsün." style={{ fontSize: 13, color: MUTED }} />
       )}
       <TextWidget
-        text={data ? `P ${Math.round(protein)}/${data.proteinGoal} g  ·  💧 ${water}/${data.waterGoal}` : ''}
+        text={data ? `Protein ${Math.round(protein)}/${data.proteinGoal} g  ·  💧 ${water}/${data.waterGoal}` : ''}
         style={{ fontSize: 12, color: TEXT }}
       />
     </FlexWidget>

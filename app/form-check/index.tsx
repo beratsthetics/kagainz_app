@@ -76,7 +76,8 @@ export default function FormCheckList() {
   }
 
   const next = nextAllowedAt(tier, items?.[0]);
-  const ready = next != null && next <= new Date();
+  // Liste yüklenmeden "şimdi gönderebilirsin" görünmesin: son gönderim henüz bilinmiyor.
+  const ready = items != null && next != null && next <= new Date();
   const daysLeft = next ? Math.ceil((next.getTime() - Date.now()) / 86400000) : 0;
 
   async function pickPose(i: number, camera: boolean) {
@@ -132,7 +133,8 @@ export default function FormCheckList() {
       load();
     } catch (e) {
       if (uploaded.length) await supabase.storage.from('form-checks').remove(uploaded);
-      setError(e instanceof Error ? e.message : 'Yüklenemedi');
+      const msg = e instanceof Error ? e.message : (e as { message?: string })?.message;
+      setError(msg?.includes('row-level security') ? 'Form check yalnız Max\'ta, 30 günde bir gönderilir.' : (msg ?? 'Yüklenemedi'));
     } finally {
       setBusy(false);
     }
@@ -143,7 +145,7 @@ export default function FormCheckList() {
       <Reveal index={0}>
         <Card glow>
           <Label>Sıradaki hakkın</Label>
-          <Heading style={{ fontSize: 24 }}>{ready ? 'Şimdi gönderebilirsin' : tx('{0} gün sonra', [daysLeft])}</Heading>
+          <Heading style={{ fontSize: 24 }}>{items == null ? '…' : ready ? 'Şimdi gönderebilirsin' : tx('{0} gün sonra', [daysLeft])}</Heading>
           <Body muted style={{ fontSize: 14 }}>
             Önden, yandan ve arkadan birer fotoğraf. Aynı ışıkta, tüm vücut görünecek şekilde çek. Koç formuna, yağ ve kas durumuna bakıp yorum yazar.
           </Body>

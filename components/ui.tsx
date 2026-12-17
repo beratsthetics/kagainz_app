@@ -242,9 +242,14 @@ export function Body({ children, muted, style, ...rest }: TextProps & { children
   );
 }
 
-export function Label({ children, style }: { children: ReactNode; style?: TextProps['style'] }) {
+// fit: dar kutuda tek satırda kalır, sığmazsa küçülür (ör. "Karbonhidrat").
+export function Label({ children, style, fit }: { children: ReactNode; style?: TextProps['style']; fit?: boolean }) {
   const styles = useStyles();
-  return <Text style={[styles.label, style]}>{children}</Text>;
+  return (
+    <Text style={[styles.label, style]} {...(fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.75 } : null)}>
+      {children}
+    </Text>
+  );
 }
 
 // fit: tek satıra sığmazsa yazı küçülür (dar kutulardaki sayılar için).
@@ -461,11 +466,12 @@ export function Stat({ label, value, color }: { label: string; value: string; co
   const styles = useStyles();
   return (
     <View style={styles.stat}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {/* Renk noktası sayının yanında: etiket tam genişliği alır, "Karbonhidrat" dar kutuda kesilmez. */}
+      <Label fit>{label}</Label>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
         {color && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
-        <Label>{label}</Label>
+        <Mono fit style={{ fontSize: 18, flexShrink: 1 }}>{value}</Mono>
       </View>
-      <Mono fit style={{ fontSize: 18, marginTop: 8 }}>{value}</Mono>
     </View>
   );
 }
@@ -937,7 +943,7 @@ const useStyles = makeStyles((colors) => ({
   heading: { fontFamily: fonts.bodyBold, fontSize: textSize.heading, color: colors.text },
   body: { fontFamily: fonts.body, fontSize: textSize.body, lineHeight: 22, color: colors.text },
   label: { fontFamily: fonts.bodyBold, fontSize: textSize.label, color: colors.textMuted },
-  mono: { fontFamily: fonts.mono, fontSize: textSize.label, color: colors.text, fontVariant: ['tabular-nums'] },
+  mono: { fontFamily: fonts.mono, fontSize: textSize.label, color: colors.text },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

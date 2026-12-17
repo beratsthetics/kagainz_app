@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Text } from '@/components/T';
-import { locale } from '@/lib/i18n';
+import { locale, tx } from '@/lib/i18n';
 
 import { FoodSheet } from '@/components/FoodSheet';
 import { EmptyState, Icon, Input, Label, Mono, PressScale, Row, Screen, Tag, Title } from '@/components/ui';
@@ -64,8 +64,8 @@ export default function FoodSearchScreen() {
             prefix={<Icon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={18} color={colors.textMuted} />}
           />
         </View>
-        <PressScale accessibilityLabel="Barkod okut" onPress={() => router.replace({ pathname: '/food/scan', params: { meal: params.meal } })} style={styles.scan}>
-          <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={22} color={colors.primaryText} />
+        <PressScale accessibilityLabel={tx('Barkod okut')} onPress={() => router.replace({ pathname: '/food/scan', params: { meal: params.meal } })} style={styles.scan}>
+          <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={22} color={colors.text} />
         </PressScale>
       </Row>
 
@@ -119,13 +119,15 @@ function Result({ food, onPress }: { food: FoodResult; onPress: () => void }) {
         <Text style={styles.name} numberOfLines={1}>
           {food.name}
         </Text>
-        <Row gap={8}>
-          {food.brand ? <Tag color={colors.textMuted} bg={colors.surfaceAlt}>{food.brand}</Tag> : null}
-          <Mono style={{ fontSize: 12, color: colors.textMuted }}>
-            <Text style={{ color: colors.protein }}>P {dec(food.per100g.protein)}</Text> · <Text style={{ color: colors.carb }}>K {dec(food.per100g.carb)}</Text> ·{' '}
-            <Text style={{ color: colors.fat }}>Y {dec(food.per100g.fat)}</Text>
-          </Mono>
-        </Row>
+        {food.brand ? (
+          <Row gap={8}>
+            <Tag color={colors.textMuted} bg={colors.surfaceAlt}>{food.brand}</Tag>
+          </Row>
+        ) : null}
+        <Mono style={{ fontSize: 12, color: colors.textMuted }}>
+          <Text style={{ color: colors.protein }}>{tx('Protein')} {dec(food.per100g.protein)} g</Text> · <Text style={{ color: colors.carb }}>{tx('Karbonhidrat')} {dec(food.per100g.carb)} g</Text> ·{' '}
+          <Text style={{ color: colors.fat }}>{tx('Yağ')} {dec(food.per100g.fat)} g</Text>
+        </Mono>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Mono>{food.per100g.kcal}</Mono>
@@ -147,11 +149,15 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Arama kutusuyla aynı görünüm: koyu ekranda tek beyaz kare gibi sert durmasın.
   scan: {
-    width: 54,
-    height: 54,
+    alignSelf: 'stretch',
+    aspectRatio: 1,
+    minWidth: 50,
     borderRadius: radius.md,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

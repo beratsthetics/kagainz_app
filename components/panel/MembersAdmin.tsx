@@ -62,15 +62,26 @@ export function MembersAdmin({ wide }: { wide: boolean }) {
   // Yazmayı bitirince ara (her harfte istek atma).
   useEffect(() => {
     const t = setTimeout(() => {
-      supabase.rpc('admin_members', { p_q: q, p_limit: 50 }).then(({ data }) => data && setRows(data as Row_[]));
+      // Hata olursa (ör. SQL kurulmamış) liste sonsuza kadar dönmesin: boş sonuç gösterilir.
+      supabase.rpc('admin_members', { p_q: q, p_limit: 50 }).then(({ data }) => setRows((data ?? []) as Row_[]));
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
 
+  const [detailError, setDetailError] = useState<string | null>(null);
   useEffect(() => {
     setDetail(null);
+    setDetailError(null);
     if (!sel) return;
-    supabase.rpc('admin_member', { p_user: sel }).then(({ data }) => data && setDetail(data as Detail));
+    let live = true;
+    supabase.rpc('admin_member', { p_user: sel }).then(({ data, error }) => {
+      if (!live) return;
+      if (data) setDetail(data as Detail);
+      else setDetailError(error?.message ?? 'Üye bulunamadı');
+    });
+    return () => {
+      live = false;
+    };
   }, [sel]);
 
   const list = (
@@ -117,7 +128,7 @@ export function MembersAdmin({ wide }: { wide: boolean }) {
     </Card>
   ) : !detail ? (
     <Card style={{ flex: wide ? 1.4 : undefined }}>
-      <ActivityIndicator color={colors.accent} />
+      {detailError ? <Body muted>{detailError}</Body> : <ActivityIndicator color={colors.accent} />}
     </Card>
   ) : (
     <Card style={{ flex: wide ? 1.4 : undefined }}>
@@ -192,7 +203,8 @@ export function MembersAdmin({ wide }: { wide: boolean }) {
   return (
     <View style={{ gap: spacing.md }}>
       <SectionTitle title="Üyeler" sub="Bir üyeyi bul; ne kadar düzenli, neyi kullanıyor, ne ödedi." />
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: spacing.md, alignItems: 'flex-start' }}>
+      {/* Telefonda (sütun) kartlar tam genişlikte dursun; 'flex-start' onları içerik kadar daraltıyordu. */}
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: spacing.md, alignItems: wide ? 'flex-start' : 'stretch' }}>
         {list}
         {info}
       </View>

@@ -125,5 +125,22 @@
     "name": "giris-sartlar",
     "path": "/auth",
     "height": 1180
+  },
+  {
+    "name": "hedefler",
+    "path": "/goals",
+    "height": 2300
+  },
+  {
+    "name": "hafta",
+    "path": "/week"
+  },
+  {
+    "name": "rozetler",
+    "path": "/badges"
+  },
+  {
+    "name": "ogunler-sohbet",
+    "path": "/chat/ogunler"
   }
 ]

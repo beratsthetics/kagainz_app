@@ -77,6 +77,11 @@ export default function LibraryScreen() {
         )}
       </ScrollView>
 
+      {list.length === 0 && (
+        <Body muted style={{ fontSize: 13, textAlign: 'center', paddingVertical: spacing.md }}>
+          Sonuç yok.
+        </Body>
+      )}
       {list.map((e) => {
         const open = isUnlocked(e, full);
         return (

@@ -7,7 +7,7 @@ import { CheckinPhoto } from '@/components/CheckinPhoto';
 import { Avatar, Body, Button, Card, EmptyState, Input, Label, Mono, Reveal, Row, Screen, SkeletonList, TierBadge } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { CHECKIN_SELECT, fmt, MEASURES, serverError, weekTitle, type Checkin } from '@/lib/checkins';
+import { CHECKIN_SELECT, checkinTitle, fmt, MEASURES, serverError, type Checkin } from '@/lib/checkins';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { locale, translate } from '@/lib/i18n';
@@ -86,7 +86,7 @@ export default function CheckinDetail() {
                 {item.profiles?.tier && item.profiles.tier !== 'free' && <TierBadge tier={item.profiles.tier} />}
               </Row>
             )}
-            <Label>{weekTitle(item.week_start)}</Label>
+            <Label>{checkinTitle(item)}</Label>
           </View>
         </Row>
       </Reveal>
@@ -107,7 +107,7 @@ export default function CheckinDetail() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Ölçüm</Label>
-            {prev && <Mono style={{ fontSize: 12, color: colors.textMuted }}>önceki hafta ile</Mono>}
+            {prev && <Mono style={{ fontSize: 12, color: colors.textMuted }}>önceki check-in ile</Mono>}
           </Row>
           <Line label="Kilo" unit="kg" now={item.weight} before={prev?.weight} />
           {MEASURES.map((m) => (

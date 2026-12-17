@@ -31,7 +31,7 @@ import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { askAccount } from '@/lib/guestGate';
 import { exerciseById, MUSCLES, type Muscle } from '@/lib/exercises';
-import { todaysDayIndex } from '@/lib/program';
+import { estimateMinutes, todaysDayIndex } from '@/lib/program';
 import { needsRefresh, type Intake } from '@/lib/programGen';
 import { daysAgo, useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -157,7 +157,7 @@ export default function TrainingScreen() {
         </Reveal>
       )}
 
-      {!starterMode && (
+      {!starterMode && current && (
         <>
           <Reveal index={2}>
             <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
@@ -178,7 +178,7 @@ export default function TrainingScreen() {
                   </Row>
                 </Row>
                 <Heading style={{ fontSize: 28 }}>{tx('{0} günü', [tx(current.focus)])}</Heading>
-                <Mono style={{ color: colors.textMuted }}>{tx('{0} hareket · {1} set · ~ {2} dk', [current.exercises.length, current.exercises.reduce((n, e) => n + e.sets, 0), Math.round(current.exercises.reduce((n, e) => n + e.sets, 0) * 3.2)])}</Mono>
+                <Mono style={{ color: colors.textMuted }}>{tx('{0} hareket · {1} set · ~ {2} dk', [current.exercises.length, current.exercises.reduce((n, e) => n + e.sets, 0), estimateMinutes(current)])}</Mono>
                 <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
                   {current.exercises.map((e, i) => {
                     const ex = exerciseById(e.exerciseId);
@@ -354,7 +354,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-  index: { fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
+  index: { width: 20, fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
   name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   muscle: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 4 },
   muscleName: { fontFamily: fonts.body, fontSize: 13, color: colors.text },

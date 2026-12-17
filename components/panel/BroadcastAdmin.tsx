@@ -17,8 +17,8 @@ const SEGMENTS: [Segment, string][] = [
   ['free', 'Ücretsizler'],
   ['paid', 'Ücretliler'],
   ['pro', 'Pro'],
-  ['max', 'Max'],
   ['plus', 'Plus'],
+  ['max', 'Max'],
   ['new7', 'Son 7 günde katılan'],
   ['inactive3', '3 gündür girmeyen'],
   ['inactive7', '7 gündür girmeyen'],
@@ -186,7 +186,7 @@ export function BroadcastAdmin({ wide }: { wide: boolean }) {
   return (
     <View style={{ gap: spacing.md }}>
       <SectionTitle title="Bildirim gönder" sub="Duyuru, hatırlatma ya da geri çağırma. Günde en fazla 10." />
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: spacing.md, alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: spacing.md, alignItems: wide ? 'flex-start' : 'stretch' }}>
         {form}
         {preview}
       </View>
@@ -198,10 +198,10 @@ export function BroadcastAdmin({ wide }: { wide: boolean }) {
           list.map((b) => (
             <Row key={b.id} style={{ gap: spacing.md, alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, flexWrap: wide ? 'nowrap' : 'wrap' }}>
               <View style={{ flex: 1, minWidth: 200 }}>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text }} numberOfLines={1}>
+                <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text }} numberOfLines={1}>
                   {b.title}
                 </Text>
-                <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textMuted }} numberOfLines={1}>
+                <Text raw style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textMuted }} numberOfLines={1}>
                   {b.body}
                 </Text>
               </View>

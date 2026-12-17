@@ -38,7 +38,7 @@ export function thisWeekKey(now = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Plus ayda bir check-in yapar: kayıt bu takvim ayında mı girildi (yerel saat)?
+// Max ayda bir check-in yapar: kayıt bu takvim ayında mı girildi (yerel saat)?
 export function inSameMonth(iso: string, now = new Date()) {
   const d = new Date(iso);
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
@@ -51,6 +51,12 @@ export function monthTitle(now = new Date()) {
 // Check-in artık aylık: başlık kaydın ayıdır ("Aralık 2026"). Eski haftalık kayıtlar da ayıyla görünür.
 export function weekTitle(weekStart: string) {
   return monthTitle(new Date(`${weekStart}T12:00:00`));
+}
+
+// Kaydın başlığı girildiği aydır: ayın ilk günleri bir önceki ayın haftasına düşse de
+// (ör. 1 Ocak cuma -> hafta 28 Aralık) kayıt kendi ayıyla görünür.
+export function checkinTitle(c: Pick<Checkin, 'created_at'>) {
+  return monthTitle(new Date(c.created_at));
 }
 
 // "72,5" ya da "72.5" -> 72.5; boş ya da geçersizse null.
@@ -67,7 +73,7 @@ export function serverError(message: string) {
   if (message.includes('checkins') && (message.includes('does not exist') || message.includes('schema cache'))) {
     return "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır.";
   }
-  if (message.includes('row-level security')) return 'Check-in Plus\'ta ayda bir, Max\'ta haftada bir yapılır.';
+  if (message.includes('row-level security')) return 'Check-in yalnız Max\'ta, ayda bir yapılır.';
   return message;
 }
 
@@ -76,6 +82,7 @@ export function useMyCheckins(userId: string | undefined) {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!userId || !isSupabaseConfigured) return setItems([]);
+    setError(null);
     const { data, error: err } = await supabase.from('checkins').select('*').eq('user_id', userId).order('week_start', { ascending: false }).limit(104);
     if (err) setError(serverError(err.message));
     setItems((data ?? []) as Checkin[]);

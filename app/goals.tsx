@@ -53,7 +53,11 @@ export default function GoalsScreen() {
 
   function save() {
     setBody(p, goals);
-    setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: p.weightKg }].slice(-365));
+    // Kilo sadece burada değiştirildiyse bugünün tartısı olur; aktivite ya da hedef değişince bugün girilen
+    // tartı eski profil kilosuyla ezilmesin.
+    if (!body || p.weightKg !== body.weightKg) {
+      setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: p.weightKg }].slice(-365));
+    }
     router.back();
   }
 
@@ -162,7 +166,7 @@ export default function GoalsScreen() {
         <Card glow>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Günlük hedefin</Label>
-            <Mono style={{ color: colors.textMuted }}>{tx('Harcama ≈ {0} kcal', [Math.round(tdee(p))])}</Mono>
+            <Mono style={{ color: colors.textMuted }}>{tx('Harcama ≈ {0} kcal', [Math.round(tdee(p)).toLocaleString(locale())])}</Mono>
           </Row>
           <Text style={styles.kcal}>
             {goals.kcal.toLocaleString(locale())}
@@ -175,7 +179,7 @@ export default function GoalsScreen() {
           </Text>
           <Row gap={spacing.sm}>
             <Stat label="Protein" value={`${goals.protein} g`} color={colors.protein} />
-            <Stat label="Karb." value={`${goals.carb} g`} color={colors.carb} />
+            <Stat label="Karbonhidrat" value={`${goals.carb} g`} color={colors.carb} />
             <Stat label="Yağ" value={`${goals.fat} g`} color={colors.fat} />
           </Row>
           <PressScale onPress={() => setWhy((w) => !w)} style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -195,7 +199,7 @@ export default function GoalsScreen() {
           )}
           {editing ? (
             <View style={{ gap: spacing.xs }}>
-              {([['kcal', 'Kalori', 50, 'kcal'], ['protein', 'Protein', 5, 'g'], ['carb', 'Karb.', 5, 'g'], ['fat', 'Yağ', 5, 'g']] as const).map(([k, label, step, suffix]) => (
+              {([['kcal', 'Kalori', 50, 'kcal'], ['protein', 'Protein', 5, 'g'], ['carb', 'Karbonhidrat', 5, 'g'], ['fat', 'Yağ', 5, 'g']] as const).map(([k, label, step, suffix]) => (
                 <Row key={k} style={styles.metric}>
                   <Label>{label}</Label>
                   <Stepper value={goals[k]} onChange={(v) => edit(k, v)} step={step} min={0} max={k === 'kcal' ? 6000 : 600} suffix={suffix} />

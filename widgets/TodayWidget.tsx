@@ -1,5 +1,5 @@
 import { Gauge, HStack, Spacer, Text, VStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, gaugeStyle, kerning, monospacedDigit, tint, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { containerBackground, font, foregroundStyle, gaugeStyle, kerning, tint, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 // iPhone ana ekran widget'ı: kalan kalori, protein ve su, seri.
@@ -44,8 +44,8 @@ const TodayLayout = (props: TodayProps, env: WidgetEnvironment) => {
     return (
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[font({ size: 11, weight: 'semibold' })]}>KAGAINZ</Text>
-        <Text modifiers={[font({ size: 17, weight: 'bold' }), monospacedDigit()]}>{`${left.toLocaleString('tr-TR')} kcal kaldı`}</Text>
-        <Text modifiers={[font({ size: 11 })]}>{`P ${Math.round(protein)}/${props.proteinGoal} g · 💧 ${water}/${props.waterGoal}`}</Text>
+        <Text modifiers={[font({ size: 17, weight: 'bold' })]}>{`${left.toLocaleString('tr-TR')} kcal kaldı`}</Text>
+        <Text modifiers={[font({ size: 11 })]}>{`Protein ${Math.round(protein)}/${props.proteinGoal} g · 💧 ${water}/${props.waterGoal}`}</Text>
       </VStack>
     );
   }
@@ -59,7 +59,7 @@ const TodayLayout = (props: TodayProps, env: WidgetEnvironment) => {
   );
   const kcalBlock = (
     <VStack alignment="leading" spacing={0}>
-      <Text modifiers={[font({ size: 34, weight: 'heavy', design: 'rounded' }), monospacedDigit(), foregroundStyle(text)]}>
+      <Text modifiers={[font({ size: 34, weight: 'heavy', design: 'rounded' }), foregroundStyle(text)]}>
         {left.toLocaleString('tr-TR')}
       </Text>
       <Text modifiers={[font({ size: 10, weight: 'semibold' }), kerning(1.2), foregroundStyle(muted)]}>KCAL KALDI</Text>
@@ -70,7 +70,7 @@ const TodayLayout = (props: TodayProps, env: WidgetEnvironment) => {
       <HStack>
         <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(muted)]}>{label}</Text>
         <Spacer />
-        <Text modifiers={[font({ size: 10, weight: 'semibold' }), monospacedDigit(), foregroundStyle(text)]}>{`${Math.round(value)}/${goal}`}</Text>
+        <Text modifiers={[font({ size: 10, weight: 'semibold' }), foregroundStyle(text)]}>{`${Math.round(value)}/${goal}`}</Text>
       </HStack>
       <Gauge value={Math.min(1, value / Math.max(1, goal))} modifiers={[gaugeStyle('linearCapacity'), tint(color)]} />
     </VStack>

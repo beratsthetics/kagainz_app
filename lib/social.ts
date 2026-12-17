@@ -26,10 +26,13 @@ export type UserRow = { id: string; username: string; avatar_url: string | null;
 export const KUDOS = ['👏', '🔥', '💪'] as const;
 
 export function socialError(message: string) {
-  if (/public_profile|follows|kudos|schema cache|does not exist/i.test(message)) {
+  // Önce tekrar kaydı: "duplicate key ... kudos_pkey" mesajı tablo adını da içerir, aşağıdaki
+  // "sunucu güncel değil" kuralına düşmesin.
+  if (message.includes('duplicate key') && message.includes('kudos')) return 'Bugün bu kişiyi zaten tebrik ettin.';
+  // Sadece eksik fonksiyon/tablo hatası; RLS ve diğer hatalar olduğu gibi gösterilir.
+  if (/schema cache|does not exist|could not find the function/i.test(message)) {
     return "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır.";
   }
-  if (message.includes('duplicate key') && message.includes('kudos')) return 'Bugün bu kişiyi zaten tebrik ettin.';
   return message;
 }
 

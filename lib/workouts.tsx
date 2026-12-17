@@ -72,8 +72,8 @@ export function workoutMeta(s: Session): WorkoutMeta {
     sets: doneSets(s),
     volume: Math.round(s.volume ?? 0),
     exercises: s.exercises.map((e) => {
-      const best = e.sets.reduce((b, x) => ((x.kg ?? 0) > (b.kg ?? 0) ? x : b), e.sets[0]);
-      return { name: exerciseById(e.exerciseId)?.trName ?? e.exerciseId, best: tx('{0} kg × {1}', [best.kg, best.reps]) };
+      const best = e.sets.reduce<SetLog | undefined>((b, x) => (!b || (x.kg ?? 0) > (b.kg ?? 0) ? x : b), undefined);
+      return { name: exerciseById(e.exerciseId)?.trName ?? e.exerciseId, best: best ? tx('{0} kg × {1}', [best.kg ?? 0, best.reps ?? 0]) : '–' };
     }),
     prs: (s.prs ?? []).map((p) => tx('{0}: {1} kg × {2}', [exerciseById(p.exerciseId)?.trName, p.kg, p.reps])),
     heat: s.exercises.reduce<Partial<Record<Muscle, number>>>((h, e) => {
@@ -279,11 +279,14 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       } else if (old && bestE > old.e1rm) {
         prs.push({ exerciseId: e.exerciseId, kg: best.kg!, reps: best.reps!, e1rm: bestE, kind: 'e1rm' });
       }
+      // Tarih sadece rekor ilerleyince değişir; "Rekorların" listesi son çalışılanı değil son kırılan rekoru gösterir.
+      const improved = !old || heaviest.kg! > old.kg || bestE > old.e1rm || (heaviest.kg! === old.kg && heaviest.reps! > old.reps);
       nextRecords[e.exerciseId] = {
         kg: Math.max(old?.kg ?? 0, heaviest.kg!),
-        reps: !old || heaviest.kg! >= old.kg ? heaviest.reps! : old.reps,
+        // Aynı kiloda daha az tekrar yapılınca eski (daha iyi) tekrar korunur.
+        reps: !old || heaviest.kg! > old.kg ? heaviest.reps! : heaviest.kg! === old.kg ? Math.max(old.reps, heaviest.reps!) : old.reps,
         e1rm: Math.max(old?.e1rm ?? 0, bestE),
-        at: now,
+        at: improved || !old ? now : old.at,
       };
     }
     const done: Session = { ...active, exercises, endedAt: finishTime(active), prs };
@@ -297,7 +300,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       bump('prs', prs.length);
       const first = prs[0];
       celebrate({
-        title: prs.length > 1 ? tx('{0} yeni rekor', [prs.length]) : 'Yeni rekor',
+        title: prs.length > 1 ? tx('{0} yeni rekor', [prs.length]) : tx('Yeni rekor'),
         subtitle: tx('{0}: {1} kg × {2}', [exerciseById(first.exerciseId)?.trName ?? '', first.kg, first.reps]),
         emoji: '🏆',
       });

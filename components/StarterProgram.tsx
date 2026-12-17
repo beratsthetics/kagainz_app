@@ -11,10 +11,11 @@ import { exerciseById, MUSCLES } from '@/lib/exercises';
 import { tx } from '@/lib/i18n';
 import { dayDative, STARTER_KEYS, STARTER_WEEKS, starterDay, starterProgress, type StarterKey } from '@/lib/starter';
 import { makeStyles, useColors } from '@/lib/theme';
-import type { ProgramDay } from '@/lib/program';
+import { estimateMinutes, type ProgramDay } from '@/lib/program';
 import type { Session } from '@/lib/workouts';
 
-const minutes = (d: ProgramDay) => Math.round(d.exercises.reduce((n, e) => n + e.sets, 0) * 3.2);
+// Süre tahmini Bugün kartı ve Antrenman sekmesiyle aynı hesaptan gelir.
+const minutes = (d: ProgramDay) => estimateMinutes(d);
 
 export function StarterProgram({
   history,
@@ -155,7 +156,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  index: { fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
+  index: { width: 20, fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
   name: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   muscle: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

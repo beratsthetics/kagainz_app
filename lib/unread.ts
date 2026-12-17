@@ -16,9 +16,11 @@ let inflight = false;
 export async function refreshUnread() {
   if (!isSupabaseConfigured || inflight) return;
   inflight = true;
-  const { data, error } = await supabase.rpc('room_unread');
+  // Ağ hatasında da bayrak inmeli; yoksa sayaç bir daha hiç yenilenmez.
+  const res = await Promise.resolve(supabase.rpc('room_unread')).catch(() => null);
   inflight = false;
-  if (error || !data) return;
+  const data = res?.data;
+  if (!res || res.error || !data) return;
   const next: Record<string, RoomState> = {};
   for (const r of data as { room_id: string; unread: number; notify: NotifyMode; last_read_id: number }[]) {
     next[r.room_id] = { unread: r.unread, notify: r.notify, lastReadId: Number(r.last_read_id) };

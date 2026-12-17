@@ -4,9 +4,8 @@ import { Text } from '@/components/T';
 
 import { Body, Card, Chip, Label, Reveal, Row, Screen } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
-import { remindersSupported, useReminders, type ReminderSettings } from '@/lib/reminders';
+import { remindersSupported, useReminderProgram, useReminders, type ReminderSettings } from '@/lib/reminders';
 import { useColors } from '@/lib/theme';
-import { useWorkouts } from '@/lib/workouts';
 import { tx } from '@/lib/i18n';
 
 const EVENING_HOURS = [19, 20, 21, 22];
@@ -15,7 +14,7 @@ const WORKOUT_HOURS = [7, 12, 17, 18, 19, 20];
 export default function RemindersScreen() {
   const colors = useColors();
   const { settings, update } = useReminders();
-  const { program } = useWorkouts();
+  const program = useReminderProgram();
   const [denied, setDenied] = useState(false);
 
   async function set(patch: Partial<ReminderSettings>) {

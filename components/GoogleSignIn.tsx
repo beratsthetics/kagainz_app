@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { leaveAuth, useAuth } from '@/lib/auth';
+import { finishSignIn, useAuth } from '@/lib/auth';
 
 export function GoogleLogo({ size = 20 }: { size?: number }) {
   return (
@@ -38,8 +39,9 @@ export function useGoogleSignIn(setError: (e: string | null) => void) {
     setBusy(false);
     if (err === 'cancelled') return;
     if (err) return setError(err);
-    // Web'de sayfa Google'a yönlenir; mobilde buraya oturum açılmış olarak döneriz.
-    leaveAuth();
+    // Web'de sayfa Google'a yönlenir (dönüşü /auth/callback karşılar); mobilde buraya oturum açılmış olarak döneriz.
+    if (Platform.OS === 'web') return;
+    await finishSignIn();
   }
 
   return { google, busy };

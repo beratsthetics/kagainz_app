@@ -46,7 +46,8 @@ export function BarChart({
   const barW = Math.min(28, slot * 0.56);
   const y = (v: number) => plotH - (v / max) * plotH;
   const barColor = color ?? c.accent;
-  const active = selected ?? values.length - 1;
+  // Aralık 30 günden 7 güne inince eski seçim dizinin dışında kalmasın.
+  const active = selected != null && selected < values.length ? selected : values.length - 1;
   // 30 günlük grafikte her gün yazılınca sayılar üst üste biner; bugünden geriye birkaç günde bir ve seçili gün yazılır.
   const step = Math.max(1, Math.ceil((labels.length * 22) / Math.max(1, width)));
   const showLabel = (i: number) => i === active || ((labels.length - 1 - i) % step === 0 && Math.abs(i - active) >= step);
@@ -96,8 +97,9 @@ export function BarChart({
                 numberOfLines={1}
                 style={{
                   position: 'absolute',
-                  left: i * slot + slot / 2 - 16,
-                  width: 32,
+                  // "26 Kas" gibi etiketler 32 px'e sığmıyordu; kenarlarda taşmasın diye sınırlandı.
+                  left: Math.max(0, Math.min(i * slot + slot / 2 - 22, width - 44)),
+                  width: 44,
                   textAlign: 'center',
                   fontFamily: fonts.bodyBold,
                   fontSize: 10,
@@ -145,7 +147,8 @@ export function LineChart({
   const px = 8;
   const x = (i: number) => px + (values.length < 2 ? (width - 2 * px) / 2 : (i * (width - 2 * px)) / (values.length - 1));
   const y = (v: number) => 6 + (1 - (v - lo) / (hi - lo)) * (plotH - 12);
-  const active = selected ?? values.length - 1;
+  // Veri kısalınca (ör. tartı silindi) eski seçim dizinin dışında kalıp format(undefined) ile çökmesin.
+  const active = selected != null && selected < values.length ? selected : values.length - 1;
   const line = trend ?? values;
   const d = line.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(' ');
   const area = line.length > 1 ? `${d} L${x(line.length - 1)},${plotH} L${x(0)},${plotH} Z` : '';

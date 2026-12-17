@@ -25,6 +25,7 @@ import {
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import {
+  checkinTitle,
   fmt,
   MEASURES,
   parseNum,
@@ -100,7 +101,8 @@ export default function CheckinScreen() {
   async function addPhoto(camera: boolean) {
     const a = await pickImage(camera);
     if (!a?.base64) return;
-    setForm((f) => ({ ...f, added: [...f.added, { uri: a.uri, base64: a.base64!, mime: a.mimeType }] }));
+    // En fazla 3 fotoğraf (sunucu da sınırlar); seçici açıkken ikinci dokunuş fazlasını eklemesin.
+    setForm((f) => (f.photos.length + f.added.length >= 3 ? f : { ...f, added: [...f.added, { uri: a.uri, base64: a.base64!, mime: a.mimeType }] }));
   }
 
   async function save() {
@@ -152,7 +154,8 @@ export default function CheckinScreen() {
                 : 'Koçun check-in\'ini görecek ve yorum yazacak.'
               : 'Sabah aç karnına tartıl, ölçüleri aynı yerden al, fotoğrafı aynı ışıkta çek. Her seferinde aynı koşullar karşılaştırmayı doğru yapar.'}
           </Body>
-          <Button title={current ? 'Düzenle' : 'Check-in yap'} variant={current ? 'outline' : 'primary'} arrow onPress={() => edit(current)} />
+          {/* Liste yüklenmeden açılırsa bu ayın kaydı görünmez ve ikinci kayıt denenir. */}
+          <Button title={current ? 'Düzenle' : 'Check-in yap'} variant={current ? 'outline' : 'primary'} arrow disabled={items == null} onPress={() => edit(current)} />
         </Card>
       </Reveal>
 
@@ -166,11 +169,11 @@ export default function CheckinScreen() {
               <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
                 <View style={{ flex: 1, gap: 4 }}>
                   <CheckinPhoto path={first.photos[0]} width="100%" />
-                  <Mono style={{ fontSize: 12, color: colors.textMuted }}>{weekTitle(first.week_start)}</Mono>
+                  <Mono style={{ fontSize: 12, color: colors.textMuted }}>{checkinTitle(first)}</Mono>
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
                   <CheckinPhoto path={last.photos[0]} width="100%" />
-                  <Mono style={{ fontSize: 12, color: colors.textMuted }}>{weekTitle(last.week_start)}</Mono>
+                  <Mono style={{ fontSize: 12, color: colors.textMuted }}>{checkinTitle(last)}</Mono>
                 </View>
               </Row>
             )}
@@ -205,7 +208,7 @@ export default function CheckinScreen() {
                     </View>
                   )}
                   <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{weekTitle(c.week_start)}</Text>
+                    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{checkinTitle(c)}</Text>
                     <Mono style={{ fontSize: 13, color: colors.textMuted }}>{tx('{0} kg · bel {1} cm', [fmt(c.weight), fmt(c.waist)])}</Mono>
                   </View>
                   {c.coach_note && (

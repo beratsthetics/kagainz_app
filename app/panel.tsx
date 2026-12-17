@@ -15,7 +15,7 @@ import { RulesCard } from '@/components/panel/RulesCard';
 import { SeasonAdmin } from '@/components/panel/SeasonAdmin';
 import { SetupCheck } from '@/components/panel/SetupCheck';
 import { Text } from '@/components/T';
-import { Button, EmptyState, Icon, PressScale, Screen, type IconName } from '@/components/ui';
+import { Button, EmptyState, Icon, PressScale, Screen, SkeletonList, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { tx } from '@/lib/i18n';
@@ -43,12 +43,21 @@ const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = 
 
 export default function PanelScreen() {
   const colors = useColors();
-  const { isCoach } = useAuth();
+  const { isCoach, session, profile } = useAuth();
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   const { s } = useLocalSearchParams<{ s?: Section }>();
   const section: Section = SECTIONS.some((x) => x.id === s) ? (s as Section) : 'analytics';
   const go = (id: Section) => router.setParams({ s: id });
+
+  // Profil yüklenirken koç da bir an "Sadece koç" görmesin.
+  if (session && !profile) {
+    return (
+      <Screen edges={[]}>
+        <SkeletonList />
+      </Screen>
+    );
+  }
 
   if (!isCoach) {
     return (

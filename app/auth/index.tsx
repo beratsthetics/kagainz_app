@@ -10,7 +10,7 @@ import { GoogleLogo, useGoogleSignIn } from '@/components/GoogleSignIn';
 import { Body, Button, Card, Eyebrow, Hero, Icon, Input, Label, PressScale, Reveal, Row } from '@/components/ui';
 import { LegalLinks } from '@/components/LegalLinks';
 import { fonts, radius, spacing } from '@/constants/theme';
-import { leaveAuth, sendPasswordReset, useAuth } from '@/lib/auth';
+import { finishSignIn, sendPasswordReset, useAuth } from '@/lib/auth';
 import { rememberRef } from '@/lib/refcode';
 import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
@@ -67,8 +67,8 @@ export default function EmailScreen() {
           : 'Hesabın oluşturuldu. Şimdi giriş yap.',
       );
     }
+    await finishSignIn();
     setLoading(false);
-    leaveAuth();
   }
 
   function keepRef() {

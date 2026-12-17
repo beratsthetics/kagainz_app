@@ -30,16 +30,21 @@ export default function ScanScreen() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'missing' | 'error'>('idle');
   const [manual, setManual] = useState('');
   const busy = useRef(false);
+  // Panel kapanınca kamera aynı barkodu hemen yeniden okuyup paneli tekrar açıyor ve günlük hakkı
+  // bir daha düşüyordu: son okunan barkod kısa bir süre yok sayılır.
+  const lastScan = useRef<{ code: string; at: number } | null>(null);
   const unlimited = hasFeature(tier, 'unlimited_scans');
   const left = unlimited ? Infinity : Math.max(0, LIMITS.freeScansPerDay - used);
 
-  async function handle(code: string) {
+  async function handle(code: string, fromCamera = true) {
     if (busy.current || food || left <= 0) return;
+    if (fromCamera && lastScan.current?.code === code && Date.now() - lastScan.current.at < 4000) return;
     busy.current = true;
     setStatus('loading');
     try {
       const result = await lookupBarcode(code);
       if (result) {
+        lastScan.current = { code, at: Date.now() };
         setFood(result);
         setUsed((n) => n + 1);
         bump('scans');
@@ -115,7 +120,7 @@ export default function ScanScreen() {
                 <Input value={manual} onChangeText={setManual} keyboardType="number-pad" placeholder="Barkodu elle yaz" />
               </View>
               <PressScale accessibilityLabel="Devam"
-                onPress={() => manual.trim().length >= 8 && handle(manual.trim())}
+                onPress={() => manual.trim().length >= 8 && handle(manual.trim(), false)}
                 style={[styles.go, { backgroundColor: colors.primary }]}>
                 <Icon name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} size={18} color={colors.primaryText} />
               </PressScale>
@@ -135,7 +140,10 @@ export default function ScanScreen() {
         food={food}
         meal={meal ?? mealForNow()}
         source="barcode"
-        onClose={() => setFood(null)}
+        onClose={() => {
+          if (lastScan.current) lastScan.current.at = Date.now();
+          setFood(null);
+        }}
         onAdded={() => router.back()}
       />
     </View>
