@@ -104,5 +104,14 @@
     "name": "panel-sezon-kazananlar",
     "path": "/panel?s=season&previewRole=coach",
     "click": "Geçen ay"
+  },
+  {
+    "name": "panel-yayin-kontrolu",
+    "path": "/panel?s=setup&previewRole=coach"
+  },
+  {
+    "name": "giris-sartlar",
+    "path": "/auth",
+    "height": 1180
   }
 ]

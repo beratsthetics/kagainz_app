@@ -218,6 +218,10 @@ export default function EmailScreen() {
           <Icon name={{ ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' }} size={14} color={colors.success} />
           <Text style={styles.switchText}>E-postan sadece giriş için kullanılır, kimseyle paylaşılmaz.</Text>
         </Row>
+        {/* Apple'ın kullanıcı içeriği kuralı: devam eden kişi şartları (uygunsuz içeriğe sıfır tolerans) kabul etmiş olur. */}
+        <Text style={[styles.switchText, { textAlign: 'center', marginTop: spacing.sm, paddingHorizontal: spacing.md }]}>
+          Devam ederek şartları ve gizlilik politikasını kabul edersin. Sohbette hakaret ve taciz yasaktır.
+        </Text>
         <LegalLinks />
       </Reveal>
     </AuthShell>

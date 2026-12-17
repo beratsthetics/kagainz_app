@@ -13,6 +13,7 @@ import { LiveBar } from '@/components/panel/LiveBar';
 import { ChatLevelsAdmin } from '@/components/panel/ChatLevelsAdmin';
 import { RulesCard } from '@/components/panel/RulesCard';
 import { SeasonAdmin } from '@/components/panel/SeasonAdmin';
+import { SetupCheck } from '@/components/panel/SetupCheck';
 import { Text } from '@/components/T';
 import { Button, EmptyState, Icon, PressScale, Screen, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
@@ -25,7 +26,7 @@ import InfluencersScreen from './coach/influencers';
 import TemplatesScreen from './coach/templates';
 import LibraryScreen from './library';
 
-type Section = 'analytics' | 'revenue' | 'members' | 'push' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat';
+type Section = 'analytics' | 'revenue' | 'members' | 'push' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat' | 'setup';
 const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = [
   { id: 'analytics', label: 'Analiz', sub: 'Kaç kişi, ne kadar düzenli, en çok ne kullanılıyor', icon: { ios: 'chart.bar.xaxis', android: 'insights', web: 'insights' } },
   { id: 'revenue', label: 'Gelir ve dönüşüm', sub: 'Satışlar, abonelikler, kayıttan satın almaya huni', icon: { ios: 'chart.line.uptrend.xyaxis', android: 'payments', web: 'payments' } },
@@ -36,6 +37,7 @@ const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = 
   { id: 'templates', label: 'Program şablonları', sub: '3-6 günlük hazır programlar', icon: { ios: 'list.bullet.rectangle', android: 'list_alt', web: 'list_alt' } },
   { id: 'exercises', label: 'Hareketler', sub: 'Yeni hareket, gizle/göster, video', icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' } },
   { id: 'influencers', label: 'Influencer kodları', sub: 'Kayıt kodları ve getirdiği üyeler', icon: { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' } },
+  { id: 'setup', label: 'Yayın kontrolü', sub: 'Veritabanı, zamanlanmış görevler, bildirim ve ödeme kurulumu', icon: { ios: 'checklist', android: 'fact_check', web: 'fact_check' } },
   { id: 'chat', label: 'Sohbet ayarları', sub: 'Özelliklerin açıldığı seviyeler', icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' } },
 ];
 
@@ -112,6 +114,10 @@ export default function PanelScreen() {
               <SeasonAdmin wide={wide} />
               <RulesCard admin />
             </>
+          ) : section === 'setup' ? (
+            <View style={{ maxWidth: 720, gap: spacing.md }}>
+              <SetupCheck />
+            </View>
           ) : (
             <View style={{ maxWidth: 620, gap: spacing.md }}>
               <ChatLevelsAdmin />

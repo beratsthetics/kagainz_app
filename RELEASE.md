@@ -29,6 +29,7 @@ Bu listedeki adımlar senin hesaplarında yapılır (hesap açma, ödeme, şartl
 - [ ] **RevenueCat:** proje, iOS ve Android uygulamaları, entitlement kimlikleri tam olarak `pro`, `plus`, `max`; ürünleri bunlara bağla, bir "default" offering kur.
 - [ ] RevenueCat webhook'u: `supabase functions deploy revenuecat --no-verify-jwt`, ardından `supabase secrets set REVENUECAT_WEBHOOK_AUTH=... REVENUECAT_SECRET_KEY=...`, RevenueCat > Integrations > Webhooks'a fonksiyon adresini ve aynı Authorization değerini gir.
 - [ ] Push bildirimleri: `supabase functions deploy push`.
+- [ ] Her şeyin kurulu olduğunu **Panel > Yayın kontrolü**'nden kontrol et (SQL'ler, pg_cron görevleri, bildirim tetikleyicisi, EAS proje kimliği, RevenueCat anahtarları).
 
 ### 18–20 Aralık: telefonla giriş ve ilk gerçek cihaz testi
 - [ ] Telefonla giriş için Supabase > Authentication > Providers > Phone'da bir SMS sağlayıcısı (Twilio, Vonage, MessageBird) bağla, sonra `.env`'e `EXPO_PUBLIC_PHONE_LOGIN=1` ekle. Bu ayar olmadan giriş ekranında telefon butonu görünmez.
@@ -43,8 +44,8 @@ Bu listedeki adımlar senin hesaplarında yapılır (hesap açma, ödeme, şartl
 - [ ] Sandbox hesabıyla satın alma testi: Pro alınca `profiles.tier` RevenueCat webhook'u ile `pro` oluyor mu?
 
 ### 27 Aralık – 3 Ocak: mağaza formları ve görseller
-- [ ] Gizlilik ve şartlar sayfalarını yayınla (`scripts/legal-pages.mjs` ile üretilir; kagainz.com/gizlilik ve /kullanim-sartlari).
-- [ ] Google için **hesap silme** web adresi (uygulama içi silme var, ama Play ayrıca web'den talep edilebilen bir adres istiyor).
+- [ ] Gizlilik, şartlar ve hesap silme sayfalarını yayınla (`scripts/legal-pages.mjs` ile üretilir; kagainz.com/gizlilik, /kullanim-sartlari ve /hesap-silme).
+- [ ] Play Console > Uygulama içeriği > Veri güvenliği'nde **hesap silme** adresi olarak kagainz.com/hesap-silme'yi gir.
 - [ ] Apple **App Privacy** ve Google **Data safety** formları: hesap, sağlık (adım/kilo), fotoğraf/video, ses, mesajlar, satın almalar, Sentry hata kayıtları.
 - [ ] Google **Health Connect** izin beyanı (READ_STEPS, READ_WEIGHT) ve Apple HealthKit açıklaması.
 - [ ] Yaş derecelendirmesi anketleri; uygulamada kullanıcı sohbeti ve şikayet/engelleme olduğunu belirt.

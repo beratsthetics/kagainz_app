@@ -4,6 +4,7 @@
 import { Platform } from 'react-native';
 import Purchases, { INTRO_ELIGIBILITY_STATUS, PURCHASES_ERROR_CODE, type PurchasesPackage } from 'react-native-purchases';
 
+import { supabase } from '@/lib/supabase';
 import type { Tier } from '@/lib/tiers';
 
 export type Period = 'month' | 'year';
@@ -39,6 +40,33 @@ async function findPackage(tier: Exclude<Tier, 'free'>, period: Period): Promise
   return offerings.current?.availablePackages.find((p) => p.identifier === `${tier}_${period}`) ?? null;
 }
 
+// Mağazanın gösterdiği gerçek fiyat (para birimi ve vergi dahil). Ekrandaki fiyat bundan yazılır;
+// koddaki fiyat (lib/tiers PRICES) yalnız mağaza cevap vermezse yedek olarak kullanılır.
+export type StorePrice = { price: string; perMonth: string | null };
+export async function storePrice(tier: Exclude<Tier, 'free'>, period: Period): Promise<StorePrice | null> {
+  if (!API_KEY || !configured) return null;
+  try {
+    const pkg = await findPackage(tier, period);
+    if (!pkg) return null;
+    return { price: pkg.product.priceString, perMonth: pkg.product.pricePerMonthString ?? null };
+  } catch {
+    return null;
+  }
+}
+
+// Satın alma ya da geri yüklemeden sonra paketi hemen sunucuda yazdırır (supabase/functions/revenuecat,
+// RevenueCat'ten okur). Fonksiyon kurulu değilse null döner; o zaman webhook beklenir.
+export async function syncTier(): Promise<Tier | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke('revenuecat', { method: 'POST', body: { sync: true } });
+    if (error) return null;
+    const tier = (data as { tier?: string } | null)?.tier;
+    return tier === 'free' || tier === 'pro' || tier === 'plus' || tier === 'max' ? tier : null;
+  } catch {
+    return null;
+  }
+}
+
 // Ücretsiz deneme: mağazada pakete ücretsiz giriş teklifi (ör. 7 gün) tanımlıysa gün sayısını döner.
 // Deneme App Store Connect / Google Play Console'da abonelik ürününe eklenir, kodda fiyat yoktur.
 // iOS'ta daha önce deneme kullanan üyeye gösterilmez.
@@ -61,6 +89,7 @@ export async function trialDays(tier: Exclude<Tier, 'free'>, period: Period): Pr
 
 // Satın alır. Başarılıysa null, kullanıcı vazgeçtiyse 'cancelled', hata varsa mesajı döner.
 export async function buy(tier: Exclude<Tier, 'free'>, period: Period): Promise<string | null> {
+  if (!configured) return 'Satın almak için önce giriş yap.';
   try {
     const pkg = await findPackage(tier, period);
     if (!pkg) return 'Bu paket mağazada henüz yok.';
@@ -74,6 +103,7 @@ export async function buy(tier: Exclude<Tier, 'free'>, period: Period): Promise<
 }
 
 export async function restore(): Promise<string | null> {
+  if (!configured) return 'Satın almak için önce giriş yap.';
   try {
     await Purchases.restorePurchases();
     return null;

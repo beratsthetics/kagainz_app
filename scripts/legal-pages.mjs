@@ -1,10 +1,10 @@
 // Mağazaların istediği herkese açık gizlilik ve şartlar sayfalarını üretir.
 // Çalıştır: node --experimental-strip-types scripts/legal-pages.mjs
 // Çıktı public/ altına yazılır; `npx expo export -p web` bunları dist/'e kopyalar, böylece
-// kagainz.com/gizlilik ve kagainz.com/kullanim-sartlari adresleri çalışır.
+// kagainz.com/gizlilik, kagainz.com/kullanim-sartlari ve kagainz.com/hesap-silme (Google Play) adresleri çalışır.
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-import { PRIVACY, TERMS } from '../lib/legalText.ts';
+import { DELETION, PRIVACY, TERMS } from '../lib/legalText.ts';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -40,8 +40,8 @@ ${body}
 `;
 }
 
-for (const [dir, t] of [['gizlilik', PRIVACY], ['kullanim-sartlari', TERMS]]) {
+for (const [dir, t] of [['gizlilik', PRIVACY], ['kullanim-sartlari', TERMS], ['hesap-silme', DELETION]]) {
   mkdirSync(`public/${dir}`, { recursive: true });
   writeFileSync(`public/${dir}/index.html`, page(t));
 }
-console.log('public/gizlilik/index.html ve public/kullanim-sartlari/index.html yazıldı.');
+console.log('public/gizlilik, public/kullanim-sartlari ve public/hesap-silme sayfaları yazıldı.');

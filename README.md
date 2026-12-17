@@ -46,6 +46,7 @@ npx expo start
       ```bash
       npx supabase secrets set REVENUECAT_WEBHOOK_AUTH=UZUN_RASTGELE_DEGER REVENUECAT_SECRET_KEY=sk_...
       npx supabase functions deploy revenuecat --no-verify-jwt
+      # Uygulama satın almadan hemen sonra da bu fonksiyonu kendi oturumuyla çağırır; paket webhook beklenmeden açılır.
       ```
       RevenueCat > Integrations > Webhooks: URL `https://PROJE_REF.supabase.co/functions/v1/revenuecat`, Authorization başlığı `REVENUECAT_WEBHOOK_AUTH` değeri.
 11. **Sentry (çökme raporları):** `EXPO_PUBLIC_SENTRY_DSN` ortam değişkeni; derlemede kaynak haritaları için EAS'te `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (gizli). DSN yoksa ya da geliştirme modunda Sentry kapalıdır.
