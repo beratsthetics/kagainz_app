@@ -170,3 +170,24 @@ export const MAX_GROUPS: PerkGroup[] = [
   },
 ];
 TIER_INFO.max.perks = MAX_GROUPS.flatMap((g) => g.items);
+
+// Paketin iki kaynağı var: mağaza aboneliği ve koçun elle verdiği paket. Geçerli paket yüksek olanıdır
+// (sunucuda 0045'teki higher_tier / apply_store_tier / set_member_tier ile aynı kural).
+export function higherTier(a: Tier, b: Tier): Tier {
+  return TIER_RANK[a] >= TIER_RANK[b] ? a : b;
+}
+
+// Mağazadan yeni paket gelince: uygulamadan gelen eşitleme (onlyUpgrade) mağaza paketini düşürmez.
+export function applyStoreTier(
+  p: { store: Tier; coach: Tier },
+  incoming: Tier,
+  onlyUpgrade = false,
+): { store: Tier; coach: Tier; tier: Tier } {
+  const store = onlyUpgrade ? higherTier(p.store, incoming) : incoming;
+  return { store, coach: p.coach, tier: higherTier(store, p.coach) };
+}
+
+// Koç paket verince ya da kaldırınca ('free'): mağaza paketi kalır.
+export function applyCoachTier(p: { store: Tier; coach: Tier }, coach: Tier): { store: Tier; coach: Tier; tier: Tier } {
+  return { store: p.store, coach, tier: higherTier(p.store, coach) };
+}

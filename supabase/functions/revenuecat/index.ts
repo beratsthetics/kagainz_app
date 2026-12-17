@@ -1,4 +1,4 @@
-// RevenueCat webhook'u: mağazadaki abonelik değişince üyenin paketini (profiles.tier) sunucuda yazar.
+// RevenueCat webhook'u: mağazadaki abonelik değişince üyenin mağaza paketini sunucuda yazar.
 // Telefondan gelen hiçbir beyana güvenmez: olaydaki kullanıcı için güncel durumu RevenueCat API'sinden okur.
 // Kurulum (README): supabase functions deploy revenuecat --no-verify-jwt
 //   supabase secrets set REVENUECAT_WEBHOOK_AUTH=<uzun rastgele değer> REVENUECAT_SECRET_KEY=<sk_...>
@@ -41,8 +41,9 @@ export function activeTier(entitlements: Record<string, Entitlement>, now = Date
   return ORDER.find((t) => active(entitlements[t])) ?? 'free';
 }
 
-// onlyUpgrade: uygulamadan gelen istekte paket yalnız yükseltilir; koçun elle verdiği paket düşürülmez
-// (süresi biten abonelikte düşürme webhook ile olur).
+// Mağaza paketini yazar. Geçerli paket (profiles.tier), mağaza paketi ile koçun elle verdiği paketten
+// yüksek olanıdır (0045); böylece mağaza olayı koçun verdiği paketi geri almaz.
+// onlyUpgrade: uygulamadan gelen istekte mağaza paketi yalnız yükseltilir (düşürme webhook ile olur).
 async function sync(userId: string, onlyUpgrade = false): Promise<Tier> {
   const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${SECRET}` },
@@ -50,14 +51,18 @@ async function sync(userId: string, onlyUpgrade = false): Promise<Tier> {
   if (!res.ok) throw new Error(`RevenueCat ${res.status}`);
   const body = (await res.json()) as { subscriber?: { entitlements?: Record<string, Entitlement> } };
   const tier = activeTier(body.subscriber?.entitlements ?? {});
+  const { data, error } = await admin.rpc('apply_store_tier', { target: userId, new_tier: tier, only_upgrade: onlyUpgrade });
+  if (!error) return (data as Tier | null) ?? tier;
+  // 0045 henüz çalıştırılmadıysa eski davranış: paket doğrudan yazılır.
+  if (error.code !== 'PGRST202') throw error;
   if (onlyUpgrade) {
     const { data: p } = await admin.from('profiles').select('tier').eq('id', userId).maybeSingle();
     const rank = (t: string) => ['free', 'pro', 'plus', 'max'].indexOf(t);
     const current = (p?.tier ?? 'free') as Tier;
     if (rank(tier) <= rank(current)) return current;
   }
-  const { error } = await admin.from('profiles').update({ tier }).eq('id', userId);
-  if (error) throw error;
+  const { error: updateError } = await admin.from('profiles').update({ tier }).eq('id', userId);
+  if (updateError) throw updateError;
   return tier;
 }
 
