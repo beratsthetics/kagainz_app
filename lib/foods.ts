@@ -12,7 +12,7 @@ export type Food = {
   category?: FoodCategory;
 };
 
-export type FoodCategory = 'temel' | 'yemek' | 'atıştırmalık' | 'içecek';
+export type FoodCategory = 'temel' | 'yemek' | 'atıştırmalık' | 'içecek' | 'sporcu';
 
 const BASE_FOODS: Food[] = [
   {
