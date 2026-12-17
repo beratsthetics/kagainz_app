@@ -4,7 +4,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { leaveAuth, useAuth } from '@/lib/auth';
+import { finishSignIn, useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 
 export function AppleSignInButton({ onStart, setError }: { onStart?: () => void; setError: (e: string | null) => void }) {
@@ -29,7 +29,7 @@ export function AppleSignInButton({ onStart, setError }: { onStart?: () => void;
     setBusy(false);
     if (err === 'cancelled') return;
     if (err) return setError(err);
-    leaveAuth();
+    await finishSignIn();
   }
 
   return (

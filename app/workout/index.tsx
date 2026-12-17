@@ -174,6 +174,8 @@ function ExerciseCard({ index }: { index: number }) {
   const [bigWidth, setBigWidth] = useState(0);
   // Kilosu ya da tekrarı boş bir sete ✓ basılınca o satır kırmızı yanar.
   const [missing, setMissing] = useState<number | null>(null);
+  // İşaretli seti olan hareket tek dokunuşla silinmez; önce sorulur.
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   function toggle(si: number, set: SetLog) {
     if (set.done) return w.updateSet(index, si, { done: false });
@@ -224,7 +226,7 @@ function ExerciseCard({ index }: { index: number }) {
             {rec ? tx(' · Rekor {0} kg × {1}', [rec.kg, rec.reps]) : ''}
           </Mono>
         </PressScale>
-        <PressScale accessibilityLabel="Sil" onPress={() => w.removeExercise(index)}>
+        <PressScale accessibilityLabel="Sil" onPress={() => (setsDone > 0 ? setConfirmRemove(true) : w.removeExercise(index))}>
           <Icon name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} color={colors.textDim} />
         </PressScale>
       </Row>
@@ -328,6 +330,17 @@ function ExerciseCard({ index }: { index: number }) {
         }}
       />
       <PlateSheet visible={plates} onClose={() => setPlates(false)} start={e.sets.find((s) => !s.done && isWorking(s))?.kg ?? next?.kg ?? 60} />
+      <Sheet visible={confirmRemove} onClose={() => setConfirmRemove(false)} title="Hareketi kaldır">
+        <Body muted raw>{ex?.trName ?? e.exerciseId}</Body>
+        <Button
+          title="Evet, kaldır"
+          onPress={() => {
+            setConfirmRemove(false);
+            w.removeExercise(index);
+          }}
+        />
+        <Button title="Vazgeç" variant="ghost" onPress={() => setConfirmRemove(false)} />
+      </Sheet>
     </Card>
   );
 }
@@ -523,12 +536,16 @@ function RestBar() {
 
   useEffect(() => {
     if (rest && left <= 0) {
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      beep.seekTo(0);
-      beep.play();
+      // Ekran kapalıyken çoktan bitmiş dinlenme (ekrana geri dönünce) sessizce kapanır; bildirimi zaten geldi.
+      const stale = now - rest.endsAt > 3000;
+      if (!stale) {
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        beep.seekTo(0);
+        beep.play();
+      }
       stopRest();
     }
-  }, [rest, left, stopRest, beep]);
+  }, [rest, left, now, stopRest, beep]);
 
   return (
     <View style={[styles.restBar, { backgroundColor: colors.background }]}>

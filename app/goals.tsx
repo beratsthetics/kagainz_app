@@ -53,7 +53,11 @@ export default function GoalsScreen() {
 
   function save() {
     setBody(p, goals);
-    setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: p.weightKg }].slice(-365));
+    // Kilo sadece burada değiştirildiyse bugünün tartısı olur; aktivite ya da hedef değişince bugün girilen
+    // tartı eski profil kilosuyla ezilmesin.
+    if (!body || p.weightKg !== body.weightKg) {
+      setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: p.weightKg }].slice(-365));
+    }
     router.back();
   }
 

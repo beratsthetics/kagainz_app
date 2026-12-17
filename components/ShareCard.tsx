@@ -274,7 +274,8 @@ function WeekBody({ data, p, accent }: BodyProps<'week'>) {
   return (
     <>
       <Kicker color={accent}>{tx('Haftalık özet')}</Kicker>
-      <Headline p={p}>{tx('Bu hafta')}</Headline>
+      {/* Geçen haftanın kartı da paylaşılabiliyor (offset=-1); başlık haftaya göre. */}
+      <Headline p={p}>{Date.now() >= w.start.getTime() + 7 * 86400000 ? tx('Geçen hafta') : tx('Bu hafta')}</Headline>
       <Big value={`${w.workouts}`} unit={tx('antrenman')} p={p} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {w.days.map((d, i) => (

@@ -159,7 +159,7 @@ function MacroCalculator() {
           <Row gap={spacing.lg}>
             {/* Hedef aşılınca uyarı rengi yok: bir günlük fazla haftalık ortalamada kaybolur. */}
             <Ring value={dayTotals.kcal / goals.kcal} size={96} stroke={9} color={colors.accent}>
-              <Text style={styles.ringKcal}>{over > 0 ? `+${over}` : goals.kcal - dayTotals.kcal}</Text>
+              <Text style={styles.ringKcal}>{over > 0 ? `+${over}` : Math.max(0, Math.round(goals.kcal - dayTotals.kcal))}</Text>
               <Label>{over > 0 ? 'hedefin üstü' : 'kaldı'}</Label>
             </Ring>
             <View style={{ flex: 1, gap: spacing.sm }}>
@@ -332,7 +332,7 @@ function MacroCalculator() {
                   return (
                     <View key={m.id} style={styles.shelfRow}>
                       <Row gap={spacing.md}>
-                        <PressScale accessibilityLabel="Kapat" onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
+                        <PressScale accessibilityLabel="Sil" onPress={() => removeMeal(m.id)} style={{ padding: 4 }}>
                           <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={14} color={colors.textDim} />
                         </PressScale>
                         <Body numberOfLines={1} style={styles.itemName}>

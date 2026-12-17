@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect, usePathname } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
@@ -36,7 +36,9 @@ export default function CoachPanel() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [q, setQ] = useState('');
 
-  useEffect(() => {
+  const pathname = usePathname();
+  // Form check ya da check-in'e yorum yazıp geri dönünce liste güncel olsun: ekran her açıldığında yeniden yüklenir.
+  const load = useCallback(() => {
     if (!isCoach || !isSupabaseConfigured) return;
     supabase
       .from('form_checks')
@@ -51,7 +53,7 @@ export default function CoachPanel() {
       .order('created_at', { ascending: false })
       .limit(150)
       .then(({ data }) =>
-        setCheckins(((data ?? []) as Checkin[]).filter((c) => c.profiles && TIER_RANK[c.profiles.tier] >= TIER_RANK.plus)),
+        setCheckins(((data ?? []) as Checkin[]).filter((c) => c.profiles && TIER_RANK[c.profiles.tier] >= TIER_RANK.max)),
       );
     supabase
       .from('reports')
@@ -68,6 +70,7 @@ export default function CoachPanel() {
       .limit(500)
       .then(({ data }) => setMembers((data ?? []) as Member[]));
   }, [isCoach]);
+  useFocusEffect(load);
 
   const pending = forms?.filter((f) => f.status === 'pending') ?? [];
   const shownMembers = useMemo(() => {
@@ -79,11 +82,20 @@ export default function CoachPanel() {
 
   // Şikayet: mesajı sil / kullanıcıyı sustur / mesajı geri aç / kapat. Her işlemde şikayet kapanır.
   // 3 kişinin şikayet ettiği mesaj otomatik gizlenir (0004).
+  // İşlem başarısız olursa şikayet açık kalır (yoksa mesaj silinmeden şikayet kapanıyordu).
+  const [busyReport, setBusyReport] = useState<number | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
   async function moderate(r: Report, what: 'delete' | 'mute' | 'restore' | 'resolve') {
-    if (what === 'delete' && r.message_id != null) await supabase.from('messages').delete().eq('id', r.message_id);
-    if (what === 'restore' && r.message_id != null) await supabase.from('messages').update({ hidden: false }).eq('id', r.message_id);
-    if (what === 'mute' && r.reported_user_id) await supabase.rpc('mute_user', { target: r.reported_user_id, minutes: 60 * 24 });
-    await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
+    if (busyReport != null) return;
+    setBusyReport(r.id);
+    setReportError(null);
+    let res: { error: { message: string } | null } = { error: null };
+    if (what === 'delete' && r.message_id != null) res = await supabase.from('messages').delete().eq('id', r.message_id);
+    if (what === 'restore' && r.message_id != null) res = await supabase.from('messages').update({ hidden: false }).eq('id', r.message_id);
+    if (what === 'mute' && r.reported_user_id) res = await supabase.rpc('mute_user', { target: r.reported_user_id, minutes: 60 * 24 });
+    if (!res.error) res = await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
+    setBusyReport(null);
+    if (res.error) return setReportError(res.error.message);
     setReports((prev) => prev?.filter((x) => x.id !== r.id) ?? null);
   }
 
@@ -159,7 +171,7 @@ export default function CoachPanel() {
           icon={{ ios: 'gift.fill', android: 'redeem', web: 'redeem' }}
           title="Sezon ödülleri"
           sub="Ayın 1, 2 ve 3.'sünün ödülünü belirle, kargoları takip et (kagainz.com/panel)"
-          onPress={() => router.push('/panel')}
+          onPress={() => (pathname === '/panel' ? router.setParams({ s: 'season' }) : router.push({ pathname: '/panel', params: { s: 'season' } }))}
         />
       </Reveal>
 
@@ -232,6 +244,7 @@ export default function CoachPanel() {
         ))}
 
 
+      {tab === 'reports' && reportError && <Body style={{ fontSize: 13, color: colors.danger }}>{reportError}</Body>}
       {tab === 'reports' &&
         (reports == null ? (
           <SkeletonList />
@@ -239,7 +252,7 @@ export default function CoachPanel() {
           <EmptyState icon={{ ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' }} title="Açık şikayet yok" />
         ) : (
           reports.map((r) => (
-            <Card key={r.id}>
+            <Card key={r.id} style={busyReport === r.id ? { opacity: 0.5 } : undefined}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{r.reported?.username ?? 'silinmiş'}</Text>
                 <Mono style={{ fontSize: 12, color: colors.textMuted }}>

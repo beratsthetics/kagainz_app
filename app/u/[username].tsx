@@ -15,7 +15,7 @@ import { useProgress } from '@/lib/progress';
 import { REPORT_REASONS, reportUser, setBlocked, useIsBlocked, type ReportReason } from '@/lib/moderation';
 import { KUDOS, sendKudos, setFollowing, useAthleteStats, usePublicProfile } from '@/lib/social';
 import { compact } from '@/lib/athlete';
-import { createDuel, shareDuel } from '@/lib/competition';
+import { createDuel, inviteDuel, shareDuel } from '@/lib/competition';
 import { DIVISIONS, DIVISION_COLORS } from '@/lib/league';
 import { useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
@@ -70,13 +70,17 @@ export default function UserProfile() {
     setProfile({ ...profile, is_following: next, followers: profile.followers + (next ? 1 : -1) });
   }
 
-  // Düello davetle açılır: kod oluşturulur, paylaşım ekranından bu kişiye gönderilir.
+  // Takip ilişkisi varsa davet doğrudan bu kişiye bildirim olarak gider (0040); yoksa kod
+  // oluşturulur ve paylaşım ekranından gönderilir.
   async function duel() {
+    if (!profile) return;
     setDuelBusy(true);
     setNotice(null);
-    const r = await createDuel();
+    const direct = profile.is_following || profile.follows_me;
+    const r = direct ? await inviteDuel(profile.id) : await createDuel();
     setDuelBusy(false);
     if (r.error) return setNotice(r.error);
+    if (direct) return setNotice(tx('@{0} düelloya çağrıldı. Kabul edince 7 gün başlar.', [profile.username]));
     if (r.code) await shareDuel(r.code);
   }
 
@@ -107,7 +111,11 @@ export default function UserProfile() {
   async function kudos(emoji: (typeof KUDOS)[number]) {
     if (!me || !profile) return;
     const err = await sendKudos(me, profile.id, emoji);
-    if (err) return setNotice(err);
+    if (err) {
+      // Bugün zaten tebrik edildiyse düğmeler kapansın (başka cihazdan gönderilmiş olabilir).
+      if (err.includes('zaten')) setProfile({ ...profile, kudos_today: true });
+      return setNotice(err);
+    }
     bump('kudos');
     setProfile({ ...profile, kudos_today: true });
     setNotice(tx('@{0} tebrik edildi {1}', [profile.username, emoji]));

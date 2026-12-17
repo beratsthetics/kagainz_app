@@ -143,7 +143,8 @@ export function buildPersonalProgram(intake: Intake, template?: Program): Progra
   const band = fatBand(intake.sex, intake.fatPct);
   let days: ProgramDay[];
   let name: string;
-  if (template) {
+  // Koçun şablonu henüz boş günlerden oluşuyorsa (4-6 günlük taslaklar) sıfırdan kurulur; yoksa program günsüz kalır.
+  if (template && template.days.some((d) => d.exercises.length > 0)) {
     days = structuredClone(template.days);
     name = `${template.name} (sana özel)`;
   } else {
@@ -158,7 +159,7 @@ export function buildPersonalProgram(intake: Intake, template?: Program): Progra
     name = 'Sana özel program';
   }
   applyWeak(days, intake);
-  const weakNote = intake.weak.length ? ` Öncelikli bölgeler: ${intake.weak.join(', ')}. Bu bölgeler öncelikli ve fazladan setle.` : '';
+  const weakNote = intake.weak.length ? ` Öncelikli bölgeler: ${intake.weak.join(', ')}. Bu bölgelere fazladan set eklendi ve hareketleri günün başına alındı.` : '';
   return { name, days: days.filter((d) => d.exercises.length), note: NOTES[band] + weakNote };
 }
 

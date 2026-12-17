@@ -331,34 +331,57 @@ export function trophyEmoji(t: Trophy['trophy']) {
 }
 
 export function useTrophies(userId: string | null | undefined) {
-  const [list, setList] = useState<Trophy[]>([]);
+  return useTrophiesState(userId).list;
+}
+
+// loaded: ilk okuma bitti mi (ödül ekranı yüklenirken "bulunamadı" göstermesin).
+function useTrophiesState(userId: string | null | undefined) {
+  const [state, setState] = useState<{ list: Trophy[]; loaded: boolean }>({ list: [], loaded: false });
   const v = usePointsVersion();
   useEffect(() => {
-    if (!userId || !isSupabaseConfigured) return;
+    if (!userId || !isSupabaseConfigured) return setState({ list: [], loaded: true });
+    let alive = true;
     supabase
       .from('season_results')
       .select('season, user_id, rank, points, trophy, prize')
       .eq('user_id', userId)
       .order('season', { ascending: false })
-      .then(({ data }) => setList((data ?? []) as Trophy[]));
+      .then(({ data }) => {
+        if (alive) setState({ list: (data ?? []) as Trophy[], loaded: true });
+      });
+    return () => {
+      alive = false;
+    };
   }, [userId, v]);
-  return list;
+  return state;
 }
 
 // Üyenin kazandığı fiziksel ödüller ve kargo durumu (profil, ana sayfa, /prize).
 export type MyPrize = Trophy & { claim: PrizeClaim | null; image: string | null; expired: boolean };
 export function useMyPrizes() {
+  return useMyPrizesState().list;
+}
+
+export function useMyPrizesState() {
   const { session } = useAuth();
   const uid = session?.user.id;
-  const trophies = useTrophies(uid);
+  const { list: trophies, loaded: trophiesLoaded } = useTrophiesState(uid);
   const [claims, setClaims] = useState<PrizeClaim[]>([]);
+  const [claimsKey, setClaimsKey] = useState<string | null>(null);
   const [images, setImages] = useState<Record<string, string | null>>({});
   const v = usePointsVersion();
   const won = trophies.filter((t) => t.prize);
   const key = won.map((t) => t.season).join(',');
   useEffect(() => {
     if (!uid || !key || !isSupabaseConfigured) return;
-    supabase.from('prize_claims').select(CLAIM_SELECT).eq('user_id', uid).then(({ data }) => setClaims((data ?? []) as PrizeClaim[]));
+    supabase
+      .from('prize_claims')
+      .select(CLAIM_SELECT)
+      .eq('user_id', uid)
+      .then(({ data }) => {
+        setClaims((data ?? []) as PrizeClaim[]);
+        setClaimsKey(key);
+      });
     supabase
       .from('season_prizes')
       .select('season, place, image_path')
@@ -367,10 +390,13 @@ export function useMyPrizes() {
   }, [uid, key, v]);
   const oldest = new Date();
   oldest.setMonth(oldest.getMonth() - 1, 1);
-  return won.map<MyPrize>((t) => {
+  const list = won.map<MyPrize>((t) => {
     const claim = claims.find((c) => c.season === t.season) ?? null;
     return { ...t, claim, image: prizeImageUrl(images[`${t.season}:${t.rank}`]), expired: !claim && t.season < seasonKey(oldest) };
   });
+  // Ödül varsa kargo kayıtları da okunmuş olmalı; yoksa form bir an boş açılır.
+  const loaded = trophiesLoaded && (!key || claimsKey === key);
+  return { list, loaded };
 }
 
 export async function claimPrize(season: string, c: ClaimInput): Promise<string | null> {

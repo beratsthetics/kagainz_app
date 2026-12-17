@@ -7,7 +7,7 @@ import { Switch, View } from 'react-native';
 import { Text } from '@/components/T';
 import { Body, Button, GradientCard, Heading, Icon, Label, PressScale, Row, Segmented, Sheet, TierBadge, type IconName } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
-import { useAuth } from '@/lib/auth';
+import { leaveForSignOut, useAuth } from '@/lib/auth';
 import { HEALTH_NAME, useHealth } from '@/lib/health';
 import { LANGS, locale, tx, useLangPref } from '@/lib/i18n';
 import { useLeaderboardVisible } from '@/lib/leaderboard';
@@ -115,6 +115,7 @@ export function DeleteAccount() {
   const [error, setError] = useState<string | null>(null);
 
   async function run() {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const err = await deleteAccount();
@@ -146,7 +147,12 @@ export function SignOutButton() {
   const styles = useStyles();
   const { signOut } = useAuth();
   return (
-    <PressScale onPress={signOut} style={styles.signOut}>
+    <PressScale
+      onPress={() => {
+        leaveForSignOut();
+        signOut();
+      }}
+      style={styles.signOut}>
       <Icon name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} size={18} color={colors.danger} />
       <Text style={styles.signOutText}>{tx('Çıkış yap')}</Text>
     </PressScale>

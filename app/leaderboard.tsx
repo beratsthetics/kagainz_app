@@ -107,7 +107,7 @@ export default function LeaderboardScreen() {
             </View>
           )}
           {!me && visible && (
-            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.'])}</Body>
+            <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [tx(board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.')])}</Body>
           )}
         </View>
       )}
@@ -164,9 +164,8 @@ function RowItem({ row, unit }: { row: LeaderRow; unit: string }) {
           <Avatar name={row.username} path={row.avatar_url} size={36} />
         </AvatarRing>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.name} numberOfLines={1}>
-            @{row.username}
-            {row.is_me ? ' (sen)' : ''}
+          <Text raw style={styles.name} numberOfLines={1}>
+            {`@${row.username}${row.is_me ? tx(' (sen)') : ''}`}
           </Text>
           {row.tier !== 'free' && <TierBadge tier={row.tier} />}
         </View>

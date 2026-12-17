@@ -6,7 +6,7 @@ import { Text } from '@/components/T';
 
 import { BodyMap } from '@/components/BodyMap';
 import { CheckinPhoto } from '@/components/CheckinPhoto';
-import { Avatar, Body, Button, Card, Input, Label, Mono, PressScale, Reveal, Row, Screen, SkeletonList, Tag } from '@/components/ui';
+import { Avatar, Body, Button, Card, EmptyState, Input, Label, Mono, PressScale, Reveal, Row, Screen, SkeletonList, Tag } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { exerciseById } from '@/lib/exercises';
@@ -18,7 +18,8 @@ import { locale, tx } from '@/lib/i18n';
 
 export default function FormCheckDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [check, setCheck] = useState<FormCheck | null>(null);
+  // undefined: yükleniyor, null: bulunamadı / erişim yok.
+  const [check, setCheck] = useState<FormCheck | null | undefined>(undefined);
   const [comments, setComments] = useState<FormComment[]>([]);
   const url = useSignedUrl('form-checks', check?.video_path);
 
@@ -33,13 +34,13 @@ export default function FormCheckDetail() {
   }, [id]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !id) return;
+    if (!isSupabaseConfigured || !id) return setCheck(null);
     supabase
       .from('form_checks')
       .select(FORM_CHECK_SELECT)
       .eq('id', id)
-      .single()
-      .then(({ data }) => setCheck(data as unknown as FormCheck));
+      .maybeSingle()
+      .then(({ data }) => setCheck((data as unknown as FormCheck | null) ?? null));
     loadComments();
     const channel = supabase
       .channel(`form:${id}`)
@@ -50,22 +51,24 @@ export default function FormCheckDetail() {
     };
   }, [id, loadComments]);
 
-  if (!check) {
+  if (check === undefined) {
     return (
       <Screen edges={[]}>
         <SkeletonList variant="detail" />
       </Screen>
     );
   }
+  if (!check) {
+    return (
+      <Screen edges={[]}>
+        <EmptyState icon={{ ios: 'questionmark.circle', android: 'help', web: 'help' }} title="Form check bulunamadı" />
+      </Screen>
+    );
+  }
 
-  // Videosuz (sadece fotoğraf) form check beklemeden açılır.
-  return url || !check.video_path ? (
-    <Detail check={check} url={url} comments={comments} onComment={loadComments} onReviewed={() => setCheck({ ...check, status: 'reviewed' })} />
-  ) : (
-    <Screen edges={[]}>
-      <SkeletonList variant="detail" />
-    </Screen>
-  );
+  // Fotoğraflar ve yorumlar hemen açılır; video imzalı bağlantısı gelince görünür
+  // (bağlantı alınamazsa ekran iskelette takılı kalmaz).
+  return <Detail check={check} url={url} comments={comments} onComment={loadComments} onReviewed={() => setCheck({ ...check, status: 'reviewed' })} />;
 }
 
 function Detail({
@@ -92,6 +95,7 @@ function Detail({
   const [stamp, setStamp] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pose, setPose] = useState(0);
+  const [sending, setSending] = useState(false);
   const exercise = exerciseById(check.exercise_id);
   const hasVideo = url != null;
 
@@ -107,12 +111,14 @@ function Detail({
 
   async function send() {
     const body = text.trim();
-    if (!body || !session) return;
+    if (!body || !session || sending) return;
     setError(null);
+    setSending(true);
     const at = isCoach && stamp && hasVideo ? Math.round(player.currentTime * 10) / 10 : null;
     const { error: err } = await supabase
       .from('form_check_comments')
       .insert({ form_check_id: check.id, author_id: session.user.id, body, at_seconds: at });
+    setSending(false);
     if (err) return setError(err.message);
     if (isCoach && check.status !== 'reviewed') {
       await supabase.from('form_checks').update({ status: 'reviewed', reviewed_at: new Date().toISOString() }).eq('id', check.id);
@@ -245,7 +251,7 @@ function Detail({
           )}
           <Input value={text} onChangeText={setText} placeholder={isCoach ? 'ör. Bel incelmiş, omuzlar dolmuş. Yağ biraz daha düşmeli.' : 'Koça soru sor...'} multiline maxLength={1000} />
           {error && <Text style={{ fontFamily: fonts.bodyBold, color: colors.danger }}>{error}</Text>}
-          <Button title="Yorum gönder" arrow disabled={!text.trim()} onPress={send} />
+          <Button title="Yorum gönder" arrow loading={sending} disabled={!text.trim() || sending} onPress={send} />
         </Card>
       </Reveal>
     </Screen>

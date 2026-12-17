@@ -15,18 +15,20 @@ import { mealForNow, useDaily } from '@/lib/daily';
 import { GLASS_ML, remaining } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
 import { isTrainingDay, todaysDayIndex } from '@/lib/program';
+import { starterDay, starterProgress } from '@/lib/starter';
 import { useProgress } from '@/lib/progress';
 import { dayKey, useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
+import { hasFeature } from '@/lib/tiers';
 import { doneSets, useWorkouts } from '@/lib/workouts';
 
 export function TodaySummary() {
   const colors = useColors();
   const styles = useStyles();
   const celebrate = useCelebrate();
-  const { session } = useAuth();
+  const { session, tier } = useAuth();
   const { totals, goals, water, waterGoal, setWater } = useDaily();
-  const { history, active, program } = useWorkouts();
+  const { history, active, program, assigned } = useWorkouts();
   const { stats, activity } = useProgress();
   const { today: todayWeight, last: lastWeight } = useWeights();
   const [weightOpen, setWeightOpen] = useState(false);
@@ -46,7 +48,16 @@ export function TodaySummary() {
       ? { value: tx('Sürüyor'), note: tx('{0} set yapıldı · devam et', [doneSets(active)]) }
       : restDay
         ? { value: tx('Dinlenme'), note: tx('Bugün dinlenme günü') }
-        : { value: tx(program.days[todaysDayIndex(program)].focus), note: tx('Antrenman günü · başla') };
+        : { value: tx(todayFocus()), note: tx('Antrenman günü · başla') };
+
+  // Ücretsiz üye örnek programı değil başlangıç programının sıradaki gününü yapar.
+  function todayFocus() {
+    if (!hasFeature(tier, 'training_programs') && !assigned) {
+      const s = starterProgress(history);
+      return s.next ? starterDay(s.next, s.week).focus : 'Serbest antrenman';
+    }
+    return program.days[todaysDayIndex(program)]?.focus ?? 'Serbest antrenman';
+  }
 
   // Kilo kutusu: bugünkü ya da son tartı; hiç yoksa ilk tartıya çağır.
   const daysSince = lastWeight ? Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${lastWeight.day}T12:00:00`).getTime()) / 86400000) : 0;
@@ -114,7 +125,8 @@ export function TodaySummary() {
       </PressScale>
       <View style={styles.rule} />
       <View style={styles.grid}>
-        <Row gap={spacing.sm}>
+        {/* Yan yana kutular aynı yükseklikte (su kutusunda çubuk, seri kutusunda not var). */}
+        <Row gap={spacing.sm} style={styles.tileRow}>
           <Tile
             icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
             label="Kilo"
@@ -133,7 +145,7 @@ export function TodaySummary() {
             onPress={() => router.push(active ? '/workout' : '/training')}
           />
         </Row>
-        <Row gap={spacing.sm}>
+        <Row gap={spacing.sm} style={styles.tileRow}>
           <Tile
             icon={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }}
             label="Su"
@@ -266,7 +278,9 @@ const useStyles = makeStyles((colors) => ({
   macroValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
   rule: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
   grid: { gap: spacing.sm },
+  tileRow: { alignItems: 'stretch' },
   tile: {
+    flexGrow: 1,
     gap: 8,
     padding: spacing.sm + 2,
     minHeight: 112,

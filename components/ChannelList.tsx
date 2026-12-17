@@ -20,7 +20,6 @@ import {
 } from '@/lib/channels';
 import { isStaff } from '@/lib/chatLocks';
 import { tx } from '@/lib/i18n';
-import { useOnlineNow } from '@/lib/presence';
 import { useRoomPreviews } from '@/lib/roomPreviews';
 import { makeStyles, useColors } from '@/lib/theme';
 import { useUnread } from '@/lib/unread';
@@ -68,7 +67,6 @@ export function ChannelList() {
   const staff = isCoach || isStaff(profile?.role);
   const { rooms: unreadRooms } = useUnread();
   const { previews } = useRoomPreviews();
-  const { connected, count } = useOnlineNow();
   const [preview, setPreview] = useState<Channel | null>(null);
 
   const sections = channelSections(tier, staff);
@@ -81,12 +79,8 @@ export function ChannelList() {
           <View key={section.group} style={{ gap: spacing.xs }}>
             <Row style={{ justifyContent: 'space-between', paddingHorizontal: spacing.xs }}>
               <Text style={styles.groupTitle}>{section.group === 'public' ? tx('Herkese açık') : GROUP_TITLE[section.group]}</Text>
-              {section.group === 'public' && connected && count > 0 ? (
-                <Row gap={6}>
-                  <View style={styles.dot} />
-                  <Text style={[styles.groupNote, { color: colors.success }]}>{tx('{0} kişi çevrimiçi', [count])}</Text>
-                </Row>
-              ) : note ? (
+              {/* Çevrimiçi sayısı hemen üstteki şeritte; burada ikinci kez yazılmaz. */}
+              {note ? (
                 <Text style={[styles.groupNote, section.state === 'member' && { color: colors.success }]}>{tx(note)}</Text>
               ) : null}
             </Row>
@@ -96,7 +90,7 @@ export function ChannelList() {
                 const p = previews[c.id];
                 const badge = open ? unreadBadge(unreadRooms[c.id]?.unread) : null;
                 const muted = unreadRooms[c.id]?.notify === 'none';
-                const line = open ? previewLine(p) : (p?.pinned_body ?? null);
+                const line = open ? previewLine(p, tx) : (p?.pinned_body ?? null);
                 const time = open ? previewTime(p?.last_at ?? null) : null;
                 const lockedMax = !open && c.group === 'max';
                 return (
@@ -179,7 +173,6 @@ export function ChannelList() {
 const useStyles = makeStyles((colors) => ({
   groupTitle: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   groupNote: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success },
   row: { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.md },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   icon: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

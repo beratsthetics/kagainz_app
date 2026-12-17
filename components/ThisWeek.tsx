@@ -84,7 +84,7 @@ export function ThisWeek() {
         badge: `${diff > 0 ? '+' : ''}${diff}`,
         color: diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textMuted,
         title: d.them_username ? tx('Düello: @{0}', [d.them_username]) : tx('Düello'),
-        sub: `${d.my_points} – ${d.their_points} · ${diff > 0 ? tx('öndesin') : diff < 0 ? tx('gerindesin') : tx('berabere')}`,
+        sub: `${d.my_points} – ${d.their_points} · ${diff > 0 ? tx('öndesin') : diff < 0 ? tx('geridesin') : tx('berabere')}`,
         href: '/duel',
       });
     } else {

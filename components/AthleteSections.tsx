@@ -1,6 +1,8 @@
 // Sporcu profilinin rekor ve hacim bölümleri (0039 athlete_stats). Hem herkese açık profilde
 // hem kendi profilinde kullanılır.
 
+import { View } from 'react-native';
+
 import { Text } from '@/components/T';
 import { BarChart } from '@/components/Charts';
 import { Body, Card, Icon, Label, Mono, Reveal, Row, SectionHeader, Skeleton } from '@/components/ui';
@@ -67,6 +69,10 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
                 </Card>
               );
             })}
+            {/* 1-2 rekor varsa kartlar tüm satıra yayılmasın; üç sütun eşit kalır. */}
+            {Array.from({ length: 3 - bests.length }, (_, i) => (
+              <View key={`pad-${i}`} style={{ flex: 1 }} />
+            ))}
           </Row>
         ) : (
           <Body muted style={{ fontSize: 13 }}>{self ? 'Ağırlıklı bir antrenman kaydettiğinde rekorların burada görünür.' : 'Henüz rekor yok.'}</Body>
@@ -81,7 +87,7 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
               <Row gap={6}>
                 <Mono>{tx('{0} t', [(trend.last / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 })])}</Mono>
                 {trend.change != null && (
-                  <Mono style={{ color: trend.change >= 0 ? colors.success : colors.danger }}>{`${trend.change >= 0 ? '+' : ''}%${Math.abs(trend.change)}`}</Mono>
+                  <Mono style={{ color: trend.change >= 0 ? colors.success : colors.danger }}>{`${trend.change >= 0 ? '+' : '−'}%${Math.abs(trend.change)}`}</Mono>
                 )}
               </Row>
             </Row>

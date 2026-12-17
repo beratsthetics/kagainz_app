@@ -53,7 +53,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   onboarding: 'Başlangıç ayarı',
 };
 
-const TIER_ORDER: Tier[] = ['free', 'pro', 'max', 'plus'];
+const TIER_ORDER: Tier[] = ['free', 'pro', 'plus', 'max'];
 const TIER_LABELS: Record<Tier, string> = { free: 'Ücretsiz', pro: 'Pro', max: 'Max', plus: 'Plus' };
 const RANGES = [7, 30, 90] as const;
 

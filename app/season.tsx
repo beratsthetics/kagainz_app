@@ -108,7 +108,7 @@ export default function SeasonScreen() {
                   <Avatar name={r.username} path={r.avatar_url} size={32} />
                 </AvatarRing>
                 <Text raw numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>
-                  {`@${r.username}${r.is_me ? tx(' (sen)') : ''}`}
+                  {`${r.username ? `@${r.username}` : tx('Üye')}${r.is_me ? tx(' (sen)') : ''}`}
                 </Text>
                 <Text raw style={{ fontFamily: fonts.mono, fontSize: 15, color: colors.text }}>{r.points}</Text>
               </Row>
@@ -117,7 +117,7 @@ export default function SeasonScreen() {
           {rows.length === 0 && <Body muted style={{ textAlign: 'center' }}>Bu ay henüz kimse puan almadı. İlk sen ol.</Body>}
         </View>
       )}
-      {!me && <Button title="Antrenmana başla" arrow onPress={start} />}
+      {rows != null && !me && <Button title="Antrenmana başla" arrow onPress={start} />}
       <RulesCard />
     </Screen>
   );

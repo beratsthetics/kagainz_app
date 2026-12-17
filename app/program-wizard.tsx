@@ -68,7 +68,9 @@ export default function ProgramWizard() {
     weak,
     updatedAt: new Date().toISOString(),
   };
-  const template = place === 'gym' ? templates[days] : undefined;
+  // Hareketi olmayan (taslak) şablon temel alınmaz; program sıfırdan kurulur.
+  const base = place === 'gym' ? templates[days] : undefined;
+  const template = base?.days.some((d) => d.exercises.length > 0) ? base : undefined;
   const program = useMemo(
     () => (step === STEPS.length - 1 ? buildPersonalProgram(intake, template) : null),
     // Sadece son adıma gelince üretilir.

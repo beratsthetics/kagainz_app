@@ -49,7 +49,7 @@ export default function WeekScreen() {
                   <Label>Antrenman</Label>
                   <Row gap={8} style={{ alignItems: 'flex-end' }}>
                     <CountUp value={week.workouts} style={styles.hero} />
-                    <Delta now={week.workouts} prev={week.prev?.workouts} />
+                    <Delta now={week.workouts} prev={week.prev?.workouts} past={offset === '-1'} />
                   </Row>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
@@ -110,7 +110,7 @@ export default function WeekScreen() {
 
           <Animated.View entering={FadeInDown.delay(360).duration(380)}>
             <Card style={{ borderColor: colors.accent }}>
-              <Body style={{ fontSize: 15 }}>{verdict(week)}</Body>
+              <Body style={{ fontSize: 15 }}>{verdict(week, offset === '-1')}</Body>
             </Card>
           </Animated.View>
 
@@ -134,25 +134,25 @@ function weightText(w: WeekSummary) {
   return tx('{0}{1} kg', [d > 0 ? '+' : '', d.toLocaleString(locale())]);
 }
 
-// Haftanın tek cümlelik yorumu.
-function verdict(w: WeekSummary) {
-  if (w.activeDays === 0) return 'Bu hafta henüz kayıt yok. Bugün bir öğün girerek başla, seri kendiliğinden gelir.';
+// Haftanın tek cümlelik yorumu. past: "Geçen hafta" sekmesi; "bu hafta" ve "geçen haftadan" yerine o haftanın diliyle.
+function verdict(w: WeekSummary, past = false) {
+  if (w.activeDays === 0) return past ? 'Geçen hafta kayıt yok. Bu hafta bir öğün girerek başla, seri kendiliğinden gelir.' : 'Bu hafta henüz kayıt yok. Bugün bir öğün girerek başla, seri kendiliğinden gelir.';
   const parts: string[] = [];
   if (w.workouts >= 4) parts.push(tx('{0} antrenmanla çok güçlü bir hafta', [w.workouts]));
   else if (w.workouts > 0) parts.push(tx('{0} antrenman yaptın', [w.workouts]));
-  else parts.push(tx('Bu hafta antrenman yok'));
-  if (w.prev && w.workouts > w.prev.workouts) parts.push(tx('geçen haftadan {0} fazla', [w.workouts - w.prev.workouts]));
+  else parts.push(tx(past ? 'Geçen hafta antrenman yok' : 'Bu hafta antrenman yok'));
+  if (w.prev && w.workouts > w.prev.workouts) parts.push(tx(past ? 'önceki haftadan {0} fazla' : 'geçen haftadan {0} fazla', [w.workouts - w.prev.workouts]));
   if (w.proteinDays >= 5) parts.push(tx('proteini neredeyse her gün tutturdun'));
   else if (w.loggedDays > 0 && w.proteinDays <= 2) parts.push(tx('protein hedefine biraz daha odaklan'));
   return `${parts.join(', ')}. ${tx(w.activeDays >= 6 ? 'Disiplin tam.' : 'Gelecek hafta bir gün daha ekle.')}`;
 }
 
-function Delta({ now, prev }: { now: number; prev?: number }) {
+function Delta({ now, prev, past }: { now: number; prev?: number; past?: boolean }) {
   const colors = useColors();
   if (prev == null || now === prev) return null;
   const up = now > prev;
   return (
-    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, marginBottom: 16, color: up ? colors.success : colors.textMuted }}>{tx('{0} {1} geçen haftaya göre', [up ? '▲' : '▼', Math.abs(now - prev)])}</Text>
+    <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, marginBottom: 16, color: up ? colors.success : colors.textMuted }}>{tx(past ? '{0} {1} önceki haftaya göre' : '{0} {1} geçen haftaya göre', [up ? '▲' : '▼', Math.abs(now - prev)])}</Text>
   );
 }
 

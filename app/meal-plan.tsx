@@ -42,13 +42,17 @@ export default function MealPlanScreen() {
   const { goals, hasCustomGoals, add } = useDaily();
   const week = weekId().id;
   const [seeds, setSeeds] = useStored<{ week: string; seeds: number[] }>('mealplan', { week, seeds: FRESH_SEEDS });
-  const [day, setDay] = useState((new Date().getDay() + 6) % 7);
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const [day, setDay] = useState(todayIdx);
+  // Bu oturumda günlüğe eklenen öğünler (gün-öğün): ikinci dokunuş aynı öğünü iki kez eklemesin.
+  const [added, setAdded] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<'menu' | 'list'>('menu');
   const [listDays, setListDays] = useState(7);
   const base = Number(week.replace('-W', ''));
   const daySeeds = seeds.week === week ? seeds.seeds : FRESH_SEEDS;
   const plan = useMemo(() => daySeeds.map((s, i) => generateDay(goals, base + s * 31 + i)), [daySeeds, goals, base]);
-  const list = useMemo(() => shoppingList(plan.slice(0, listDays)), [plan, listDays]);
+  // Alışveriş listesi bugünden başlar ("Bugün" = bugünün menüsü, "3 gün" = bugün ve sonraki 2 gün).
+  const list = useMemo(() => shoppingList(Array.from({ length: listDays }, (_, k) => plan[(todayIdx + k) % 7])), [plan, listDays, todayIdx]);
   const current = plan[day];
 
   if (!hasFeature(tier, 'meal_plans')) {
@@ -70,6 +74,7 @@ export default function MealPlanScreen() {
     const next = [...daySeeds];
     next[day] = next[day] + 7;
     setSeeds({ week, seeds: next });
+    setAdded((prev) => new Set([...prev].filter((k) => !k.startsWith(`${day}-`))));
   }
 
   return (
@@ -137,13 +142,18 @@ export default function MealPlanScreen() {
               ))}
               {/* Makrolar ve "Günlüğe ekle" ayrı satırda: telefonda yan yana sığmayıp kesiliyordu. */}
               <MacroLine p={m.macros.protein} c={m.macros.carb} f={m.macros.fat} />
-              <PressScale
-                style={{ alignSelf: 'flex-end' }}
-                onPress={() =>
-                  add(m.items.map((i) => i.label).join(', '), m.macros, { meal: m.slot, source: 'plan' })
-                }>
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Günlüğe ekle +</Text>
-              </PressScale>
+              {added.has(`${day}-${m.slot}`) ? (
+                <Text style={{ alignSelf: 'flex-end', fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success }}>Günlüğe eklendi ✓</Text>
+              ) : (
+                <PressScale
+                  style={{ alignSelf: 'flex-end' }}
+                  onPress={() => {
+                    add(m.items.map((i) => i.label).join(', '), m.macros, { meal: m.slot, source: 'plan' });
+                    setAdded((prev) => new Set(prev).add(`${day}-${m.slot}`));
+                  }}>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Günlüğe ekle +</Text>
+                </PressScale>
+              )}
             </Card>
           ))}
 
@@ -156,8 +166,8 @@ export default function MealPlanScreen() {
             ))}
           </Row>
           <Card>
-            {list.map((i) => (
-              <Row key={i.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            {list.map((i, idx) => (
+              <Row key={i.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: idx === list.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
                 <Body style={{ fontSize: 15 }}>{i.name}</Body>
                 <Mono>{i.amount}</Mono>
               </Row>

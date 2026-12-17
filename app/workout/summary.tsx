@@ -6,12 +6,12 @@ import { Text } from '@/components/T';
 import { Body, Button, Card, Chip, EmptyState, GradientCard, Hero, Label, Mono, PressScale, Reveal, Row, Screen, Stat } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
+import { canWriteChannel, channelById } from '@/lib/channels';
 import { submitWorkout, type WorkoutPoints } from '@/lib/competition';
 import { useProgress } from '@/lib/progress';
 import { askReview } from '@/lib/review';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
-import { hasFeature } from '@/lib/tiers';
 import { useWorkouts, workoutMeta } from '@/lib/workouts';
 import { locale, tx } from '@/lib/i18n';
 import { useTrack } from '@/lib/analytics';
@@ -24,8 +24,9 @@ export default function SummaryScreen() {
   const { session, tier, canPost, isCoach } = useAuth();
   const join = useJoinStep();
   const { bump } = useProgress();
-  const [room, setRoom] = useState('genel');
+  const [room, setRoom] = useState('antrenmanlar');
   const [shared, setShared] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = history.find((x) => x.id === id);
   const [points, setPoints] = useState<WorkoutPoints | null>(null);
@@ -46,21 +47,23 @@ export default function SummaryScreen() {
     );
   }
   const meta = workoutMeta(s);
-  const rooms = [
-    { id: 'genel', label: 'Genel', ok: true },
-    { id: 'pro', label: 'Pro', ok: isCoach || hasFeature(tier, 'pro_chat') },
-    { id: 'plus', label: 'Plus', ok: isCoach || hasFeature(tier, 'plus_chat') },
-    { id: 'max', label: 'Max', ok: isCoach || hasFeature(tier, 'max_chat') },
-  ].filter((r) => r.ok);
+  // Paylaşılabilecek kanallar, Topluluk'taki adlarıyla: önce Antrenmanlar, sonra Genel ve üyeliğin açtığı salonlar.
+  // Eski Plus kulüp odası yeni paylaşım almaz.
+  const rooms = ['antrenmanlar', 'genel', 'pro', 'max']
+    .map((id) => channelById(id))
+    .filter((c): c is NonNullable<typeof c> => !!c && canWriteChannel(c, tier, isCoach))
+    .map((c) => ({ id: c.id, label: c.name }));
 
   async function share() {
-    if (!session || !isSupabaseConfigured) return;
+    if (!session || !isSupabaseConfigured || sharing || shared) return;
+    setSharing(true);
     setError(null);
     const prs = meta.prs.length ? ` · ${meta.prs.length} rekor 🏆` : '';
     const body = meta.minutes
       ? tx('{0} bitti: {1} set, {2} kg, {3} dk{4}', [meta.title, meta.sets, meta.volume.toLocaleString(locale()), meta.minutes, prs])
       : tx('{0} bitti: {1} set, {2} kg{3}', [meta.title, meta.sets, meta.volume.toLocaleString(locale()), prs]);
     const { error: err } = await supabase.from('messages').insert({ room_id: room, user_id: session.user.id, body, kind: 'workout', meta });
+    setSharing(false);
     if (err) return setError(err.message);
     bump('posts');
     setShared(true);
@@ -134,7 +137,7 @@ export default function SummaryScreen() {
           <Label>Toplulukla paylaş</Label>
           {canPost ? (
             <>
-              <Row gap={spacing.sm}>
+              <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
                 {rooms.map((r) => (
                   <Chip key={r.id} label={r.label} active={room === r.id} onPress={() => setRoom(r.id)} />
                 ))}
@@ -143,6 +146,7 @@ export default function SummaryScreen() {
                 title={shared ? 'Paylaşıldı' : 'Kart olarak paylaş'}
                 icon={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
                 disabled={shared}
+                loading={sharing}
                 onPress={share}
               />
               {error && <Text style={{ fontFamily: fonts.bodyBold, color: colors.danger }}>{error}</Text>}

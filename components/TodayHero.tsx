@@ -79,7 +79,8 @@ export function TodayHero() {
     ctaIcon = undefined;
     outline = true;
     onPress = () => router.push({ pathname: '/share', params: { kind: 'day' } });
-  } else if (!isTrainingDay(program) && day) {
+  } else if (canTrain && day && !isTrainingDay(program)) {
+    // Dinlenme günü sadece programı açık üyede: ücretsiz üye örnek programı değil başlangıç programını izler.
     label = 'Bugün dinlenme';
     title = 'Dinlenme günü';
     body = tx('Sıradaki antrenman {0}: {1}.', [tx(WEEKDAYS[day.weekday].day), tx(day.focus)]);

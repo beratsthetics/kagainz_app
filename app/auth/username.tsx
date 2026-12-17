@@ -6,7 +6,9 @@ import { Text } from '@/components/T';
 import { AuthShell } from '@/components/AuthShell';
 import { Avatar, Body, Button, Eyebrow, Hero, Icon, Input, Label, Reveal, Row } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth';
+import { leaveAuth, useAuth } from '@/lib/auth';
+import { useDaily } from '@/lib/daily';
+import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 
 const RULES = [
@@ -18,19 +20,24 @@ export default function UsernameScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { setUsername } = useAuth();
+  const { body } = useDaily();
+  const [onboarded] = useStored<boolean>('onboarded', false);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const valid = RULES.every((r) => r.test(name));
 
   async function submit() {
+    if (!valid || loading) return;
     setLoading(true);
     setError(null);
     const err = await setUsername(name);
     setLoading(false);
     if (err) return setError(err);
-    // Yeni hesap: kısa karşılama akışıyla hedefleri belirle.
-    router.replace('/onboarding');
+    // Yeni hesap: kısa karşılama akışıyla hedefleri belirle. Hedefleri zaten girilmişse (profil ya da chat'ten
+    // kullanıcı adı seçen üye) karşılama tekrar açılmaz, geldiği sayfaya döner.
+    if (onboarded || body) leaveAuth();
+    else router.replace('/onboarding');
   }
 
   return (

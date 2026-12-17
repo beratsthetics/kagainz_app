@@ -308,9 +308,8 @@ function MemberRow({ row, zone }: { row: LeagueRow; zone: 'up' | 'down' | 'stay'
         <AvatarRing tier={row.tier} size={32} still>
           <Avatar name={row.username} path={row.avatar_url} size={32} />
         </AvatarRing>
-        <Text style={styles.name} numberOfLines={1}>
-          {row.username ? `@${row.username}` : tx('Üye')}
-          {row.is_me ? tx(' (sen)') : ''}
+        <Text raw style={styles.name} numberOfLines={1}>
+          {`${row.username ? `@${row.username}` : tx('Üye')}${row.is_me ? tx(' (sen)') : ''}`}
         </Text>
         <Text style={styles.points}>{row.points}</Text>
       </View>

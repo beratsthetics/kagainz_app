@@ -82,18 +82,22 @@ export type RoomPreview = {
 };
 
 // Satırın ikinci satırı: "kaan: Bugün kimler bacak yapıyor?" ya da "elif bir öğün paylaştı".
-export function previewLine(p: RoomPreview | undefined): string | null {
+// t: çeviri (ekranda tx verilir); varsayılan Türkçe metni {0} yerine koyarak döner.
+type Translate = (text: string, vars?: readonly unknown[]) => string;
+const fillTr: Translate = (text, vars) => text.replace(/\{(\d+)\}/g, (_, i) => String(vars?.[Number(i)] ?? ''));
+
+export function previewLine(p: RoomPreview | undefined, t: Translate = fillTr): string | null {
   if (!p || !p.last_at) return null;
-  const who = p.last_user ?? 'anonim';
+  const who = p.last_user ?? t('anonim');
   const shared: Record<string, string> = {
-    meal: 'bir öğün paylaştı',
-    workout: 'bir antrenman paylaştı',
-    activity: 'bir aktivite paylaştı',
-    photo: 'bir fotoğraf paylaştı',
+    meal: '{0} bir öğün paylaştı',
+    workout: '{0} bir antrenman paylaştı',
+    activity: '{0} bir aktivite paylaştı',
+    photo: '{0} bir fotoğraf paylaştı',
   };
   const body = p.last_body?.trim();
-  if (p.last_kind && shared[p.last_kind] && !body) return `${who} ${shared[p.last_kind]}`;
-  if (!body) return `${who} bir mesaj gönderdi`;
+  if (p.last_kind && shared[p.last_kind] && !body) return t(shared[p.last_kind], [who]);
+  if (!body) return t('{0} bir mesaj gönderdi', [who]);
   return `${who}: ${body}`;
 }
 

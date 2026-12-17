@@ -7,9 +7,9 @@ import { ScrollView, View } from 'react-native';
 
 import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
-import { Body, Button, Card, EmptyState, GradientCard, Icon, Input, Label, PressScale, Row, Screen, Sheet } from '@/components/ui';
+import { Body, Button, Card, EmptyState, GradientCard, Icon, Input, Label, PressScale, Row, Screen, Sheet, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
-import { claimPrize, seasonName, trophyEmoji, useMyPrizes, type ClaimInput } from '@/lib/competition';
+import { claimPrize, seasonName, trophyEmoji, useMyPrizesState, type ClaimInput } from '@/lib/competition';
 import { tx } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { formatPhone, isValidPhone, PROVINCES } from '@/lib/turkey';
@@ -19,7 +19,7 @@ const EMPTY: ClaimInput = { first_name: '', last_name: '', phone: '', city: '', 
 export default function PrizeScreen() {
   const colors = useColors();
   const { season } = useLocalSearchParams<{ season: string }>();
-  const prizes = useMyPrizes();
+  const { list: prizes, loaded } = useMyPrizesState();
   const p = prizes.find((x) => x.season === season);
   const [form, setForm] = useState<ClaimInput>(EMPTY);
   const [editing, setEditing] = useState(false);
@@ -31,6 +31,13 @@ export default function PrizeScreen() {
     if (p?.claim) setForm({ ...p.claim, phone: formatPhone(p.claim.phone) });
   }, [p?.claim]);
 
+  if (!p && !loaded) {
+    return (
+      <Screen edges={[]}>
+        <SkeletonList variant="detail" />
+      </Screen>
+    );
+  }
   if (!p) {
     return (
       <Screen edges={[]}>

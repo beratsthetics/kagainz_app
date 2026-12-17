@@ -16,6 +16,7 @@ import {
   Body,
   Button,
   Chip,
+  ErrorState,
   Heading,
   Icon,
   IconBox,
@@ -162,6 +163,7 @@ export default function ChatRoomScreen() {
   const [recMs, setRecMs] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   // Okundu: odaya girerken son okuduğun mesaj (okunmamış çizgisi için) ve başkalarının okuduğu en son mesaj.
   const [unreadAfter, setUnreadAfter] = useState<number | null>(null);
   const [seenUpto, setSeenUpto] = useState(0);
@@ -403,7 +405,7 @@ export default function ChatRoomScreen() {
       refreshUnread();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room, me, loadReactions]);
+  }, [room, me, loadReactions, attempt]);
 
   // Çevrimiçi görünmeyi kapatan kendini yayınlamaz (ve başkalarını da görmez).
   useEffect(() => {
@@ -589,13 +591,16 @@ export default function ChatRoomScreen() {
   async function toggleReaction(m: Message, emoji: string) {
     if (!me || !canPost || m.id < 0) return;
     const mine = reactions.find((r) => r.message_id === m.id && r.user_id === me && r.emoji === emoji);
+    // Ekranda hemen değişir; sunucu reddederse (bağlantı, izin) geri alınır.
     if (mine) {
       setReactions((prev) => prev.filter((r) => r !== mine));
-      await supabase.from('message_reactions').delete().match({ message_id: m.id, user_id: me, emoji });
+      const { error: err } = await supabase.from('message_reactions').delete().match({ message_id: m.id, user_id: me, emoji });
+      if (err) setReactions((prev) => [...prev, mine]);
     } else {
       const r = { message_id: m.id, user_id: me, emoji };
       setReactions((prev) => [...prev, r]);
-      await supabase.from('message_reactions').insert({ ...r, room_id: room });
+      const { error: err } = await supabase.from('message_reactions').insert({ ...r, room_id: room });
+      if (err && !('code' in err && err.code === '23505')) setReactions((prev) => prev.filter((x) => x !== r));
     }
   }
 
@@ -623,6 +628,8 @@ export default function ChatRoomScreen() {
       if (!err) setNotice('Şikayetin moderatörlere iletildi. Teşekkürler.');
     } else if (what === 'block') {
       ({ error: err } = await supabase.from('blocks').insert({ blocker_id: me, blocked_id: m.user_id }));
+      // Zaten engelliyse (başka ekrandan) hata değil.
+      if (err && 'code' in err && err.code === '23505') err = null;
       if (!err) {
         setBlocked((b) => [...b, m.user_id]);
         setNotice(tx('@{0} engellendi. Mesajlarını artık görmeyeceksin.', [m.profiles?.username ?? 'kullanıcı']));
@@ -830,6 +837,12 @@ export default function ChatRoomScreen() {
             ListEmptyComponent={
               !loaded && isSupabaseConfigured && !loadError ? (
                 <SkeletonList variant="chat" count={6} />
+              ) : loadError ? (
+                // Yüklenemediyse "ilk paylaşımı sen yap" denmesin; hata ve tekrar dene.
+                <ErrorState title="Mesajlar yüklenemedi" body={loadError} onRetry={() => {
+                    setLoadError(null);
+                    setAttempt((n) => n + 1);
+                  }} />
               ) : (
                 <View style={styles.empty}>
                   <IconBox
@@ -880,12 +893,6 @@ export default function ChatRoomScreen() {
               {newBelow > 0 && <Text style={styles.toBottomText}>{tx('{0} yeni', [newBelow])}</Text>}
               <Icon name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} size={18} color={colors.text} />
             </PressScale>
-          )}
-
-          {loadError && (
-            <View style={styles.notice}>
-              <Body style={{ flex: 1, fontSize: 13, color: colors.danger }}>{loadError}</Body>
-            </View>
           )}
 
           {queued > 0 && (
@@ -949,7 +956,7 @@ export default function ChatRoomScreen() {
                 </Row>
               )}
               {kind === 'meal' && preview.kcal > 0 && !editing && (
-                <Text raw style={{ fontFamily: fonts.body, color: colors.textMuted, fontSize: 12, fontVariant: ['tabular-nums'] }}>
+                <Text raw style={{ fontFamily: fonts.body, color: colors.textMuted, fontSize: 12 }}>
                   ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>P {preview.protein}</Text> ·{' '}
                   <Text style={{ color: colors.carb }}>K {preview.carb}</Text> · <Text style={{ color: colors.fat }}>Y {preview.fat}</Text>
                 </Text>
@@ -964,7 +971,7 @@ export default function ChatRoomScreen() {
                   {recMs != null ? (
                     <Row gap={spacing.sm} style={styles.recording}>
                       <View style={styles.recDot} />
-                      <Text raw style={{ fontFamily: fonts.bodyBold, color: colors.text, fontVariant: ['tabular-nums'] }}>{formatMs(recMs)}</Text>
+                      <Text raw style={{ fontFamily: fonts.bodyBold, color: colors.text }}>{formatMs(recMs)}</Text>
                       <Body muted style={{ flex: 1, fontSize: 13 }}>
                         Bırakınca gönderilir
                       </Body>
@@ -1114,7 +1121,7 @@ export default function ChatRoomScreen() {
       <Sheet visible={deleting != null} onClose={() => setDeleting(null)} title="Mesajı sil">
         {deleting && (
           <View>
-            {(deleting.user_id === me || staff) && !deleting.deleted_at && (
+            {deleting.id > 0 && (deleting.user_id === me || staff) && !deleting.deleted_at && (
               <ActionRow icon={{ ios: 'trash.fill', android: 'delete_forever', web: 'delete_forever' }} label="Herkesten sil" danger onPress={() => remove(deleting, true)} />
             )}
             {deleting.id > 0 && (
@@ -1817,18 +1824,18 @@ const useStyles = makeStyles((colors) => ({
   workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
   workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   workoutStat: { flex: 1, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, gap: 2 },
-  workoutStatValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] },
+  workoutStatValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   workoutStatLabel: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
   workoutList: { borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10 },
   workoutRow: { justifyContent: 'space-between', gap: spacing.md, paddingVertical: 8 },
   workoutRowLine: { borderTopWidth: 1, borderTopColor: colors.border },
   workoutExercise: { flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.text },
-  workoutBest: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  workoutBest: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   workoutMore: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, paddingBottom: 8 },
   workoutPr: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
   workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.fat },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors.surfaceHigh },
-  pillText: { fontFamily: fonts.bodyBold, fontSize: 11, fontVariant: ['tabular-nums'] },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   reaction: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1841,7 +1848,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   reactionMine: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  reactionCount: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text, fontVariant: ['tabular-nums'] },
+  reactionCount: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.text },
   emojiBtn: {
     width: 52,
     height: 52,

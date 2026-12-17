@@ -11,10 +11,11 @@ import { exerciseById, MUSCLES } from '@/lib/exercises';
 import { tx } from '@/lib/i18n';
 import { dayDative, STARTER_KEYS, STARTER_WEEKS, starterDay, starterProgress, type StarterKey } from '@/lib/starter';
 import { makeStyles, useColors } from '@/lib/theme';
-import type { ProgramDay } from '@/lib/program';
+import { estimateMinutes, type ProgramDay } from '@/lib/program';
 import type { Session } from '@/lib/workouts';
 
-const minutes = (d: ProgramDay) => Math.round(d.exercises.reduce((n, e) => n + e.sets, 0) * 3.2);
+// Süre tahmini Bugün kartı ve Antrenman sekmesiyle aynı hesaptan gelir.
+const minutes = (d: ProgramDay) => estimateMinutes(d);
 
 export function StarterProgram({
   history,

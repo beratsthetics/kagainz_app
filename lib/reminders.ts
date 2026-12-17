@@ -2,8 +2,11 @@ import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { useAuth } from './auth';
 import { ensurePermission } from './notifications';
 import type { Program } from './program';
+import { STARTER_KEYS, starterDay } from './starter';
+import { hasFeature } from './tiers';
 import { useProgress } from './progress';
 import { dayKey, useStored } from './store';
 import { useWorkouts } from './workouts';
@@ -68,9 +71,18 @@ async function applyRepeating(s: ReminderSettings, program: Program) {
   }
 }
 
+// Hatırlatmanın programı: programı açık üyede (ya da koç atadıysa) o program; ücretsiz üyede
+// örnek program değil, takip ettiği başlangıç programının günleri (Pzt/Çar/Cum, Gün A/B/C).
+export function useReminderProgram(): Program {
+  const { tier } = useAuth();
+  const { program, assigned } = useWorkouts();
+  if (assigned || hasFeature(tier, 'training_programs')) return program;
+  return { name: tx('Başlangıç programı'), days: STARTER_KEYS.map((k) => starterDay(k, 1)) };
+}
+
 export function useReminders() {
   const [settings, setSettings, loaded] = useStored<ReminderSettings>('device:reminders', DEFAULT_REMINDERS);
-  const { program } = useWorkouts();
+  const program = useReminderProgram();
 
   // Açılan bir hatırlatma için bildirim izni istenir; izin yoksa açılmaz.
   const update = useCallback(
@@ -94,7 +106,7 @@ export function useReminderSync() {
   const [settings, , loaded] = useStored<ReminderSettings>('device:reminders', DEFAULT_REMINDERS);
   const [legacy, setLegacy, legacyLoaded] = useStored<boolean>('device:reminder', false);
   const [, setSettings] = useStored<ReminderSettings>('device:reminders', DEFAULT_REMINDERS);
-  const { program } = useWorkouts();
+  const program = useReminderProgram();
   const { stats, activity } = useProgress();
   const today = activity[dayKey()];
   const loggedToday = Boolean(today && ((today.m ?? 0) > 0 || (today.w ?? 0) > 0));

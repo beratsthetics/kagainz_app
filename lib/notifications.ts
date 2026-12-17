@@ -73,14 +73,21 @@ export async function registerPushToken() {
 export function useNotificationRouting(open: (route: string) => void) {
   useEffect(() => {
     if (!supported) return;
+    // Soğuk açılışta aynı dokunuş hem getLastNotificationResponseAsync'ten hem dinleyiciden gelebilir;
+    // ekran iki kez açılmasın, duyuru iki kez sayılmasın.
+    const seen = new Set<string>();
     const go = (r: Notifications.NotificationResponse | null) => {
-      const data = r?.notification.request.content.data;
+      if (!r) return;
+      const key = `${r.notification.request.identifier}:${r.actionIdentifier}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const data = r.notification.request.content.data;
       const route = data?.route;
       // Panelden gönderilen duyuru: açılma oranı için sunucuya bildir.
       if (data?.kind === 'broadcast' && typeof data.b === 'number') supabase.rpc('open_broadcast', { p_b: data.b }).then(() => undefined, () => undefined);
       if (typeof route === 'string' && route.startsWith('/')) open(legacyRoute(route));
     };
-    Notifications.getLastNotificationResponseAsync().then(go);
+    Notifications.getLastNotificationResponseAsync().then(go, () => undefined);
     const sub = Notifications.addNotificationResponseReceivedListener(go);
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps

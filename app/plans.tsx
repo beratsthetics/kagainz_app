@@ -115,16 +115,20 @@ export default function PlansScreen() {
     setNotice(target === 'restore' ? tx('Satın almaların kontrol ediliyor…') : tx('Teşekkürler! Paketin açılıyor…'));
     await syncTier();
     let now = await serverTier();
-    for (let i = 0; i < 8 && now === before && target !== 'restore'; i++) {
+    for (let i = 0; i < 8 && (now == null || now === before) && target !== 'restore'; i++) {
       await new Promise((r) => setTimeout(r, 4000));
       now = await serverTier();
     }
     await refreshProfile();
     setBusy(null);
-    if (target === 'restore') setNotice(now !== before ? tx('Satın almaların geri yüklendi.') : tx('Geri yüklenecek aktif bir abonelik bulunamadı.'));
-    else if (now !== before) setNotice(tx('Teşekkürler! Paketin açıldı.'));
+    const changed = now != null && now !== before;
+    if (target === 'restore') setNotice(changed ? tx('Satın almaların geri yüklendi.') : tx('Geri yüklenecek aktif bir abonelik bulunamadı.'));
+    else if (changed) setNotice(tx('Teşekkürler! Paketin açıldı.'));
     else setNotice(tx('Ödemen alındı ama paketin henüz açılmadı. Birkaç dakika sonra "Satın almaları geri yükle"ye dokun.'));
   }
+
+  // Linkten doğrudan açılınca geri gidilecek sayfa yoktur; o zaman ana sayfaya dönülür.
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
     <Screen
@@ -133,7 +137,7 @@ export default function PlansScreen() {
       edges={['top', 'bottom']}
       header={
         <Row style={{ justifyContent: 'flex-end' }}>
-          <PressScale accessibilityLabel="Kapat" onPress={() => router.back()} style={styles.close}>
+          <PressScale accessibilityLabel="Kapat" onPress={close} style={styles.close}>
             <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} />
           </PressScale>
         </Row>
@@ -269,7 +273,7 @@ export default function PlansScreen() {
               </View>
             ))}
             {paywall ? (
-              <Button title={tx('Ücretsiz devam et')} variant="ghost" onPress={() => router.back()} />
+              <Button title={tx('Ücretsiz devam et')} variant="ghost" onPress={close} />
             ) : (
               card('free', 4, false)
             )}
@@ -370,7 +374,9 @@ function Price({ monthly, store, period, compact, assigned, monthlyOnly }: { mon
     );
   const yearly = monthly * YEARLY_MONTHS;
   // Mağaza fiyatı varsa ekranda o yazar (kullanıcı tam olarak bunu öder); yoksa koddaki TL fiyatı.
-  const perMonth = store ? (period === 'year' ? (store.perMonth ?? store.price) : store.price) : `${money(period === 'year' ? yearly / 12 : monthly)} TL`;
+  // Mağaza yıllık paketin aylık karşılığını vermezse yıllık fiyat "/ ay" diye yazılmasın: koddaki aylık karşılık gösterilir.
+  const perMonth =
+    store && (period === 'month' || store.perMonth) ? (period === 'year' ? store.perMonth! : store.price) : `${money(period === 'year' ? yearly / 12 : monthly)} TL`;
   const perYear = store ? store.price : `${money(yearly)} TL`;
   return (
     <View style={{ minHeight: PRICE_HEIGHT, justifyContent: 'center' }}>

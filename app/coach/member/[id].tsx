@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { ProgramDaysEditor } from '@/components/ProgramEditor';
-import { Avatar, Body, Button, Card, Input, Label, Mono, PressScale, Reveal, Row, Screen, Segmented, SkeletonList, TierBadge } from '@/components/ui';
+import { Avatar, Body, Button, Card, EmptyState, Input, Label, Mono, PressScale, Reveal, Row, Screen, Segmented, SkeletonList, TierBadge } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { DEFAULT_PROGRAM, type Program } from '@/lib/program';
@@ -25,6 +25,8 @@ export default function CoachMember() {
   const [program, setProgram] = useState<Program | null>(null);
   const [hasAssigned, setHasAssigned] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Üye bulunamadı (silinmiş hesap, yanlış link) ya da yüklenemedi: iskelet sonsuza kadar dönmesin.
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     if (!isCoach || !isSupabaseConfigured || !id) return;
@@ -32,8 +34,8 @@ export default function CoachMember() {
       .from('profiles')
       .select('*')
       .eq('id', id)
-      .single()
-      .then(({ data }) => setMember(data as Member));
+      .maybeSingle()
+      .then(({ data }) => (data ? setMember(data as Member) : setMissing(true)));
     supabase
       .from('assigned_programs')
       .select('program')
@@ -71,6 +73,18 @@ export default function CoachMember() {
     setHasAssigned(false);
     setProgram(structuredClone(DEFAULT_PROGRAM));
     setNotice('Atanan program kaldırıldı.');
+  }
+
+  if (!isCoach || missing) {
+    return (
+      <Screen edges={[]}>
+        <EmptyState
+          icon={{ ios: 'person.crop.circle.badge.questionmark', android: 'person_off', web: 'person_off' }}
+          title={isCoach ? 'Üye bulunamadı' : 'Sadece koçlar'}
+          body={isCoach ? 'Hesap silinmiş ya da link hatalı olabilir.' : 'Bu panel koç hesaplarına açık.'}
+        />
+      </Screen>
+    );
   }
 
   if (!member || !program) {
@@ -166,7 +180,7 @@ function IntakeCard({ memberId }: { memberId: string }) {
       .then(({ data }) => setIntake((data?.data as Intake | undefined) ?? null));
   }, [memberId]);
   if (!intake) return null;
-  const ms = intake.measurements;
+  const ms = intake.measurements ?? {};
   const rows: [string, string][] = [
     ['Boy', `${intake.heightCm} cm`],
     ['Kilo', `${intake.weightKg} kg`],
@@ -175,7 +189,7 @@ function IntakeCard({ memberId }: { memberId: string }) {
     ['Göğüs', ms.chest ? `${ms.chest} cm` : '-'],
     ['Kol', ms.arm ? `${ms.arm} cm` : '-'],
     ['Kalça', ms.hip ? `${ms.hip} cm` : '-'],
-    ['Eksik bölgeler', intake.weak.length ? intake.weak.map((g) => tx(g)).join(', ') : '-'],
+    ['Eksik bölgeler', intake.weak?.length ? intake.weak.map((g) => tx(g)).join(', ') : '-'],
   ];
   return (
     <Card>
@@ -264,7 +278,10 @@ function NutritionEditor({ memberId }: { memberId: string }) {
 
   async function save() {
     const row = { user_id: memberId, kcal: n(form.kcal), protein: n(form.protein), carbs: n(form.carbs), fat: n(form.fat), note: form.note.trim() || null, updated_at: new Date().toISOString() };
-    if ([row.kcal, row.protein, row.carbs, row.fat].some((v) => !Number.isFinite(v))) return setMsg({ ok: false, text: 'Dört alanı da sayı olarak gir.' });
+    // Boş alan Number('') = 0 olur; boş ya da 0 kalorili hedef üyenin hedefini sıfırlamasın.
+    const blank = [form.kcal, form.protein, form.carbs, form.fat].some((v) => !v.trim());
+    if (blank || [row.kcal, row.protein, row.carbs, row.fat].some((v) => !Number.isFinite(v) || v < 0) || row.kcal <= 0)
+      return setMsg({ ok: false, text: 'Dört alanı da sayı olarak gir.' });
     const { error } = await supabase.from('assigned_nutrition').upsert(row, { onConflict: 'user_id' });
     if (error) {
       return setMsg({ ok: false, text: /assigned_nutrition|schema cache/.test(error.message) ? "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır." : error.message });
