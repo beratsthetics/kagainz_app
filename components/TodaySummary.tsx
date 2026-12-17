@@ -80,7 +80,7 @@ export function TodaySummary() {
 
   const macros = [
     { label: 'Protein', eaten: totals.protein, goal: goals.protein, color: colors.protein },
-    { label: 'Karb.', eaten: totals.carb, goal: goals.carb, color: colors.carb },
+    { label: 'Karbonhidrat', eaten: totals.carb, goal: goals.carb, color: colors.carb },
     { label: 'Yağ', eaten: totals.fat, goal: goals.fat, color: colors.fat },
   ];
 

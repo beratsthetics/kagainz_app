@@ -7,7 +7,9 @@ import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { LOGO_BLUE } from '@/components/Logo';
 import { Body, Button, Card, Eyebrow, GradientCard, Label, Mono, Reveal, Row, Screen, Segmented, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
 import { useDaily } from '@/lib/daily';
+import { hasFeature } from '@/lib/tiers';
 import { makeStyles, useColors } from '@/lib/theme';
 import { useWeekSummary, type WeekSummary } from '@/lib/week';
 import { locale, tx } from '@/lib/i18n';
@@ -18,6 +20,7 @@ export default function WeekScreen() {
   const colors = useColors();
   const styles = useStyles();
   const params = useLocalSearchParams<{ offset?: string }>();
+  const { tier } = useAuth();
   const [offset, setOffset] = useState<'0' | '-1'>(params.offset === '-1' ? '-1' : '0');
   const week = useWeekSummary(Number(offset));
   const { goals } = useDaily();
@@ -114,7 +117,9 @@ export default function WeekScreen() {
             </Card>
           </Animated.View>
 
-          <Button title="Check-in" variant="outline" icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} onPress={() => router.push('/checkin')} />
+          {hasFeature(tier, 'checkin') && (
+            <Button title="Check-in" variant="outline" icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} onPress={() => router.push('/checkin')} />
+          )}
           <Button
             title="Hikâyede paylaş"
             arrow

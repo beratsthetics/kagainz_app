@@ -45,7 +45,7 @@ const TodayLayout = (props: TodayProps, env: WidgetEnvironment) => {
       <VStack alignment="leading" spacing={2}>
         <Text modifiers={[font({ size: 11, weight: 'semibold' })]}>KAGAINZ</Text>
         <Text modifiers={[font({ size: 17, weight: 'bold' })]}>{`${left.toLocaleString('tr-TR')} kcal kaldı`}</Text>
-        <Text modifiers={[font({ size: 11 })]}>{`P ${Math.round(protein)}/${props.proteinGoal} g · 💧 ${water}/${props.waterGoal}`}</Text>
+        <Text modifiers={[font({ size: 11 })]}>{`Protein ${Math.round(protein)}/${props.proteinGoal} g · 💧 ${water}/${props.waterGoal}`}</Text>
       </VStack>
     );
   }

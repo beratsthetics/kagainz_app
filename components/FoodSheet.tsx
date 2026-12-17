@@ -124,7 +124,7 @@ export function FoodSheet({
       <Row gap={spacing.sm}>
         <MacroStat label="Kalori" value={num(m.kcal)} unit="kcal" />
         <MacroStat label="Protein" value={num(m.protein)} unit="g" color={colors.protein} />
-        <MacroStat label="Karb." value={num(m.carb)} unit="g" color={colors.carb} />
+        <MacroStat label="Karbonhidrat" value={num(m.carb)} unit="g" color={colors.carb} />
         <MacroStat label="Yağ" value={num(m.fat)} unit="g" color={colors.fat} />
       </Row>
       <Segmented options={MEAL_ORDER.map((v) => ({ value: v, label: MEALS[v].label }))} value={meal} onChange={setMeal} />
@@ -168,7 +168,7 @@ function MacroStat({ label, value, unit, color }: { label: string; value: string
     <View style={{ flex: 1, gap: 6, padding: 10, borderRadius: radius.md, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
       <Row gap={6}>
         {color && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
-        <Label>{label}</Label>
+        <Label fit style={{ flexShrink: 1 }}>{label}</Label>
       </Row>
       <Text raw numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text }}>
         {value}

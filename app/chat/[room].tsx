@@ -957,8 +957,8 @@ export default function ChatRoomScreen() {
               )}
               {kind === 'meal' && preview.kcal > 0 && !editing && (
                 <Text raw style={{ fontFamily: fonts.body, color: colors.textMuted, fontSize: 12 }}>
-                  ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>P {preview.protein}</Text> ·{' '}
-                  <Text style={{ color: colors.carb }}>K {preview.carb}</Text> · <Text style={{ color: colors.fat }}>Y {preview.fat}</Text>
+                  ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>{tx('Protein')} {preview.protein} g</Text> ·{' '}
+                  <Text style={{ color: colors.carb }}>{tx('Karbonhidrat')} {preview.carb} g</Text> · <Text style={{ color: colors.fat }}>{tx('Yağ')} {preview.fat} g</Text>
                 </Text>
               )}
               <View style={styles.capsule}>
@@ -1523,9 +1523,9 @@ const MessageBubble = memo(function MessageBubble({
             {message.macros && (
               <Row gap={8} style={{ flexWrap: 'wrap' }}>
                 <MacroPill label="kcal" value={message.macros.kcal} color={colors.text} />
-                <MacroPill label="P" value={message.macros.protein} color={colors.protein} />
-                <MacroPill label="K" value={message.macros.carb} color={colors.carb} />
-                <MacroPill label="Y" value={message.macros.fat} color={colors.fat} />
+                <MacroPill label="Protein" value={message.macros.protein} color={colors.protein} />
+                <MacroPill label="Karbonhidrat" value={message.macros.carb} color={colors.carb} />
+                <MacroPill label="Yağ" value={message.macros.fat} color={colors.fat} />
               </Row>
             )}
           </>
@@ -1671,7 +1671,7 @@ function MacroPill({ label, value, color }: { label: string; value: number; colo
   const styles = useStyles();
   return (
     <View style={styles.pill}>
-      <Text style={[styles.pillText, { color }]}>{label === 'kcal' ? tx('{0} kcal', [value]) : `${label} ${value}g`}</Text>
+      <Text style={[styles.pillText, { color }]}>{label === 'kcal' ? tx('{0} kcal', [value]) : `${tx(label)} ${value} g`}</Text>
     </View>
   );
 }

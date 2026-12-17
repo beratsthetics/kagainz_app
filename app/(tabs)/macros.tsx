@@ -70,7 +70,7 @@ function MacrosLocked() {
           </Row>
           <Row gap={spacing.sm}>
             <Stat label="Protein" value="— g" color={colors.protein} />
-            <Stat label="Karb." value="— g" color={colors.carb} />
+            <Stat label="Karbonhidrat" value="— g" color={colors.carb} />
             <Stat label="Yağ" value="— g" color={colors.fat} />
           </Row>
           <Button title="Ücretsiz kayıt ol" arrow onPress={() => router.push('/auth?reason=macros')} />

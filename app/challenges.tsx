@@ -3,7 +3,7 @@ import { Emoji } from '@/components/Emoji';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
-import { Avatar, Body, Card, GradientCard, Heading, Label, Mono, ProgressBar, Reveal, Row, Screen, Tag } from '@/components/ui';
+import { Avatar, Body, Button, Card, GradientCard, Heading, Label, Mono, ProgressBar, Reveal, Row, Screen, Skeleton, Tag } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { challengeProgress, CHALLENGES, currentChallenge, weekDays } from '@/lib/challenges';
@@ -22,11 +22,19 @@ export default function ChallengesScreen() {
   const ch = challengeProgress(activity);
   const days = weekDays();
   const [finishers, setFinishers] = useState<Finisher[]>([]);
+  // loading: yükleniyor, 'error': okunamadı, 'ok': liste hazır.
+  const [listState, setListState] = useState<'loading' | 'error' | 'ok'>('loading');
+  const [reload, setReload] = useState(0);
   const left = 7 - ((new Date().getDay() + 6) % 7) - 1;
 
   // Tamamlayınca topluluk listesine yazılır (aynı hafta için bir kez).
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured) {
+      setListState('ok');
+      return;
+    }
+    let alive = true;
+    setListState('loading');
     const load = () =>
       supabase
         .from('challenge_completions')
@@ -34,14 +42,25 @@ export default function ChallengesScreen() {
         .eq('challenge_key', ch.key)
         .order('created_at', { ascending: true })
         .limit(100)
-        .then(({ data }) => setFinishers((data ?? []) as unknown as Finisher[]));
+        .then(
+          ({ data, error }) => {
+            if (!alive) return;
+            if (error) return setListState('error');
+            setFinishers((data ?? []) as unknown as Finisher[]);
+            setListState('ok');
+          },
+          () => alive && setListState('error'),
+        );
     if (ch.done && session) {
       supabase
         .from('challenge_completions')
         .upsert({ user_id: session.user.id, challenge_key: ch.key }, { onConflict: 'user_id,challenge_key', ignoreDuplicates: true })
-        .then(load);
+        .then(load, load);
     } else load();
-  }, [ch.key, ch.done, session]);
+    return () => {
+      alive = false;
+    };
+  }, [ch.key, ch.done, session, reload]);
 
   const next = [1, 2, 3].map((w) => {
     const d = new Date();
@@ -106,9 +125,22 @@ export default function ChallengesScreen() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Bu hafta tamamlayanlar</Label>
-            <Mono style={{ color: colors.textMuted }}>{finishers.length}</Mono>
+            {listState === 'ok' ? <Mono style={{ color: colors.textMuted }}>{finishers.length}</Mono> : null}
           </Row>
-          {finishers.length ? (
+          {listState === 'loading' ? (
+            <View style={{ gap: spacing.sm }}>
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} height={28} />
+              ))}
+            </View>
+          ) : listState === 'error' ? (
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Body muted style={{ fontSize: 14, flex: 1 }}>
+                Liste yüklenemedi.
+              </Body>
+              <Button title="Tekrar dene" variant="ghost" onPress={() => setReload((r) => r + 1)} />
+            </Row>
+          ) : finishers.length ? (
             finishers.map((f, i) => (
               <Row key={f.user_id} gap={spacing.sm}>
                 <Mono style={{ width: 22, color: i < 3 ? colors.accentBright : colors.textMuted }}>{i + 1}</Mono>
