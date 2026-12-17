@@ -53,7 +53,8 @@ export function parseLine(raw: string): MacroLine {
   const food = findFood(text);
   if (!food) return { input, food: null, grams: 0, macros: ZERO };
 
-  text = text.replace(/\byarım\b/, '0.5');
+  // "yarım yağlı süt" miktar değil, ürün adı.
+  text = text.replace(/\byarım\b(?!\s+yağlı)/, '0.5');
   const num = text.match(/(\d+(?:\.\d+)?)\s*([a-zçğıöşü]+(?:\s+kaşığı)?)?/);
   const qty = num ? parseFloat(num[1]) : 1;
   const unit = num?.[2] ?? '';
