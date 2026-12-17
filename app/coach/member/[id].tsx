@@ -11,11 +11,21 @@ import { DEFAULT_PROGRAM, type Program } from '@/lib/program';
 import { type Intake } from '@/lib/programGen';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
-import { hasFeature, TIER_INFO, type Tier } from '@/lib/tiers';
+import { hasFeature, higherTier, TIER_INFO, type Tier } from '@/lib/tiers';
 import { useHabits } from '@/lib/habits';
 import { locale, tx } from '@/lib/i18n';
 
-type Member = { id: string; username: string | null; tier: Tier; role: string | null; created_at: string; avatar_url?: string | null };
+// store_tier / coach_tier 0045 ile geldi; çalıştırılmadıysa yoktur.
+type Member = {
+  id: string;
+  username: string | null;
+  tier: Tier;
+  store_tier?: Tier;
+  coach_tier?: Tier;
+  role: string | null;
+  created_at: string;
+  avatar_url?: string | null;
+};
 
 export default function CoachMember() {
   const colors = useColors();
@@ -49,10 +59,16 @@ export default function CoachMember() {
 
   async function setTier(tier: Tier) {
     if (!member) return;
-    const { error } = await supabase.rpc('set_member_tier', { target: member.id, new_tier: tier });
+    const { data, error } = await supabase.rpc('set_member_tier', { target: member.id, new_tier: tier });
     if (error) return setNotice(error.message);
-    setMember({ ...member, tier });
-    setNotice(tx('Paket {0} yapıldı.', [TIER_INFO[tier].name]));
+    // Geçerli paket, mağaza paketi ile koçun verdiğinden yüksek olanı.
+    const effective = (data as Tier | null) ?? (member.store_tier ? higherTier(member.store_tier, tier) : tier);
+    setMember({ ...member, tier: effective, coach_tier: tier });
+    setNotice(
+      effective === tier
+        ? tx('Paket {0} yapıldı.', [TIER_INFO[tier].name])
+        : tx('Senin verdiğin paket {0} yapıldı. Mağaza aboneliği daha yüksek olduğu için {1} geçerli.', [TIER_INFO[tier].name, TIER_INFO[effective].name]),
+    );
   }
 
   async function save() {
@@ -97,7 +113,7 @@ export default function CoachMember() {
 
   return (
     <Screen edges={[]}>
-      <Stack.Screen options={{ title: `@${member.username ?? 'üye'}`.toLocaleUpperCase(locale()) }} />
+      <Stack.Screen options={{ title: member.username ? `@${member.username}`.toLocaleUpperCase('en-US') : tx('ÜYE') }} />
       <Reveal index={0}>
         <Card>
           <Row gap={spacing.md}>
@@ -115,13 +131,18 @@ export default function CoachMember() {
         <Card>
           <Label>Paket</Label>
           <Body muted style={{ fontSize: 13 }}>
-            Ödeme sistemi açılana kadar paketleri buradan elle verebilirsin.
+            Buradan elle paket verebilirsin. Mağazadan aldığı paket daha yüksekse o geçerli olur.
           </Body>
           <Segmented
             options={(['free', 'pro', 'plus', 'max'] as Tier[]).map((t) => ({ value: t, label: TIER_INFO[t].name }))}
-            value={member.tier}
+            value={member.coach_tier ?? member.tier}
             onChange={setTier}
           />
+          {member.store_tier && member.store_tier !== 'free' ? (
+            <Body muted style={{ fontSize: 13 }}>
+              {tx('Mağaza aboneliği: {0}. Geçerli paket: {1}.', [TIER_INFO[member.store_tier].name, TIER_INFO[member.tier].name])}
+            </Body>
+          ) : null}
         </Card>
       </Reveal>
 

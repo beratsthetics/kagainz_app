@@ -39,7 +39,7 @@ const myRole = params.get('previewRole') === 'coach' ? 'coach' : 'member';
 // ---- Kişiler ----
 export const people = [
   { id: ME, username: 'berat', tier: myTier, role: myRole, xp: 4820, avatar_url: null, created_at: iso(120) },
-  { id: 'u-2', username: 'mert.lifts', tier: 'plus', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
+  { id: 'u-2', username: 'mert.lifts', tier: 'plus', store_tier: 'plus', coach_tier: 'pro', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
   { id: 'u-3', username: 'elif_fit', tier: 'pro', role: 'member', xp: 3950, avatar_url: null, created_at: iso(90) },
   { id: 'u-4', username: 'coach.kaan', tier: 'max', role: 'coach', xp: 12400, avatar_url: null, created_at: iso(400) },
   { id: 'u-5', username: 'zeynep.run', tier: 'free', role: 'member', xp: 1880, avatar_url: null, created_at: iso(40) },

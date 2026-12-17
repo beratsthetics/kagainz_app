@@ -147,5 +147,9 @@
     "name": "gizlilik",
     "path": "/legal/privacy",
     "height": 2050
+  },
+  {
+    "name": "koc-uye-paket",
+    "path": "/coach/member/u-2?previewRole=coach"
   }
 ]
