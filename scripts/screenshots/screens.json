@@ -45,6 +45,18 @@
     "click": "Yumurta"
   },
   {
+    "name": "yemek-ara-whey",
+    "path": "/food/search?q=whey"
+  },
+  {
+    "name": "yemek-ara-kuru",
+    "path": "/food/search?q=kuru"
+  },
+  {
+    "name": "yemek-ara-corba",
+    "path": "/food/search?q=%C3%A7orba"
+  },
+  {
     "name": "once-sonra",
     "path": "/compare?previewTier=max"
   },
@@ -104,17 +116,5 @@
     "name": "panel-sezon-kazananlar",
     "path": "/panel?s=season&previewRole=coach",
     "click": "Geçen ay"
-  },
-  {
-    "name": "yemek-ara-whey",
-    "path": "/food/search?q=whey"
-  },
-  {
-    "name": "yemek-ara-kuru",
-    "path": "/food/search?q=kuru"
-  },
-  {
-    "name": "yemek-ara-corba",
-    "path": "/food/search?q=%C3%A7orba"
   }
 ]
