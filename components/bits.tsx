@@ -104,7 +104,7 @@ export function MacroBar({ label, value, goal, color }: { label: string; value: 
         </Text>
         <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.text }}>
           {Math.round(value)}
-          <Text style={{ color: colors.textDim }}>/{goal}g</Text>
+          <Text style={{ color: colors.textDim }}>/{goal} g</Text>
         </Text>
       </Row>
       <ProgressBar value={value / goal} color={color} height={5} />

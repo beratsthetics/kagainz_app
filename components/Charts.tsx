@@ -97,8 +97,9 @@ export function BarChart({
                 numberOfLines={1}
                 style={{
                   position: 'absolute',
-                  left: i * slot + slot / 2 - 16,
-                  width: 32,
+                  // "26 Kas" gibi etiketler 32 px'e sığmıyordu; kenarlarda taşmasın diye sınırlandı.
+                  left: Math.max(0, Math.min(i * slot + slot / 2 - 22, width - 44)),
+                  width: 44,
                   textAlign: 'center',
                   fontFamily: fonts.bodyBold,
                   fontSize: 10,

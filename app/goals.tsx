@@ -166,7 +166,7 @@ export default function GoalsScreen() {
         <Card glow>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Günlük hedefin</Label>
-            <Mono style={{ color: colors.textMuted }}>{tx('Harcama ≈ {0} kcal', [Math.round(tdee(p))])}</Mono>
+            <Mono style={{ color: colors.textMuted }}>{tx('Harcama ≈ {0} kcal', [Math.round(tdee(p)).toLocaleString(locale())])}</Mono>
           </Row>
           <Text style={styles.kcal}>
             {goals.kcal.toLocaleString(locale())}

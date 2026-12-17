@@ -121,12 +121,17 @@ export function FoodSheet({
           <Chip fill key={p.label} label={p.label} active={value === p.v} onPress={() => setAmount(String(p.v))} />
         ))}
       </View>
-      <Row gap={spacing.sm}>
-        <MacroStat label="Kalori" value={num(m.kcal)} unit="kcal" />
-        <MacroStat label="Protein" value={num(m.protein)} unit="g" color={colors.protein} />
-        <MacroStat label="Karbonhidrat" value={num(m.carb)} unit="g" color={colors.carb} />
-        <MacroStat label="Yağ" value={num(m.fat)} unit="g" color={colors.fat} />
-      </Row>
+      {/* 2×2: "Karbonhidrat" kısaltmadan dört dar kutuya sığmıyor. */}
+      <View style={{ gap: spacing.sm }}>
+        <Row gap={spacing.sm}>
+          <MacroStat label="Kalori" value={num(m.kcal)} unit="kcal" />
+          <MacroStat label="Protein" value={num(m.protein)} unit="g" color={colors.protein} />
+        </Row>
+        <Row gap={spacing.sm}>
+          <MacroStat label="Karbonhidrat" value={num(m.carb)} unit="g" color={colors.carb} />
+          <MacroStat label="Yağ" value={num(m.fat)} unit="g" color={colors.fat} />
+        </Row>
+      </View>
       <Segmented options={MEAL_ORDER.map((v) => ({ value: v, label: MEALS[v].label }))} value={meal} onChange={setMeal} />
       {food.source === 'off' && (
         <Body muted style={{ fontSize: 12 }}>

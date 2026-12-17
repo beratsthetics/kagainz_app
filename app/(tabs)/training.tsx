@@ -354,7 +354,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-  index: { fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
+  index: { width: 20, fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
   name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   muscle: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 4 },
   muscleName: { fontFamily: fonts.body, fontSize: 13, color: colors.text },

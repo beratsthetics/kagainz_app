@@ -466,11 +466,12 @@ export function Stat({ label, value, color }: { label: string; value: string; co
   const styles = useStyles();
   return (
     <View style={styles.stat}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {/* Renk noktası sayının yanında: etiket tam genişliği alır, "Karbonhidrat" dar kutuda kesilmez. */}
+      <Label fit>{label}</Label>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
         {color && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
-        <Label fit style={{ flexShrink: 1 }}>{label}</Label>
+        <Mono fit style={{ fontSize: 18, flexShrink: 1 }}>{value}</Mono>
       </View>
-      <Mono fit style={{ fontSize: 18, marginTop: 8 }}>{value}</Mono>
     </View>
   );
 }

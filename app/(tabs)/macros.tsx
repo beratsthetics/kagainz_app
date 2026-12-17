@@ -159,7 +159,7 @@ function MacroCalculator() {
           <Row gap={spacing.lg}>
             {/* Hedef aşılınca uyarı rengi yok: bir günlük fazla haftalık ortalamada kaybolur. */}
             <Ring value={dayTotals.kcal / goals.kcal} size={96} stroke={9} color={colors.accent}>
-              <Text style={styles.ringKcal}>{over > 0 ? `+${over}` : Math.max(0, Math.round(goals.kcal - dayTotals.kcal))}</Text>
+              <Text style={styles.ringKcal}>{over > 0 ? `+${Math.round(over).toLocaleString(locale())}` : Math.max(0, Math.round(goals.kcal - dayTotals.kcal)).toLocaleString(locale())}</Text>
               <Label>{over > 0 ? 'hedefin üstü' : 'kaldı'}</Label>
             </Ring>
             <View style={{ flex: 1, gap: spacing.sm }}>
@@ -177,7 +177,7 @@ function MacroCalculator() {
           <PressScale onPress={() => router.push('/goals')} style={styles.goalInfo}>
             <Icon name={{ ios: 'info.circle', android: 'info', web: 'info' }} size={16} color={colors.textMuted} />
             <Text style={styles.goalInfoText}>
-              {tx('Günlük hedefin {0} kcal ve {1} g protein. Boyuna, kilona ve amacına göre hesaplanır; dokunup değiştirebilirsin.', [goals.kcal, goals.protein])}
+              {tx('Günlük hedefin {0} kcal ve {1} g protein. Boyuna, kilona ve amacına göre hesaplanır; dokunup değiştirebilirsin.', [Math.round(goals.kcal).toLocaleString(locale()), goals.protein])}
             </Text>
             <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={16} color={colors.textDim} />
           </PressScale>

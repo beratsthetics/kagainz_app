@@ -156,7 +156,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  index: { fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
+  index: { width: 20, fontFamily: fonts.mono, fontSize: 12, color: colors.textDim },
   name: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   muscle: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
