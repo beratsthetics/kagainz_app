@@ -142,5 +142,10 @@
   {
     "name": "ogunler-sohbet",
     "path": "/chat/ogunler"
+  },
+  {
+    "name": "gizlilik",
+    "path": "/legal/privacy",
+    "height": 2050
   }
 ]
