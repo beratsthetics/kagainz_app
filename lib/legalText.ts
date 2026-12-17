@@ -5,13 +5,13 @@ export type LegalText = { title: string; updated: string; intro: string; section
 
 export const PRIVACY: LegalText = {
   title: 'Gizlilik politikası',
-  updated: '12 Aralık 2026',
+  updated: '17 Aralık 2026',
   intro: "Bu politika, Kagainz uygulamasını kullanırken hangi verilerini topladığımızı, neden kullandığımızı ve haklarını anlatır. Verilerini 6698 sayılı Kişisel Verilerin Korunması Kanunu'na (KVKK) uygun işleriz.",
   sections: [
         {
           title: 'Topladığımız veriler',
           body: [
-            'Hesap bilgileri: e-posta adresin, telefon numaran (girersen) ve Google ile girersen Google hesabının adı ve e-postası.',
+            "Hesap bilgileri: e-posta adresin, telefon numaran (girersen), Google ile girersen Google hesabının adı ve e-postası, Apple ile girersen Apple'ın paylaştığı ad ve e-posta (e-postanı gizlersen Apple'ın verdiği yönlendirme adresi).",
             'Profil: kullanıcı adın, profil fotoğrafın, hedefin, boyun, kilon, yaşın ve cinsiyetin.',
             'Kayıtların: öğünlerin, makroların, su, antrenmanların, setlerin, kilo ölçümlerin ve rozetlerin.',
             'Fotoğraflar: check-in ve form check için yüklediğin vücut fotoğrafları. Bunlar gizli depoda tutulur; sadece sen ve paketin koç yorumu içeriyorsa koçun görür.',
@@ -19,7 +19,7 @@ export const PRIVACY: LegalText = {
             'Sağlık verisi: izin verirsen Apple Sağlık veya Health Connect üzerinden adım sayını ve kilonu okuruz. Bu veriyi yalnızca uygulamada sana göstermek için kullanırız; reklam için kullanmaz, kimseyle paylaşmayız ve Sağlık uygulamasına bir şey yazmayız.',
             'Satın almalar: abonelik durumun. Ödeme bilgilerini biz görmeyiz; ödemeyi App Store veya Google Play alır.',
             'Teknik veriler: uygulama çöktüğünde hata kaydı ve bildirim gönderebilmek için cihazının bildirim anahtarı.',
-            'Kullanım istatistiği: uygulamayı hangi gün açtığın ve hangi özellikleri (antrenman, öğün, sohbet gibi) günde kaç kez kullandığın. Uygulamayı geliştirmek için yalnızca toplu sayı olarak görürüz; içerik kaydetmeyiz, reklam için kullanmayız, dış analiz servisine göndermeyiz.',
+            'Kullanım istatistiği: uygulamayı hangi gün açtığın ve hangi özellikleri (antrenman, öğün, sohbet gibi) günde kaç kez kullandığın. Bu sayıları uygulamayı geliştirmek için kullanırız. Koç, sana destek olabilmek için yönetim panelinde senin hangi gün uygulamayı açtığını ve hangi özelliği kaç kez kullandığını ayrı ayrı görebilir. Mesajlarının, öğünlerinin veya antrenmanlarının içeriği bu istatistiğe girmez; reklam için kullanmayız, dış analiz servisine göndermeyiz.',
             'Ödül kargosu: aylık sezonda ödül kazanırsan ödülü gönderebilmek için girdiğin ad soyad, telefon ve adres. Bunları sadece sen ve koç görür; yalnızca kargo için kullanılır.',
           ],
         },
