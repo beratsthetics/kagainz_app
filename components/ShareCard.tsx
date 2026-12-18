@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { type Ref } from 'react';
 import { Emoji } from '@/components/Emoji';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { Polygon, SvgXml } from 'react-native-svg';
 
 import { BodyMap } from '@/components/BodyMap';
 import { LOGO_BLUE, LogoMark } from '@/components/Logo';
@@ -14,6 +14,8 @@ import { avatarUrl } from '@/lib/media';
 import { type Macros } from '@/lib/macros';
 import { type WeekSummary } from '@/lib/week';
 import { type WorkoutMeta } from '@/lib/workouts';
+import { badgeSvg } from '@/lib/badgeArt';
+import type { Tier } from '@/lib/tiers';
 import { plausibleMinutes } from '@/lib/duration';
 
 // Instagram hikâyesi boyutunda (9:16) paylaşım kartı. Ekranda 360x640 çizilir,
@@ -39,7 +41,7 @@ export type CardData =
   | { kind: 'workout'; date: Date; meta: WorkoutMeta; streak: number; username?: string | null }
   | { kind: 'week'; week: WeekSummary; username?: string | null }
   | { kind: 'streak'; date: Date; streak: number; best: number; days: boolean[]; next: { target: number; left: number } | null; username?: string | null }
-  | { kind: 'badge'; date: Date; emoji: string; title: string; description: string; earned: number; total: number; username?: string | null }
+  | { kind: 'badge'; date: Date; id: string; tier: Tier; title: string; description: string; earned: number; total: number; username?: string | null }
   | { kind: 'league'; date: Date; division: number; rank: number; size: number; points: number; result: 'up' | 'down' | 'stay'; username?: string | null };
 
 const PALETTE = {
@@ -338,8 +340,8 @@ function BadgeBody({ data, p, accent }: BodyProps<'badge'>) {
   return (
     <View style={{ gap: 20 }}>
       <Kicker color={accent}>{tx('Yeni rozet')}</Kicker>
-      <View style={[styles.badgeRing, { borderColor: accent }]}>
-        <Emoji char={data.emoji} size={104} />
+      <View style={styles.badgeRing}>
+        <SvgXml xml={badgeSvg(data.id, data.tier, 'earned', `${data.id}-share`)} width={170} height={170} />
       </View>
       <Text style={[styles.headline, { color: p.text }]} numberOfLines={2}>
         {upper(data.title)}
@@ -401,7 +403,7 @@ const styles = StyleSheet.create({
   listRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   listName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13 },
   listValue: { fontFamily: fonts.body, fontSize: 13 },
-  badgeRing: { width: 156, height: 156, borderRadius: 78, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  badgeRing: { width: 156, height: 156, alignItems: 'center', justifyContent: 'center' },
   body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
   dare: { fontFamily: fonts.bodyBold, fontSize: 16 },
   ticket: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingVertical: 12, paddingLeft: 12, paddingRight: 4 },

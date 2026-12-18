@@ -109,7 +109,7 @@ function BadgeTile({ badge, earned, locked, delay, onPress }: { badge: Badge; ea
   return (
     <View style={styles.cell}>
       <PressScale onPress={onPress} style={[styles.tile, earned && { borderColor: tierColors[badge.tier][0] }]}>
-        <BadgeMedal badge={badge} earned={earned} locked={locked} size={58} delay={delay} />
+        <BadgeMedal badge={badge} earned={earned} locked={locked} size={64} delay={delay} />
         <Text numberOfLines={2} style={[styles.tileText, { color: earned ? colors.text : colors.textMuted }]}>
           {badge.title}
         </Text>

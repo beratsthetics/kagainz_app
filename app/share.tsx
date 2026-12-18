@@ -77,7 +77,7 @@ export default function ShareScreen() {
     if (kind === 'badge') {
       const b = BADGES.find((x) => x.id === id);
       return b && unlocked[b.id]
-        ? { kind, date: new Date(unlocked[b.id]), emoji: b.emoji, title: b.title, description: b.description, earned: BADGES.filter((x) => unlocked[x.id]).length, total: BADGES.length, username }
+        ? { kind, date: new Date(unlocked[b.id]), id: b.id, tier: b.tier, title: b.title, description: b.description, earned: BADGES.filter((x) => unlocked[x.id]).length, total: BADGES.length, username }
         : null;
     }
     return { kind: 'day', date: new Date(), totals, goals, water, waterGoal, streak: stats.streak, username };
