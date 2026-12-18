@@ -136,17 +136,19 @@ export const BADGE_ART: Record<string, Art> = {
   },
   first_checkin: {
     topic: 'body',
+    // İlk ölçüm: sporcu silueti, belinden geçen ölçü çizgisi (iki ucu işaretli, çentikli).
     draw: () =>
-      '<circle cx="9.5" cy="12" r="6.5" class="F"/><circle cx="9.5" cy="12" r="2"/><path d="M9.5 18.5H21v-4.5M13 18.5v-2M16.5 18.5v-2M19.5 14h1.5"/>',
+      '<circle cx="12" cy="4.4" r="2.2" class="F"/><path class="F" d="M6.6 8.6h10.8l-2.7 6.2v6.7H9.3v-6.7z"/>' +
+      '<path d="M2.5 15h19M2.5 13.2v3.6M21.5 13.2v3.6M5.5 15v-1.2M18.5 15v-1.2"/>',
   },
   checkins_4: {
     topic: 'body',
     hard: true,
-    // Dönüşüm yolu: önce ve sonra kareleri; sonraki gövde V şeklinde.
+    // Dönüşüm yolu: önce (yuvarlak gövde) ve sonra (V gövde), aralarında ok.
     draw: () =>
-      '<rect x="2" y="4.5" width="8.5" height="15" rx="1.6" class="F"/><rect x="13.5" y="4.5" width="8.5" height="15" rx="1.6" class="F"/>' +
-      '<circle cx="6.25" cy="8.6" r="1.4"/><path d="M5 19.5v-6.5h2.5v6.5"/><circle cx="17.75" cy="8.6" r="1.4"/><path d="M15 12h5.5l-1.6 3.5v4h-2.3v-4z"/>' +
-      '<path d="M10.8 2.5l2.4 2-2.4 2"/>',
+      '<circle cx="5.8" cy="5.6" r="2" class="F"/><path class="F" d="M2.3 21v-5.4c0-3 1.6-5.2 3.5-5.2s3.5 2.2 3.5 5.2V21z"/>' +
+      '<circle cx="18.2" cy="5.6" r="2" class="F"/><path class="F" d="M14 9.8h8.4l-2.7 5.6V21h-3v-5.6z"/>' +
+      '<path d="M10.6 15h2.6M11.9 13.5l1.5 1.5-1.5 1.5"/>',
   },
   plus_member: {
     topic: 'tier',
@@ -154,22 +156,29 @@ export const BADGE_ART: Record<string, Art> = {
   },
   first_form_check: {
     topic: 'body',
+    // Form onaylı: vizörde poz veren sporcu (form fotoğrafı) ve onay işareti.
     draw: () =>
-      '<circle cx="8.5" cy="4.6" r="2"/><path d="M8.5 7.3v5.6L5.6 16.6v4M8.5 12.9l3 3.3v4.3M4.6 10h7.8"/>' +
-      '<circle cx="17.5" cy="16.5" r="4.6" class="F"/><path d="M15.6 16.6l1.3 1.3 2.4-2.6"/>',
+      '<path d="M2 6.4V3h3.4M14.6 3H18v3.4M2 17.6V21h3.4"/>' +
+      '<circle cx="10" cy="6" r="1.7" class="F"/><path class="F" d="M6.9 9.4h6.2l-1.8 5H8.7z"/>' +
+      '<path d="M6.9 9.6H4.4V6.6M13.1 9.6h2.5V6.6M8.7 14.4l-.5 5.6M11.3 14.4l.5 5.6"/>' +
+      '<circle cx="18.7" cy="17.4" r="4.1" class="F"/><path d="M16.8 17.5l1.3 1.3 2.5-2.7"/>',
   },
   max_member: {
     topic: 'tier',
+    // Kagainz Max: büyük taç, gövdesinde K logosu.
     draw: (slash) =>
-      '<path class="F" d="M4.5 7.5l3.4 3 4.1-5.2 4.1 5.2 3.4-3-1.2 5.5H5.7z"/><circle cx="4.5" cy="6.6" r=".9"/><circle cx="12" cy="4.2" r=".9"/><circle cx="19.5" cy="6.6" r=".9"/>' +
-      K(7.4, 13.8, 0.0218, slash),
+      '<path class="F" d="M2.5 6.8 7.2 10.5 12 3.2l4.8 7.3 4.7-3.7-2 13.7h-15z"/>' +
+      '<circle cx="2.5" cy="6.8" r="1.1"/><circle cx="12" cy="3.2" r="1.1"/><circle cx="21.5" cy="6.8" r="1.1"/>' +
+      K(8.45, 11.3, 0.0198, slash),
   },
   iron_100: {
     topic: 'lift',
     hard: true,
+    // Demir irade: kalkan, içinde kalın plakalı bar (100 antrenman).
     draw: () =>
-      '<path class="F" d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/>' +
-      '<path d="M9.4 12h5.2"/><rect x="7.2" y="9.4" width="2.2" height="5.2" rx=".6"/><rect x="14.6" y="9.4" width="2.2" height="5.2" rx=".6"/>',
+      '<path class="F" d="M12 2 3.5 5.2v6.3c0 5.2 3.6 9 8.5 10.5 4.9-1.5 8.5-5.3 8.5-10.5V5.2z"/>' +
+      '<path d="M5.6 12h12.8"/><rect x="7" y="8.2" width="2.3" height="7.6" rx=".7"/><rect x="14.7" y="8.2" width="2.3" height="7.6" rx=".7"/>' +
+      '<path d="M10.2 9.8v4.4M13.8 9.8v4.4"/>',
   },
   streak_100: {
     topic: 'streak',
@@ -221,7 +230,7 @@ export function badgeSvg(id: string, tier: ArtTier, state: BadgeState, uid = `${
   const glow = lit ? GLOW[badgeRarity(id, tier)] : 0;
   const glowColor = badgeGlowColor(id, tier);
   parts.push('<defs>');
-  parts.push(`<linearGradient id="${g('face')}" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="${lit ? f.hi : '#3A3B42'}"/><stop offset="1" stop-color="${lit ? f.lo : '#24252B'}"/></linearGradient>`);
+  parts.push(`<linearGradient id="${g('face')}" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="${lit ? f.hi : '#4A4B53'}"/><stop offset="1" stop-color="${lit ? f.lo : '#2C2D33'}"/></linearGradient>`);
   parts.push(`<linearGradient id="${g('rim')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lit ? f.rimHi : '#2A2B31'}"/><stop offset="1" stop-color="${lit ? f.rimLo : '#18191D'}"/></linearGradient>`);
   if (glow) {
     parts.push(`<radialGradient id="${g('glow')}" cx="50" cy="50" r="62" gradientUnits="userSpaceOnUse"><stop offset="0.55" stop-color="${glowColor}" stop-opacity="${glow}"/><stop offset="1" stop-color="${glowColor}" stop-opacity="0"/></radialGradient>`);
@@ -248,12 +257,12 @@ export function badgeSvg(id: string, tier: ArtTier, state: BadgeState, uid = `${
   const inner = state === 'locked' || !art ? LOCK : art.draw(f.slash);
   const box = (markup: string, dy: number) =>
     `<g transform="translate(25 ${25 + dy}) scale(${50 / 24})">` +
-    `<g fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${markup}</g></g>`;
+    `<g fill="none" stroke-width="${lit ? 1.7 : 1.8}" stroke-linecap="round" stroke-linejoin="round" ${markup}</g></g>`;
   if (lit) {
     parts.push(box(`stroke="#FFFFFF" stroke-opacity=".35" color="#FFFFFF">${fills(inner, '#FFFFFF', 0.18).replace(/fill="currentColor"/g, 'fill="#FFFFFF" fill-opacity=".35"')}`, 0.9));
     parts.push(box(`stroke="${f.ink}" color="${f.ink}">${fills(inner, f.ink, 0.2).replace(/fill="currentColor"/g, `fill="${f.ink}"`)}`, 0));
   } else {
-    parts.push(box(`stroke="#8E8F98" stroke-opacity=".7">${fills(inner, '#8E8F98', 0.18).replace(/fill="currentColor"/g, 'fill="#8E8F98"').replace(/fill="#(0073F9|2563EB|F5F5F6)"/g, 'fill="#8E8F98"')}`, 0));
+    parts.push(box(`stroke="#B9BAC2">${fills(inner, '#B9BAC2', 0.16).replace(/fill="currentColor"/g, 'fill="#B9BAC2"').replace(/fill="#(0073F9|2563EB|F5F5F6)"/g, 'fill="#B9BAC2"')}`, 0));
   }
   parts.push('</svg>');
   return parts.join('');
