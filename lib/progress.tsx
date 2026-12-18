@@ -23,40 +23,40 @@ export type Stats = {
   waterDays: number;
 } & Counters;
 
+// Rozetin çizimi lib/badgeArt.ts'te (id ile eşleşir); id'ler değişmez, kazanılan rozetler bu anahtarla saklanır.
 export type Badge = {
   id: string;
   title: string;
   description: string;
-  emoji: string;
   tier: Tier;
   earned: (s: Stats, tier: Tier) => boolean;
 };
 
 export const BADGES: Badge[] = [
-  { id: 'first_meal', title: 'İlk öğün', description: 'İlk öğününü kaydet', emoji: '🍽️', tier: 'free', earned: (s) => s.meals >= 1 },
-  { id: 'first_workout', title: 'İlk antrenman', description: 'İlk antrenmanını bitir', emoji: '🏋️', tier: 'free', earned: (s) => s.workouts >= 1 },
-  { id: 'streak_3', title: '3 gün seri', description: '3 gün üst üste kayıt', emoji: '🔥', tier: 'free', earned: (s) => s.bestStreak >= 3 },
-  { id: 'streak_7', title: 'Bir hafta', description: '7 gün üst üste kayıt', emoji: '⚡', tier: 'free', earned: (s) => s.bestStreak >= 7 },
-  { id: 'protein_day', title: 'Protein günü', description: 'Günlük protein hedefini doldur', emoji: '🥩', tier: 'free', earned: (s) => s.proteinDays >= 1 },
-  { id: 'water_day', title: 'Susuz kalma', description: 'Günlük su hedefini doldur', emoji: '💧', tier: 'free', earned: (s) => s.waterDays >= 1 },
-  { id: 'first_post', title: 'Sahnedesin', description: 'Toplulukta ilk paylaşımını yap', emoji: '📣', tier: 'free', earned: (s) => s.posts >= 1 },
-  { id: 'first_scan', title: 'Barkodcu', description: 'İlk barkodunu okut', emoji: '📦', tier: 'free', earned: (s) => s.scans >= 1 },
-  { id: 'first_kudos', title: 'Tebrikçi', description: 'Bir arkadaşını tebrik et', emoji: '👏', tier: 'free', earned: (s) => (s.kudos ?? 0) >= 1 },
-  { id: 'pro_member', title: 'Pro', description: 'Pro üyesi ol', emoji: '⭐', tier: 'pro', earned: (_s, t) => TIER_RANK[t] >= TIER_RANK.pro },
-  { id: 'streak_30', title: 'Bir ay', description: '30 gün üst üste kayıt', emoji: '🗓️', tier: 'pro', earned: (s) => s.bestStreak >= 30 },
-  { id: 'meals_100', title: '100 öğün', description: '100 öğün kaydet', emoji: '💯', tier: 'pro', earned: (s) => s.meals >= 100 },
-  { id: 'workouts_10', title: '10 antrenman', description: '10 antrenman bitir', emoji: '💪', tier: 'pro', earned: (s) => s.workouts >= 10 },
-  { id: 'workouts_50', title: '50 antrenman', description: '50 antrenman bitir', emoji: '🦾', tier: 'pro', earned: (s) => s.workouts >= 50 },
-  { id: 'first_pr', title: 'Rekor', description: 'İlk kişisel rekorunu kır', emoji: '🏆', tier: 'pro', earned: (s) => s.prs >= 1 },
-  { id: 'prs_10', title: 'Rekor avcısı', description: '10 kişisel rekor', emoji: '🥇', tier: 'pro', earned: (s) => s.prs >= 10 },
-  { id: 'protein_7', title: 'Protein haftası', description: '7 gün protein hedefi', emoji: '🍗', tier: 'pro', earned: (s) => s.proteinDays >= 7 },
-  { id: 'first_checkin', title: 'İlk check-in', description: 'İlk check-in\'ini gönder', emoji: '📏', tier: 'max', earned: (s) => (s.checkins ?? 0) >= 1 },
-  { id: 'checkins_4', title: 'Dört ay takip', description: '4 aylık check-in gönder', emoji: '📸', tier: 'max', earned: (s) => (s.checkins ?? 0) >= 4 },
-  { id: 'plus_member', title: 'Plus', description: 'Plus üyesi ol', emoji: '💎', tier: 'plus', earned: (_s, t) => TIER_RANK[t] >= TIER_RANK.plus },
-  { id: 'first_form_check', title: 'Form kontrol', description: 'İlk form check fotoğraflarını gönder', emoji: '📸', tier: 'max', earned: (s) => s.formChecks >= 1 },
-  { id: 'max_member', title: 'Max', description: 'Max üyesi ol', emoji: '👑', tier: 'max', earned: (_s, t) => t === 'max' },
-  { id: 'iron_100', title: 'Demir irade', description: '100 antrenman bitir', emoji: '🛡️', tier: 'max', earned: (s) => s.workouts >= 100 },
-  { id: 'streak_100', title: '100 gün', description: '100 gün üst üste kayıt', emoji: '🌋', tier: 'max', earned: (s) => s.bestStreak >= 100 },
+  { id: 'first_meal', title: 'İlk tabak', description: 'İlk öğününü kaydet', tier: 'free', earned: (s) => s.meals >= 1 },
+  { id: 'first_workout', title: 'İlk ter', description: 'İlk antrenmanını bitir', tier: 'free', earned: (s) => s.workouts >= 1 },
+  { id: 'streak_3', title: 'Kıvılcım', description: '3 gün üst üste kayıt', tier: 'free', earned: (s) => s.bestStreak >= 3 },
+  { id: 'streak_7', title: 'Alev haftası', description: '7 gün üst üste kayıt', tier: 'free', earned: (s) => s.bestStreak >= 7 },
+  { id: 'protein_day', title: 'Protein tamam', description: 'Günlük protein hedefini doldur', tier: 'free', earned: (s) => s.proteinDays >= 1 },
+  { id: 'water_day', title: 'Su dengesi', description: 'Günlük su hedefini doldur', tier: 'free', earned: (s) => s.waterDays >= 1 },
+  { id: 'first_post', title: 'Topluluğa merhaba', description: 'Toplulukta ilk paylaşımını yap', tier: 'free', earned: (s) => s.posts >= 1 },
+  { id: 'first_scan', title: 'Barkod avcısı', description: 'İlk barkodunu okut', tier: 'free', earned: (s) => s.scans >= 1 },
+  { id: 'first_kudos', title: 'Takım ruhu', description: 'Bir arkadaşını tebrik et', tier: 'free', earned: (s) => (s.kudos ?? 0) >= 1 },
+  { id: 'pro_member', title: 'Kagainz Pro', description: 'Pro üyesi ol', tier: 'pro', earned: (_s, t) => TIER_RANK[t] >= TIER_RANK.pro },
+  { id: 'streak_30', title: 'Disiplin ayı', description: '30 gün üst üste kayıt', tier: 'pro', earned: (s) => s.bestStreak >= 30 },
+  { id: 'meals_100', title: 'Makro ustası', description: '100 öğün kaydet', tier: 'pro', earned: (s) => s.meals >= 100 },
+  { id: 'workouts_10', title: 'Salon müdavimi', description: '10 antrenman bitir', tier: 'pro', earned: (s) => s.workouts >= 10 },
+  { id: 'workouts_50', title: 'Çelik kas', description: '50 antrenman bitir', tier: 'pro', earned: (s) => s.workouts >= 50 },
+  { id: 'first_pr', title: 'İlk rekor', description: 'İlk kişisel rekorunu kır', tier: 'pro', earned: (s) => s.prs >= 1 },
+  { id: 'prs_10', title: 'Rekor avcısı', description: '10 kişisel rekor', tier: 'pro', earned: (s) => s.prs >= 10 },
+  { id: 'protein_7', title: 'Protein makinesi', description: '7 gün protein hedefi', tier: 'pro', earned: (s) => s.proteinDays >= 7 },
+  { id: 'first_checkin', title: 'İlk ölçüm', description: 'İlk check-in\'ini gönder', tier: 'max', earned: (s) => (s.checkins ?? 0) >= 1 },
+  { id: 'checkins_4', title: 'Dönüşüm yolu', description: '4 aylık check-in gönder', tier: 'max', earned: (s) => (s.checkins ?? 0) >= 4 },
+  { id: 'plus_member', title: 'Kagainz Plus', description: 'Plus üyesi ol', tier: 'plus', earned: (_s, t) => TIER_RANK[t] >= TIER_RANK.plus },
+  { id: 'first_form_check', title: 'Form onaylı', description: 'İlk form check fotoğraflarını gönder', tier: 'max', earned: (s) => s.formChecks >= 1 },
+  { id: 'max_member', title: 'Kagainz Max', description: 'Max üyesi ol', tier: 'max', earned: (_s, t) => t === 'max' },
+  { id: 'iron_100', title: 'Demir irade', description: '100 antrenman bitir', tier: 'max', earned: (s) => s.workouts >= 100 },
+  { id: 'streak_100', title: 'Kagainz efsanesi', description: '100 gün üst üste kayıt', tier: 'max', earned: (s) => s.bestStreak >= 100 },
 ];
 
 type ProgressState = {
@@ -178,7 +178,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     if (!fresh.length) return;
     const now = new Date().toISOString();
     setUnlocked((prev) => ({ ...prev, ...Object.fromEntries(fresh.map((b) => [b.id, now])) }));
-    fresh.forEach((b) => celebrate({ title: tx('Rozet: {0}', [b.title]), subtitle: b.description, emoji: b.emoji, badge: b }));
+    fresh.forEach((b) => celebrate({ title: tx('Rozet: {0}', [b.title]), subtitle: b.description, badge: b }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats, tier, activityLoaded, unlockedLoaded]);
 

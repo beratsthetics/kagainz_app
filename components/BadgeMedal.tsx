@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Emoji } from '@/components/Emoji';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,6 +14,7 @@ import Animated, {
 
 import { Text } from '@/components/T';
 import { fonts, radius as radii, tierColors } from '@/constants/theme';
+import { badgeSvg } from '@/lib/badgeArt';
 import type { Badge } from '@/lib/progress';
 import { tx } from '@/lib/i18n';
 import { bandOf, LEVEL_BANDS, levelOf, type LevelBand } from '@/lib/levels';
@@ -141,12 +142,20 @@ function Spark({ size, color, x, y, delay }: { size: number; color: string; x: n
   );
 }
 
-// Rozet madalyası: halka rengi ve efekti rozetin paketinden gelir (Pro, Plus, Max giderek daha canlı).
-export function BadgeMedal({ badge, earned, locked, size = 52, delay }: { badge: Badge; earned: boolean; locked?: boolean; size?: number; delay?: number }) {
+// Rozet amblemi: altıgen arma ve rozete özel çizim (lib/badgeArt.ts). Paket rengi ve parlama nadirliğe göre artar;
+// Max rozetlerinde kıvılcım da oynar. Kazanılmamışlar gri, paketi olmayanlarda kilit çizilir.
+// SVG, parlama için kutudan %25 büyük çizilir ve taşar; yerleşim size kadar yer kaplar.
+export function BadgeMedal({ badge, earned, locked, size = 52, delay = 0 }: { badge: Badge; earned: boolean; locked?: boolean; size?: number; delay?: number }) {
+  const state = locked ? 'locked' : earned ? 'earned' : 'dim';
+  const xml = useMemo(() => badgeSvg(badge.id, badge.tier, state), [badge.id, badge.tier, state]);
+  const box = size * 1.25;
   return (
-    <Medal ring={tierColors[badge.tier]} fx={TIER_FX[badge.tier]} size={size} dim={!earned} delay={delay}>
-      <Emoji char={locked ? '🔒' : badge.emoji} size={Math.round(size * 0.52)} />
-    </Medal>
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', width: box, height: box, left: (size - box) / 2, top: (size - box) / 2 }}>
+        <SvgXml xml={xml} width={box} height={box} />
+      </View>
+      {state === 'earned' && badge.tier === 'max' && <Sparkles size={size} color={tierColors.max[0]} delay={delay} />}
+    </View>
   );
 }
 

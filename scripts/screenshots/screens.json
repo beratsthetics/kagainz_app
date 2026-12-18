@@ -137,7 +137,8 @@
   },
   {
     "name": "rozetler",
-    "path": "/badges"
+    "path": "/badges",
+    "height": 1900
   },
   {
     "name": "ogunler-sohbet",
@@ -147,5 +148,15 @@
     "name": "gizlilik",
     "path": "/legal/privacy",
     "height": 2050
+  },
+  {
+    "name": "rozetler-max",
+    "path": "/badges?previewTier=max",
+    "height": 1900
+  },
+  {
+    "name": "profil-rozet-vitrini",
+    "path": "/profile",
+    "height": 1500
   }
 ]
