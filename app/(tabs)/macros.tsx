@@ -314,18 +314,16 @@ function MacroCalculator() {
       {(ideas.length > 0 || recent.length > 0 || favorites.length > 0 || myMeals.length > 0) && (
         <Reveal index={6}>
           <Card>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Row gap={spacing.sm}>
-                {ideas.length > 0 && <Chip label="Öneri" active={tab === 'ideas'} onPress={() => setShelf('ideas')} />}
-                <Chip label="Son yenenler" active={tab === 'recent'} onPress={() => setShelf('recent')} />
-                <Chip
-                  label={tx('Favoriler{0}', [favorites.length ? ` · ${favorites.length}` : ''])}
-                  active={tab === 'favorites'}
-                  onPress={() => setShelf('favorites')}
-                />
-                <Chip label="Öğünlerim" active={tab === 'meals'} onPress={() => setShelf('meals')} />
-              </Row>
-            </Row>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+            {ideas.length > 0 && <Chip label="Öneri" active={tab === 'ideas'} onPress={() => setShelf('ideas')} />}
+            <Chip label="Son yenenler" active={tab === 'recent'} onPress={() => setShelf('recent')} />
+            <Chip
+              label={tx('Favoriler{0}', [favorites.length ? ` · ${favorites.length}` : ''])}
+              active={tab === 'favorites'}
+              onPress={() => setShelf('favorites')}
+            />
+            <Chip label="Öğünlerim" active={tab === 'meals'} onPress={() => setShelf('meals')} />
+        </ScrollView>
             {tab === 'ideas' ? (
               <>
                 <Body muted style={{ fontSize: 13 }}>
