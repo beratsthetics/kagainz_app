@@ -171,5 +171,9 @@
     "name": "lider-meydan-okuma",
     "path": "/leaderboard",
     "click": "Meydan okuma"
+  },
+  {
+    "name": "kutuphane",
+    "path": "/library"
   }
 ]

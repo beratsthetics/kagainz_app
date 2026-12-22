@@ -8,7 +8,7 @@ import { Text } from '@/components/T';
 
 import { Emoji } from '@/components/Emoji';
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
-import { MovementAnim } from '@/components/MovementAnim';
+import { MuscleFigure } from '@/components/BodyMap';
 import { NumberCell } from '@/components/NumberCell';
 import { Body, Button, Card, Chip, EmptyState, Heading, Icon, Input, Label, Mono, PressScale, ProgressBar, Ring, Row, Screen, Sheet, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
@@ -219,7 +219,7 @@ function ExerciseCard({ index }: { index: number }) {
           {view ? (
             <ExerciseMediaView url={view.source} kind={view.kind} size={64} interactive={false} />
           ) : ex ? (
-            <MovementAnim pattern={ex.pattern} exerciseId={ex.id} size={64} still />
+            <MuscleFigure primary={ex.primary} secondary={ex.secondary} size={64} />
           ) : null}
         </PressScale>
         <PressScale flex onPress={() => router.push(`/exercise/${e.exerciseId}`)}>
@@ -266,7 +266,7 @@ function ExerciseCard({ index }: { index: number }) {
               (view ? (
                 <ExerciseMediaView url={view.source} kind={view.kind} size={bigWidth} height={Math.round(bigWidth * 0.8)} interactive={false} />
               ) : ex ? (
-                <MovementAnim pattern={ex.pattern} exerciseId={ex.id} size={Math.min(bigWidth, 320)} />
+                <MuscleFigure primary={ex.primary} secondary={ex.secondary} size={Math.min(bigWidth, 320)} />
               ) : null)}
           </View>
         </PressScale>

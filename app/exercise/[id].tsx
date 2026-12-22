@@ -4,11 +4,11 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { Group, LinkRow } from '@/components/LinkList';
-import { BodyMap } from '@/components/BodyMap';
+import { BodyMap, MuscleFigure } from '@/components/BodyMap';
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
 import { LineChart } from '@/components/Charts';
 import { MovementAnim } from '@/components/MovementAnim';
-import { Body, Button, Card, EmptyState, Input, Label, LockedCard, Mono, PressScale, Reveal, Row, Screen, Sheet, Stat, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, Chip, EmptyState, Input, Label, LockedCard, Mono, PressScale, Reveal, Row, Screen, Sheet, Stat, Tag, Title } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { deleteExerciseMedia, pickExerciseMedia, saveExerciseMedia, useExerciseMedia, type ExerciseMedia as ExerciseMediaRow } from '@/lib/exerciseMedia';
@@ -32,6 +32,8 @@ export default function ExerciseScreen() {
   // Koçun animasyonu ücretli üyelere ve koça gösterilir; diğerleri çizim animasyonunu görür.
   const { media, view, hasVideo } = useExerciseMedia(ex?.id, isCoach || tier !== 'free');
   const [animWidth, setAnimWidth] = useState(0);
+  // Videosu olmayan harekette önce parlayan kaslar; hareketin çizimi bir dokunuş ötede.
+  const [showMove, setShowMove] = useState(false);
 
   if (!ex) {
     return (
@@ -93,10 +95,20 @@ export default function ExerciseScreen() {
               {/* Koçun videosu kartın tüm genişliğini kullanır. */}
               {view ? (
                 animWidth > 0 && <ExerciseMediaView url={view.source} kind={view.kind} size={animWidth - 2} height={Math.round(animWidth * 0.8)} />
-              ) : (
+              ) : showMove ? (
                 <MovementAnim pattern={ex.pattern} exerciseId={ex.id} size={300} />
+              ) : (
+                <View style={{ paddingVertical: spacing.md }}>
+                  <MuscleFigure primary={ex.primary} secondary={ex.secondary} size={300} />
+                </View>
               )}
             </View>
+            {!view && (
+              <Row gap={spacing.sm} style={{ justifyContent: 'center', marginTop: spacing.sm }}>
+                <Chip label="Kaslar" active={!showMove} onPress={() => setShowMove(false)} />
+                <Chip label="Animasyon" active={showMove} onPress={() => setShowMove(true)} />
+              </Row>
+            )}
             {hasVideo && !view && tier === 'free' && !isCoach && (
               <PressLink onPress={() => router.push('/plans')}>Koçun hazırladığı gerçek hareket videosu Pro üyelerde açılır →</PressLink>
             )}
@@ -107,7 +119,7 @@ export default function ExerciseScreen() {
           <Reveal index={2}>
             <Card>
               <Label>Çalışan kaslar</Label>
-              <BodyMap primary={ex.primary} secondary={ex.secondary} height={230} />
+              {(!!view || showMove) && <BodyMap primary={ex.primary} secondary={ex.secondary} height={230} />}
               <Row gap={spacing.md} style={{ justifyContent: 'center' }}>
                 <Row gap={8}>
                   <View style={[styles.dot, { backgroundColor: colors.accentBright }]} />

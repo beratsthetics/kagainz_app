@@ -1,5 +1,7 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
 export const EN: Record<string, string> = {
+  "Animasyon": "Animation",
+  "Kaslar": "Muscles",
   "Önünde": "Ahead",
   "Arkanda": "Behind",
   "Arkanda kimse yok": "No one behind you",

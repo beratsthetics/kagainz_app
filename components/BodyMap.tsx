@@ -1,11 +1,12 @@
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, View } from 'react-native';
 import { type BodyPart, type Slug } from 'react-native-body-highlighter';
 import { bodyBack } from 'react-native-body-highlighter/dist/assets/bodyBack';
 import { bodyFront } from 'react-native-body-highlighter/dist/assets/bodyFront';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/T';
 
-import { fonts } from '@/constants/theme';
+import { fonts, spacing } from '@/constants/theme';
 import type { Muscle } from '@/lib/exercises';
 import { useColors } from '@/lib/theme';
 
@@ -115,6 +116,85 @@ export function BodyMap({
         {figure(bodyBack, colors(BACK), '724 0 724 1448')}
         {label('Arka')}
       </View>
+    </View>
+  );
+}
+
+// Ana kasın arkadan göründüğü hareketlerde tek figür arka yüzü gösterir.
+const BACK_FIRST: Muscle[] = ['rear_delts', 'triceps', 'traps', 'lats', 'lower_back', 'glutes', 'hamstrings', 'calves'];
+const LOWER: Muscle[] = ['glutes', 'quads', 'hamstrings', 'adductors', 'calves'];
+
+const paths = (p: BodyPart) => [...(p.path?.common ?? []), ...(p.path?.left ?? []), ...(p.path?.right ?? [])];
+
+// Videosu olmayan hareketin görseli: çalışan kaslar parlar. Küçük boyda ilgili gövde yarısına yakınlaşır;
+// büyük boyda ön ve arka yan yana durur ve ana kas nabız gibi atar.
+export function MuscleFigure({ primary, secondary = [], size }: { primary: Muscle[]; secondary?: Muscle[]; size: number }) {
+  const c = useColors();
+  const big = size >= 160;
+  const [pulse] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!big) return;
+    let loop: Animated.CompositeAnimation | null = null;
+    let gone = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (reduce || gone) return;
+      const step = (toValue: number) => Animated.timing(pulse, { toValue, duration: 900, useNativeDriver: Platform.OS !== 'web' });
+      loop = Animated.loop(Animated.sequence([step(0.6), step(1)]));
+      loop.start();
+    });
+    return () => {
+      gone = true;
+      loop?.stop();
+    };
+  }, [big, pulse]);
+
+  const back = BACK_FIRST.includes(primary[0]);
+  const lower = LOWER.includes(primary[0]);
+  const height = big ? size : size * 0.94;
+
+  function figure(isBack: boolean) {
+    const map = isBack ? BACK : FRONT;
+    const main = new Set(primary.map((m) => map[m]));
+    const help = new Set(secondary.map((m) => map[m]));
+    const parts = isBack ? bodyBack : bodyFront;
+    const x = isBack ? 724 : 0;
+    const viewBox = big ? `${x} 0 724 1448` : `${x + 62} ${lower ? 660 : 180} 600 ${lower ? 720 : 600}`;
+    const width = big ? height / 2 : height;
+    return (
+      <View style={{ width, height }}>
+        <Svg viewBox={viewBox} width={width} height={height}>
+          {parts.flatMap((p) =>
+            paths(p).map((d) => (
+              <Path key={d} d={d} fill={p.slug && help.has(p.slug) ? `${c.accent}88` : c.surfaceHigh} stroke={c.textDim} strokeOpacity={0.35} strokeWidth={big ? 2 : 4} />
+            )),
+          )}
+        </Svg>
+        <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: pulse }}>
+          <Svg viewBox={viewBox} width={width} height={height}>
+            {parts
+              .filter((p) => p.slug && main.has(p.slug))
+              .flatMap((p) =>
+                paths(p).map((d) => (
+                  // Geniş yarı saydam kenar kasın çevresinde ışıma verir.
+                  <Path key={d} d={d} fill={c.accentBright} stroke={c.accentBright} strokeOpacity={0.3} strokeWidth={big ? 16 : 10} strokeLinejoin="round" />
+                )),
+              )}
+          </Svg>
+        </Animated.View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.lg, width: big ? undefined : size, height: size, overflow: 'hidden' }}>
+      {big ? (
+        <>
+          {figure(false)}
+          {figure(true)}
+        </>
+      ) : (
+        figure(back)
+      )}
     </View>
   );
 }
