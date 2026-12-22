@@ -1,4 +1,6 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
+import { EN_NUTRITION } from './i18n-en-nutrition';
+
 export const EN: Record<string, string> = {
   "BİLDİRİMLER": "NOTIFICATIONS",
   "Bildirimler, {0} yeni": "Notifications, {0} new",
@@ -23,6 +25,7 @@ export const EN: Record<string, string> = {
   "{0} kişilik grup · yükselmek için en az 3 kişi gerekir": "Group of {0} · promotion needs at least 3 people",
   "Pazar gecesine kadar puan almazsan {0} ligine düşersin. Bir antrenman yerini korur.": "Without points by Sunday night you drop to the {0} league. One workout keeps your place.",
   "Haftalık lig: 25 kişilik grup, ilk 5 yükselir (küçük grupta grubun üçte biri), son 5 düşer. Hafta boyunca hiç puan almayan bir lig düşer. Aylık sezon: ayın toplam puanı. Eşitlikte o puana önce ulaşan öne geçer.": "Weekly league: groups of 25, top 5 move up (a third of the group in small groups), bottom 5 move down. Anyone with no points all week drops a league. Monthly season: total points of the month. Ties go to whoever got there first.",
+  ...EN_NUTRITION,
   "Önünde": "Ahead",
   "Arkanda": "Behind",
   "Arkanda kimse yok": "No one behind you",
@@ -322,6 +325,8 @@ export const EN: Record<string, string> = {
   "Giriş yap →": "Sign in →",
   "Devam eden antrenman": "Workout in progress",
   "{0} set": "{0} sets",
+  "{0} set · {1} kg": "{0} sets · {1} kg",
+  "Benzer hareketler": "Similar exercises",
   "Beslenme": "Nutrition",
   "kcal kaldı": "kcal left",
   "Karb.": "Carbs",

@@ -15,11 +15,12 @@ import Animated, {
 
 import { AnimatedLogo } from '@/components/AnimatedLogo';
 import { AuthShell } from '@/components/AuthShell';
+import { GoalPath } from '@/components/GoalPath';
 import { Body, Button, Eyebrow, Hero, Input, PressScale, Row, Segmented, Stepper } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useDaily } from '@/lib/daily';
-import { ACTIVITY, calculateGoals, GOALS, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
+import { ACTIVITY, calculateGoals, GOALS, targetRange, weeklyPace, weeksToTarget, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
 import { dayKey, useStored } from '@/lib/store';
 import { redeemCode } from '@/lib/refcode';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -55,10 +56,15 @@ export default function Onboarding() {
   const [p, setP] = useState<BodyProfile>(body ?? { sex: 'male', age: 25, heightCm: 178, weightKg: 75, activity: 'moderate', goal: 'recomp' });
   const [days, setDays] = useState(() => DAYS.find((d) => d.activity === p.activity)?.days ?? 6);
   const goals = useMemo(() => calculateGoals(p), [p]);
+  // Hedef kilo yalnız yağ yakarken ve kas kazanırken sorulur; aralık sağlıklı sınırlarda kalır.
+  const range = targetRange(p);
+  const targetKg = range ? Math.min(range.max, Math.max(range.min, p.targetKg ?? range.start)) : undefined;
+  const weeks = targetKg != null ? weeksToTarget(p, targetKg, goals.kcal) : null;
+  const pace = Math.abs(weeklyPace(p, goals.kcal));
   const set = <K extends keyof BodyProfile>(k: K, v: BodyProfile[K]) => setP((prev) => ({ ...prev, [k]: v }));
 
   function finish(plans = false) {
-    setBody(p, goals);
+    setBody({ ...p, targetKg }, goals);
     setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: p.weightKg }].slice(-365));
     // Koçun 3-6 günlük şablonlarından uyanı (Pro ve üstünde görünür).
     if (days >= 3) setTemplateDays(days);
@@ -183,7 +189,21 @@ export default function Onboarding() {
                 <Text style={styles.value}>{days >= 3 ? tx('Haftada {0} gün', [days]) : 'Serbest'}</Text>
               </Metric>
             </PlanReveal>
-            <Body muted>{tx('Hedef: {0}. {1}', [tx(GOALS[p.goal].label), tx(GOALS[p.goal].hint)])}</Body>
+            {range && targetKg != null ? (
+              <View style={[styles.metrics, { paddingBottom: spacing.md }]}>
+                <Metric label="Hedef kilon">
+                  <Stepper value={targetKg} onChange={(v) => set('targetKg', v)} step={0.5} min={range.min} max={range.max} suffix="kg" />
+                </Metric>
+                {weeks != null && (
+                  <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
+                    <GoalPath from={p.weightKg} to={targetKg} weeks={weeks} />
+                    <Text style={styles.hint}>{tx('Haftada yaklaşık {0} kg. Tahmindir; kilonu girdikçe hedefin güncellenebilir.', [pace.toLocaleString(locale(), { maximumFractionDigits: 1 })])}</Text>
+                  </View>
+                )}
+              </View>
+            ) : (
+              <Body muted>{tx('Hedef: {0}. {1}', [tx(GOALS[p.goal].label), tx(GOALS[p.goal].hint)])}</Body>
+            )}
             {tier === 'free' && (
               <View style={styles.pitch}>
                 <Text style={styles.choiceTitle}>Pro ile bu plan seninle büyür</Text>

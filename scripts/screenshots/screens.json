@@ -69,6 +69,16 @@
     "path": "/compare?previewTier=pro"
   },
   {
+    "name": "hareket-sayfasi",
+    "path": "/exercise/squat",
+    "height": 2100
+  },
+  {
+    "name": "antrenman-gecmisi",
+    "path": "/workout/history",
+    "height": 1100
+  },
+  {
     "name": "paketler",
     "path": "/plans"
   },

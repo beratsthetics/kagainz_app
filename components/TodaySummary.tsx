@@ -39,6 +39,8 @@ export function TodaySummary() {
   const kcal = remaining(totals.kcal, goals.kcal);
   const trainedToday = history.some((s) => s.endedAt && dayKey(new Date(s.endedAt)) === today);
   const restDay = !isTrainingDay(program);
+  // Ücretsiz üyenin belli günü yok; dinlenme yerine sıradaki antrenmanı gösterilir.
+  const freeStart = !hasFeature(tier, 'training_programs') && !assigned;
   const liters = (glasses: number) => n((glasses * GLASS_ML) / 1000);
 
   // Antrenman kutusu: bugünün durumu ve bir sonraki adım, kısaltmadan.
@@ -46,13 +48,13 @@ export function TodaySummary() {
     ? { value: tx('Tamamlandı'), note: tx('Bugünkü antrenman bitti') }
     : active
       ? { value: tx('Sürüyor'), note: tx('{0} set yapıldı · devam et', [doneSets(active)]) }
-      : restDay
+      : restDay && !freeStart
         ? { value: tx('Dinlenme'), note: tx('Bugün dinlenme günü') }
-        : { value: tx(todayFocus()), note: tx('Antrenman günü · başla') };
+        : { value: tx(todayFocus()), note: tx(freeStart ? 'Sıradaki antrenman' : 'Antrenman günü · başla') };
 
   // Ücretsiz üye örnek programı değil başlangıç programının sıradaki gününü yapar.
   function todayFocus() {
-    if (!hasFeature(tier, 'training_programs') && !assigned) {
+    if (freeStart) {
       const s = starterProgress(history);
       return s.next ? starterDay(s.next, s.week).focus : 'Serbest antrenman';
     }

@@ -10,6 +10,7 @@ import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 
 import { AppSplash } from '@/components/AppSplash';
+import { RestWatcher } from '@/components/RestWatcher';
 import { WelcomeTasks } from '@/components/WelcomeTasks';
 import { AccountPrompt } from '@/components/AccountPrompt';
 import { askAccount } from '@/lib/guestGate';
@@ -152,6 +153,8 @@ function Navigation() {
         <Stack.Screen name="food/scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="workout/index" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="workout/summary" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="workout/history" options={{ title: translate('GEÇMİŞ') }} />
+        <Stack.Screen name="workout/edit" options={{ title: translate('ANTRENMANI DÜZENLE') }} />
         <Stack.Screen name="library" options={{ title: translate('HAREKETLER') }} />
         <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
         <Stack.Screen name="profile" options={{ title: translate('PROFİL') }} />
@@ -188,6 +191,7 @@ function Navigation() {
         <Stack.Screen name="legal/privacy" options={{ title: translate('GİZLİLİK POLİTİKASI') }} />
         <Stack.Screen name="legal/terms" options={{ title: translate('KULLANIM ŞARTLARI') }} />
       </Stack>
+      <RestWatcher />
       <WelcomeTasks />
       <AccountPrompt />
       <AppSplash ready={!loading} />
