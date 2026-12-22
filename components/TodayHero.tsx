@@ -10,27 +10,42 @@ import { useAuth } from '@/lib/auth';
 import { exerciseById } from '@/lib/exercises';
 import { locale, tx } from '@/lib/i18n';
 import { estimateMinutes, isTrainingDay, todaysDayIndex, WEEKDAYS, type ProgramDay } from '@/lib/program';
+import { setText } from '@/lib/setFormat';
+import { dayDative, STARTER_WEEKS, starterDay, starterProgress } from '@/lib/starter';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { dayKey } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
-import { doneSets, isWorking, suggestNext, useWorkouts, workoutMeta, type SetLog } from '@/lib/workouts';
+import { bestSets, repStep, targetReps } from '@/lib/workoutMath';
+import { doneSets, setKind, suggestNext, useWorkouts, workoutMeta, type SetLog } from '@/lib/workouts';
 
 const PLAY: IconName = { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' };
+
+// "Squat, bench press, shoulder press ve 2 hareket daha · ~35 dk"
+function dayLine(day: ProgramDay) {
+  const names = day.exercises
+    .slice(0, 3)
+    .map((e) => exerciseById(e.exerciseId)?.trName)
+    .filter((n): n is string => !!n)
+    .map((n) => tx(n))
+    .join(', ');
+  const rest = day.exercises.length - 3;
+  return `${rest > 0 ? tx('{0} ve {1} hareket daha', [names, rest]) : names} · ${tx('~{0} dk', [estimateMinutes(day)])}`;
+}
 
 // İlk ilerleme önerisi: geçen seferki en ağır set ve bugün denenecek kilo ya da tekrar.
 function overloadHint(day: ProgramDay, lastSetsFor: (id: string) => SetLog[] | null) {
   for (const e of day.exercises) {
     const ex = exerciseById(e.exerciseId);
     const prev = lastSetsFor(e.exerciseId);
-    const next = suggestNext(prev, e.reps, ex?.equipment);
-    if (!ex || !prev || !next || next.reason === 'same') continue;
-    const top = prev.filter((s) => isWorking(s) && s.kg != null && s.reps != null).reduce<SetLog | null>((b, s) => (!b || s.kg! > b.kg! ? s : b), null);
-    if (!top) continue;
-    const kg = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 1 });
-    return next.reason === 'up'
-      ? { lead: tx('{0}: geçen sefer {1} kg × {2}. Bugün', [tx(ex.trName), kg(top.kg!), top.reps]), value: tx('{0} kg dene.', [kg(next.kg)]) }
-      : { lead: tx('{0}: {1} kg ile bugün', [tx(ex.trName), kg(next.kg)]), value: tx('{0} tekrar dene.', [next.reps]) };
+    const kind = setKind(ex);
+    const next = suggestNext(prev, targetReps(kind, e.reps), ex?.equipment, repStep(kind));
+    const last = bestSets(prev ?? [])?.heaviest;
+    if (!ex || !last || !next || next.reason === 'same') continue;
+    return {
+      lead: tx('{0}: geçen sefer {1}. Bugün', [ex.trName, setText(e.exerciseId, last.kg!, last.reps!)]),
+      value: tx(next.reason === 'reps' ? 'her sette {0} dene.' : '{0} dene.', [setText(e.exerciseId, next.kg, next.reps)]),
+    };
   }
   return null;
 }
@@ -39,11 +54,12 @@ export function TodayHero() {
   const styles = useStyles();
   const colors = useColors();
   const { tier } = useAuth();
-  const { program, active, history, lastSetsFor } = useWorkouts();
+  const { program, assigned, active, history, lastSetsFor } = useWorkouts();
   const start = useStartWorkout();
+  const starter = starterProgress(history);
   const today = dayKey();
   const done = history.find((s) => s.endedAt && dayKey(new Date(s.endedAt)) === today);
-  const canTrain = hasFeature(tier, 'training_programs');
+  const canTrain = assigned || hasFeature(tier, 'training_programs');
   const day = program.days[todaysDayIndex(program)];
 
   let label = 'Bugünün tek işi';
@@ -54,7 +70,7 @@ export function TodayHero() {
   let cta = 'Antrenmana başla';
   let ctaIcon: IconName | undefined = PLAY;
   let outline = false;
-  let onPress = start;
+  let onPress = () => start();
   let extra: { label: string; onPress: () => void } | null = null;
 
   if (active) {
@@ -87,22 +103,24 @@ export function TodayHero() {
     cta = 'Yine de antrenman yap';
     outline = true;
   } else if (day && canTrain) {
-    const names = day.exercises
-      .slice(0, 3)
-      .map((e) => exerciseById(e.exerciseId)?.trName)
-      .filter((n): n is string => !!n)
-      .map((n) => tx(n))
-      .join(', ');
-    const rest = day.exercises.length - 3;
     side = tx('Program · Gün {0}/{1}', [program.days.indexOf(day) + 1, program.days.length]);
     title = tx('{0} günü', [tx(day.focus)]);
-    body = `${rest > 0 ? tx('{0} ve {1} hareket daha', [names, rest]) : names} · ${tx('~{0} dk', [estimateMinutes(day)])}`;
+    body = dayLine(day);
     hint = overloadHint(day, lastSetsFor);
+  } else if (starter.next) {
+    // Ücretsiz üye: başlangıç programının sıradaki günü tek dokunuşta başlar.
+    const d = starterDay(starter.next, starter.week);
+    side = tx('Başlangıç programı · hafta {0}/{1}', [starter.week, STARTER_WEEKS]);
+    title = d.focus;
+    body = dayLine(d);
+    hint = overloadHint(d, lastSetsFor);
+    cta = tx(`${dayDative(starter.next)} başla`);
+    extra = { label: 'Serbest antrenman başlat', onPress: () => start(true) };
   } else {
     title = 'Serbest antrenman';
-    body = 'Programlar Pro ile açılır. Ücretsiz başlangıç programı ve hareket kütüphanesi Antrenman sekmesinde.';
+    body = '4 haftalık başlangıç programını bitirdin. Serbest devam et ya da sana özel program oluştur.';
     cta = 'Serbest başla';
-    extra = { label: 'Başlangıç programına bak', onPress: () => router.push('/training') };
+    extra = { label: 'Sana özel program', onPress: () => router.push('/program-wizard') };
   }
 
   return (

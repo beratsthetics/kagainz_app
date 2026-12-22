@@ -1,7 +1,10 @@
 import { getLocales } from 'expo-localization';
 
-import { EN } from './i18n-en';
+import { EN as EN_BASE } from './i18n-en';
+import { EN_TRAINING } from './i18n-en-training';
 import { useStored } from './store';
+
+const EN: Record<string, string> = { ...EN_BASE, ...EN_TRAINING };
 
 // Dil desteği. Türkçe metin anahtarın kendisidir: tx('Kaydet') İngilizcede EN['Kaydet'] döner,
 // sözlükte yoksa Türkçe kalır. Değişkenli metinler {0}, {1} ile yazılır: tx('{0} gün', [5]).

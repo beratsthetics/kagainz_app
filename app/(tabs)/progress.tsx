@@ -9,18 +9,19 @@ import { BarChart, LineChart } from '@/components/Charts';
 import { Group, LinkRow } from '@/components/LinkList';
 import { ProfileButton } from '@/components/ProfileButton';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
-import { Body, Button, Card, EmptyState, Icon, Label, PressScale, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented } from '@/components/ui';
+import { Body, Button, Card, EmptyState, Icon, Label, PressScale, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, type IconName } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { loadHistory, useDaily, type DaySummary } from '@/lib/daily';
 import { exerciseById, GROUPS, MUSCLES, type Muscle, type MuscleGroup } from '@/lib/exercises';
 import { locale, tx } from '@/lib/i18n';
 import { BADGES, useProgress } from '@/lib/progress';
-import { activityGrid, goalProgress, recentRecords, weekSummary } from '@/lib/progressSummary';
-import { daysAgo } from '@/lib/store';
+import { activityGrid, goalProgress, paceInsight, proteinInsight, recentRecords, strengthInsight, weeklyCounts, weekSummary } from '@/lib/progressSummary';
+import { setText } from '@/lib/setFormat';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { weeklyRate, weightTrend } from '@/lib/weight';
+import { bestSets } from '@/lib/workoutMath';
 import { sessionVolume, useWorkouts } from '@/lib/workouts';
 
 const DAY_LETTERS = ['Pz', 'Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct'];
@@ -73,26 +74,67 @@ export default function ProgressScreen() {
 
   const week = useMemo(() => weekSummary(history.map((s) => ({ startedAt: s.startedAt, volume: s.volume ?? sessionVolume(s) }))), [history]);
   const grid = useMemo(() => activityGrid(activity), [activity]);
-  const prs = useMemo(() => recentRecords(records, 5), [records]);
+  const prs = useMemo(() => recentRecords(records, 3), [records]);
 
-  const weekly = useMemo(() => {
-    // Son 8 haftanın antrenman sayısı.
-    return Array.from({ length: 8 }, (_, i) => {
-      const end = daysAgo(i * 7);
-      const start = daysAgo(i * 7 + 7);
-      const count = history.filter((s) => {
-        const t = new Date(s.startedAt);
-        return t > start && t <= end;
-      }).length;
-      return { label: i === 0 ? tx('Bu') : `-${i}`, title: i === 0 ? tx('Bu hafta') : tx('{0} hafta önce', [i]), count };
-    }).reverse();
-  }, [history]);
+  // Son 8 haftanın antrenman sayısı.
+  const weekly = useMemo(
+    () =>
+      weeklyCounts(history.map((s) => s.startedAt), 8).map((count, i) => {
+        const back = 7 - i;
+        return { label: back === 0 ? tx('Bu') : `-${back}`, title: back === 0 ? tx('Bu hafta') : tx('{0} hafta önce', [back]), count };
+      }),
+    [history],
+  );
 
   const volume = useMemo(() => weeklySets(), [weeklySets]);
   const byGroup = GROUPS.map((g) => ({
     g,
     sets: (Object.entries(volume) as [Muscle, number][]).filter(([m]) => MUSCLES[m].group === g).reduce((a, [, v]) => a + v, 0),
   }));
+  const lowGroup = byGroup.reduce((a, b) => (b.sets < a.sets ? b : a));
+
+  // Özet: grafiklerin ne söylediği, en fazla üç cümle.
+  const pace = useMemo(() => paceInsight(history.map((s) => s.startedAt)), [history]);
+  const strength = useMemo(
+    () =>
+      strengthInsight(
+        history.flatMap((s) => s.exercises.map((e) => ({ exerciseId: e.exerciseId, at: s.startedAt, e1rm: bestSets(e.sets)?.bestE ?? 0 }))),
+      ),
+    [history],
+  );
+  const protein = proteinInsight(days.slice(-7).map((d) => d.totals.protein), goals.protein);
+  const insights: { icon: IconName; color: string; text: string }[] = [];
+  if (strength)
+    insights.push({
+      icon: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' },
+      color: colors.gold,
+      text: tx('{0} güçleniyor: tahmini 1RM {1} haftada {2} kg → {3} kg.', [exerciseById(strength.exerciseId)?.trName ?? '', strength.weeks, n0(strength.from), n0(strength.to)]),
+    });
+  if (pace)
+    insights.push({
+      icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
+      color: colors.accentBright,
+      text:
+        pace.before == null
+          ? tx('Son 4 haftada ortalama haftada {0} antrenman yaptın.', [n1(pace.perWeek)])
+          : pace.perWeek > pace.before
+            ? tx('Tempon artıyor: haftada {0} antrenman, önceki 4 haftada {1} idi.', [n1(pace.perWeek), n1(pace.before)])
+            : pace.perWeek < pace.before
+              ? tx('Haftada {0} antrenman yapıyorsun, önceki 4 haftada {1} idi.', [n1(pace.perWeek), n1(pace.before)])
+              : tx('Tempon sabit: haftada {0} antrenman.', [n1(pace.perWeek)]),
+    });
+  if (protein)
+    insights.push({
+      icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
+      color: colors.protein,
+      text:
+        protein.hit === protein.logged
+          ? tx('Protein hedefini kayıtlı {0} günün hepsinde tuttun.', [protein.logged])
+          : protein.gap > 0
+            ? tx('Protein hedefi {0} günün {1} gününde tuttu, ortalama {2} g eksik kalıyor.', [protein.logged, protein.hit, protein.gap])
+            : tx('Protein hedefi {0} günün {1} gününde tuttu.', [protein.logged, protein.hit]),
+    });
+
   const maxGroup = Math.max(10, ...byGroup.map((x) => x.sets));
 
   const header = (
@@ -135,6 +177,20 @@ export default function ProgressScreen() {
     <Screen>
       {header}
 
+      {insights.length > 0 && (
+        <Reveal index={1}>
+          <Card>
+            <Label>Kısaca</Label>
+            {insights.map((x) => (
+              <Row key={x.text} gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
+                <Icon name={x.icon} size={17} color={x.color} />
+                <Text raw style={styles.insight}>{x.text}</Text>
+              </Row>
+            ))}
+          </Card>
+        </Reveal>
+      )}
+
       {/* Kilo ve hedef: büyük sayı 7 günlük ortalama; hedef varsa başlangıç → şimdi → hedef. */}
       <Reveal index={1}>
         <Card>
@@ -169,7 +225,7 @@ export default function ProgressScreen() {
               <ProgressBar value={goal.pct} color={goal.done ? colors.success : colors.accent} height={8} />
               <Row style={{ justifyContent: 'space-between' }} gap={spacing.sm}>
                 <Body raw style={{ flex: 1, fontSize: 13 }}>{goalLine}</Body>
-                <Text raw style={[styles.pct, { color: goal.done ? colors.success : colors.accentBright }]}>{`%${Math.round(goal.pct * 100)}`}</Text>
+                <Text raw style={[styles.pct, { color: goal.done ? colors.success : colors.accentBright }]}>{tx('%{0}', [Math.round(goal.pct * 100)])}</Text>
               </Row>
             </View>
           )}
@@ -194,7 +250,7 @@ export default function ProgressScreen() {
             </View>
             {target == null && (
               <View style={{ flex: 1 }}>
-                <Button title="Hedef kilo belirle" variant="outline" onPress={() => router.push('/goals')} />
+                <Button title="Hedef kilo" variant="outline" onPress={() => router.push('/goals')} />
               </View>
             )}
           </Row>
@@ -227,9 +283,11 @@ export default function ProgressScreen() {
               tint={colors.protein}
             />
           </Row>
-          <Body muted raw style={{ fontSize: 12 }}>
-            {tx('Beslenme ortalaması son 7 günde kayıt girdiğin {0} günden.', [last7.length])}
-          </Body>
+          {last7.length > 0 && (
+            <Body muted raw style={{ fontSize: 12 }}>
+              {tx('Beslenme ortalaması son 7 günde kayıt girdiğin {0} günden.', [last7.length])}
+            </Body>
+          )}
         </Card>
       </Reveal>
 
@@ -346,7 +404,7 @@ export default function ProgressScreen() {
                     <Text numberOfLines={1} style={styles.prName}>{ex ? ex.trName : r.exerciseId}</Text>
                     <Body muted raw style={{ fontSize: 12 }}>{shortDate(new Date(r.at))}</Body>
                   </View>
-                  <Text raw style={styles.prValue}>{`${n1(r.kg)} kg × ${r.reps}`}</Text>
+                  <Text raw style={styles.prValue}>{setText(r.exerciseId, r.kg, r.reps)}</Text>
                 </PressScale>
               );
             })
@@ -382,6 +440,11 @@ export default function ProgressScreen() {
               {byGroup.map(({ g, sets }) => (
                 <GroupRow key={g} g={g} sets={sets} max={maxGroup} />
               ))}
+              {lowGroup.sets < 10 && history.length > 0 && (
+                <Body raw style={{ fontSize: 14 }}>
+                  {tx('En az çalışan bölgen {0}: son 7 günde {1} set.', [tx(lowGroup.g), Math.round(lowGroup.sets)])}
+                </Body>
+              )}
               <Body muted style={{ fontSize: 12 }}>
                 Son 7 gün. Kas grubu başına haftada 10-20 set çoğu kişi için iyi bir aralık.
               </Body>
@@ -464,6 +527,7 @@ const useStyles = makeStyles((colors) => ({
   goal: { gap: 10, padding: spacing.md, borderRadius: 14, backgroundColor: colors.sheen, borderWidth: 1, borderColor: colors.border },
   goalValue: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
   pct: { fontFamily: fonts.bodyBold, fontSize: 15 },
+  insight: { flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.text },
   smallLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   mini: { flex: 1, gap: 4, padding: spacing.sm + 2, borderRadius: 14, backgroundColor: colors.sheen, borderWidth: 1, borderColor: colors.border },
   miniValue: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },

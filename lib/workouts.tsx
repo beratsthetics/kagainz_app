@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, typ
 import { useAuth } from './auth';
 import { useCelebrate } from './celebrate';
 import { loadCatalog } from './exerciseCatalog';
-import { exerciseById, MUSCLES, type Equipment, type Muscle } from './exercises';
+import { exerciseById, MUSCLES, type Muscle } from './exercises';
 import { cancelNotification, scheduleRestDone } from './notifications';
 import { endRestActivity, startRestActivity } from './restActivity';
 import { DEFAULT_PROGRAM, type Program, type ProgramDay } from './program';
@@ -12,15 +12,15 @@ import { daysAgo, useStored } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { tx } from './i18n';
 import { finishTime, sessionMinutes } from './duration';
+import { setText } from './setFormat';
+import {
+  applyRecords, bestSets, doneSets, isWorking, moveBy, removeAt, repairRecords, repStep, sessionVolume, setKind, suggestNext, targetReps,
+  type ExerciseLog, type PR, type Record_, type SetLog, type Suggestion,
+} from './workoutMath';
 
-// type yoksa normal set. Isınma setleri hacme, rekora ve ilerleme önerisine sayılmaz.
-export type SetType = 'warmup' | 'drop' | 'failure';
-export type SetLog = { kg: number | null; reps: number | null; done: boolean; type?: SetType; rpe?: number };
-// superset: bu hareket bir sonrakiyle süperset; aralarında dinlenme sayacı başlamaz.
-export type ExerciseLog = { exerciseId: string; target?: { sets: number; reps: string }; sets: SetLog[]; superset?: boolean };
+export { doneSets, e1rm, isWorking, sessionVolume, setKind, suggestNext } from './workoutMath';
+export type { ExerciseLog, PR, Record_, SetKind, SetLog, SetType, Suggestion } from './workoutMath';
 
-export const isWorking = (s: SetLog) => s.type !== 'warmup';
-export type PR = { exerciseId: string; kg: number; reps: number; e1rm: number; kind: 'weight' | 'e1rm' };
 export type Session = {
   id: string;
   title: string;
@@ -34,25 +34,6 @@ export type Session = {
   // Başlangıç programının hangi günü (A/B/C); serbest ve kişisel programda boş.
   starter?: string;
 };
-export type Record_ = { kg: number; reps: number; e1rm: number; at: string };
-
-// Tahmini 1 tekrar maksimum (Epley).
-export function e1rm(kg: number, reps: number) {
-  if (!kg || !reps) return 0;
-  return reps === 1 ? kg : Math.round(kg * (1 + reps / 30) * 10) / 10;
-}
-
-export function sessionVolume(s: Session) {
-  return s.exercises.reduce(
-    (n, e) => n + e.sets.reduce((m, set) => m + (set.done && isWorking(set) ? (set.kg ?? 0) * (set.reps ?? 0) : 0), 0),
-    0,
-  );
-}
-
-export function doneSets(s: Session) {
-  return s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
-}
-
 export type WorkoutMeta = {
   title: string;
   minutes: number;
@@ -72,10 +53,10 @@ export function workoutMeta(s: Session): WorkoutMeta {
     sets: doneSets(s),
     volume: Math.round(s.volume ?? 0),
     exercises: s.exercises.map((e) => {
-      const best = e.sets.reduce<SetLog | undefined>((b, x) => (!b || (x.kg ?? 0) > (b.kg ?? 0) ? x : b), undefined);
-      return { name: exerciseById(e.exerciseId)?.trName ?? e.exerciseId, best: best ? tx('{0} kg × {1}', [best.kg ?? 0, best.reps ?? 0]) : '–' };
+      const best = bestSets(e.sets)?.heaviest;
+      return { name: exerciseById(e.exerciseId)?.trName ?? e.exerciseId, best: best ? setText(e.exerciseId, best.kg!, best.reps!) : '–' };
     }),
-    prs: (s.prs ?? []).map((p) => tx('{0}: {1} kg × {2}', [exerciseById(p.exerciseId)?.trName, p.kg, p.reps])),
+    prs: (s.prs ?? []).map((p) => `${exerciseById(p.exerciseId)?.trName ?? p.exerciseId}: ${setText(p.exerciseId, p.kg, p.reps)}`),
     heat: s.exercises.reduce<Partial<Record<Muscle, number>>>((h, e) => {
       const ex = exerciseById(e.exerciseId);
       const n = e.sets.filter((x) => x.done && isWorking(x)).length;
@@ -110,6 +91,18 @@ type WorkoutState = {
   addSet: (ei: number) => void;
   removeSet: (ei: number, si: number) => void;
   toggleSuperset: (ei: number) => void;
+  // Listenin başına (son ısınmanın altına) bir ısınma seti ekler.
+  addWarmup: (ei: number) => void;
+  // Hareketi yerinde değiştirir; hedef korunur, yapılmış setler silinmez.
+  swapExercise: (ei: number, exerciseId: string) => void;
+  moveExercise: (ei: number, delta: -1 | 1) => void;
+  // Harekete özel kalıcı not (koltuk ayarı gibi) ve dinlenme süresi.
+  prefs: Record<string, ExercisePref>;
+  setPref: (exerciseId: string, patch: Partial<ExercisePref>) => void;
+  // Geçmişteki antrenmanı düzeltir, siler ya da aynı hareketlerle yeniden başlatır.
+  editSession: (id: string, exercises: ExerciseLog[]) => void;
+  deleteSession: (id: string) => void;
+  repeatSession: (s: Session) => void;
   finish: () => Session | null;
   discard: () => void;
   lastSetsFor: (exerciseId: string) => SetLog[] | null;
@@ -120,6 +113,7 @@ type WorkoutState = {
   setRestSeconds: (n: number) => void;
 };
 
+export type ExercisePref = { note?: string; rest?: number };
 export type ProgramChoice = number | 'own' | null;
 
 const WorkoutContext = createContext<WorkoutState | null>(null);
@@ -128,36 +122,9 @@ function emptySets(n: number): SetLog[] {
   return Array.from({ length: Math.max(1, n) }, () => ({ kg: null, reps: null, done: false }));
 }
 
-export type Suggestion = { kg: number; reps: number; reason: 'up' | 'reps' | 'same' };
-
-// Hedef aralığı: "6-8" -> [6, 8], "10" -> [10, 10]. Sayı yoksa null.
-function repRange(target?: string): [number, number] | null {
-  const m = target?.match(/(\d+)\s*(?:-\s*(\d+))?/);
-  if (!m) return null;
-  const lo = Number(m[1]);
-  return [lo, m[2] ? Number(m[2]) : lo];
-}
-
-const STEP_KG: Partial<Record<Equipment, number>> = { Barbell: 2.5, Smith: 2.5, Dumbbell: 2.5, Makine: 5, Kablo: 5 };
-
-// Çift ilerleme: geçen sefer en ağır kiloda her çalışma seti aralığın üstüne ulaştıysa kilo artar ve tekrar
-// aralığın altına iner; hepsi en az alt sınırdaysa bir tekrar eklenir; değilse aynı kiloda kalınır.
-export function suggestNext(prev: SetLog[] | null, target?: string, equipment?: Equipment): Suggestion | null {
-  const range = repRange(target);
-  const working = (prev ?? []).filter((s) => isWorking(s) && s.type !== 'drop' && s.kg != null && s.reps != null);
-  if (!range || !working.length) return null;
-  const [lo, hi] = range;
-  const top = Math.max(...working.map((s) => s.kg!));
-  const reps = working.filter((s) => s.kg === top).map((s) => s.reps!);
-  const step = equipment ? STEP_KG[equipment] : undefined;
-  if (reps.every((r) => r >= hi)) return step ? { kg: top + step, reps: lo, reason: 'up' } : { kg: top, reps: hi + 1, reason: 'reps' };
-  if (reps.every((r) => r >= lo)) return { kg: top, reps: Math.min(hi, Math.min(...reps) + 1), reason: 'reps' };
-  return { kg: top, reps: lo, reason: 'same' };
-}
-
 // Setler geçen seferin kilo ve tekrarıyla dolu gelir; ilerleme önerisi varsa çalışma setleri ondan dolar.
 // Geçmiş yoksa tekrar hedefin alt sınırıdır ("8-10" -> 8). Üye çoğu zaman sadece ✓'ye basar.
-function prefilledSets(n: number, prev: SetLog[] | null, targetReps?: string, next?: Suggestion | null): SetLog[] {
+function prefilledSets(n: number, prev: SetLog[] | null, targetReps?: string, next?: Suggestion | null, noLoad = false): SetLog[] {
   const target = targetReps ? parseInt(targetReps, 10) : NaN;
   const warmups: SetLog[] = (prev ?? []).filter((s) => !isWorking(s)).map((p) => ({ kg: p.kg, reps: p.reps, done: false, type: p.type }));
   const working = (prev ?? []).filter(isWorking);
@@ -166,7 +133,7 @@ function prefilledSets(n: number, prev: SetLog[] | null, targetReps?: string, ne
     ...emptySets(n).map((s, i): SetLog => {
       const p = working[i] ?? working[working.length - 1];
       if (next && p?.type !== 'drop') return { ...s, kg: next.kg, reps: next.reps };
-      return { ...s, kg: p?.kg ?? null, reps: p?.reps ?? (Number.isFinite(target) ? target : null), type: p?.type };
+      return { ...s, kg: p?.kg ?? (noLoad ? 0 : null), reps: p?.reps ?? (Number.isFinite(target) ? target : null), type: p?.type };
     }),
   ];
 }
@@ -175,7 +142,11 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const { session, tier, isCoach } = useAuth();
   const { markWorkout, bump } = useProgress();
   const celebrate = useCelebrate();
-  const [history, setHistory] = useStored<Session[]>('workouts', []);
+  const [stored, setHistory] = useStored<Session[]>('workouts', []);
+  // Silinen antrenmanlar kimliğiyle ayrıca tutulur: başka telefondaki kopya birleşince geri gelmesin.
+  const [deleted, setDeleted] = useStored<string[]>('workouts:deleted', []);
+  const history = useMemo(() => (deleted.length ? stored.filter((s) => !deleted.includes(s.id)) : stored), [stored, deleted]);
+  const [prefs, setPrefs] = useStored<Record<string, ExercisePref>>('exercise-prefs', {});
   const [active, setActive] = useStored<Session | null>('workout:active', null);
   const [records, setRecords] = useStored<Record<string, Record_>>('records', {});
   const [assignedProgram, setAssignedProgram] = useStored<Program | null>('program:assigned', null);
@@ -187,6 +158,8 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const [restSeconds, setRestSeconds] = useStored<number>('rest-seconds', 90);
   const restRef = useRef(rest);
   restRef.current = rest;
+  // Bildirim kurulurken dinlenme atlanır ya da süresi değişirse eski isteğin sonucu yok sayılır.
+  const restToken = useRef(0);
 
   // Koçun atadığı program varsa onu çek.
   useEffect(() => {
@@ -232,12 +205,23 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     [history],
   );
 
+  const setsFor = useCallback(
+    (exerciseId: string, n: number, reps?: string) => {
+      const ex = exerciseById(exerciseId);
+      const prev = lastSetsFor(exerciseId);
+      const kind = setKind(ex);
+      return prefilledSets(n, prev, reps, suggestNext(prev, reps, ex?.equipment, repStep(kind)), kind !== 'load');
+    },
+    [lastSetsFor],
+  );
+
   const mutate = useCallback(
     (fn: (s: Session) => Session) => setActive((prev) => (prev ? { ...fn(prev), lastActiveAt: new Date().toISOString() } : prev)),
     [setActive],
   );
 
   const stopRest = useCallback(() => {
+    restToken.current++;
     cancelNotification(restRef.current?.notificationId);
     endRestActivity();
     setRest(null);
@@ -245,6 +229,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
 
   const startRest = useCallback(
     async (seconds: number, name?: string) => {
+      const token = ++restToken.current;
       cancelNotification(restRef.current?.notificationId);
       // Süre ±15 sn değişince hareket adı önceki dinlenmeden kalır.
       const exercise = name ?? restRef.current?.exercise;
@@ -252,7 +237,9 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       setRest({ endsAt, total: seconds, notificationId: null, exercise });
       startRestActivity({ startedAt: Date.now(), endsAt, exercise: exercise ?? '', label: tx('Dinlenme') });
       const notificationId = await scheduleRestDone(seconds);
-      if (notificationId) setRest({ endsAt, total: seconds, notificationId, exercise });
+      if (!notificationId) return;
+      if (token !== restToken.current) return cancelNotification(notificationId);
+      setRest({ endsAt, total: seconds, notificationId, exercise });
     },
     [setRest],
   );
@@ -263,32 +250,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     const exercises = active.exercises
       .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done && s.kg != null && s.reps != null) }))
       .filter((e) => e.sets.length);
-    const prs: PR[] = [];
-    const nextRecords = { ...records };
-    const now = new Date().toISOString();
-    for (const e of exercises) {
-      const work = e.sets.filter(isWorking);
-      const best = work.reduce<SetLog | null>((b, s) => (!b || e1rm(s.kg!, s.reps!) > e1rm(b.kg!, b.reps!) ? s : b), null);
-      const heaviest = work.reduce<SetLog | null>((b, s) => (!b || s.kg! > b.kg! ? s : b), null);
-      const old = records[e.exerciseId];
-      if (!best || !heaviest) continue;
-      const bestE = e1rm(best.kg!, best.reps!);
-      // İlk kayıt rekor sayılmaz; bir önceki en iyiden ileri gitmek gerekir.
-      if (old && heaviest.kg! > old.kg) {
-        prs.push({ exerciseId: e.exerciseId, kg: heaviest.kg!, reps: heaviest.reps!, e1rm: e1rm(heaviest.kg!, heaviest.reps!), kind: 'weight' });
-      } else if (old && bestE > old.e1rm) {
-        prs.push({ exerciseId: e.exerciseId, kg: best.kg!, reps: best.reps!, e1rm: bestE, kind: 'e1rm' });
-      }
-      // Tarih sadece rekor ilerleyince değişir; "Rekorların" listesi son çalışılanı değil son kırılan rekoru gösterir.
-      const improved = !old || heaviest.kg! > old.kg || bestE > old.e1rm || (heaviest.kg! === old.kg && heaviest.reps! > old.reps);
-      nextRecords[e.exerciseId] = {
-        kg: Math.max(old?.kg ?? 0, heaviest.kg!),
-        // Aynı kiloda daha az tekrar yapılınca eski (daha iyi) tekrar korunur.
-        reps: !old || heaviest.kg! > old.kg ? heaviest.reps! : heaviest.kg! === old.kg ? Math.max(old.reps, heaviest.reps!) : old.reps,
-        e1rm: Math.max(old?.e1rm ?? 0, bestE),
-        at: improved || !old ? now : old.at,
-      };
-    }
+    const { prs, records: nextRecords } = applyRecords(exercises, records, new Date().toISOString());
     const done: Session = { ...active, exercises, endedAt: finishTime(active), prs };
     done.volume = sessionVolume(done);
     setActive(null);
@@ -301,7 +263,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       const first = prs[0];
       celebrate({
         title: prs.length > 1 ? tx('{0} yeni rekor', [prs.length]) : tx('Yeni rekor'),
-        subtitle: tx('{0}: {1} kg × {2}', [exerciseById(first.exerciseId)?.trName ?? '', first.kg, first.reps]),
+        subtitle: `${exerciseById(first.exerciseId)?.trName ?? ''}: ${setText(first.exerciseId, first.kg, first.reps)}`,
         emoji: '🏆',
       });
     }
@@ -331,17 +293,16 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
           startedAt: new Date().toISOString(),
           lastActiveAt: new Date().toISOString(),
           ...(day.starter ? { starter: day.starter } : {}),
-          exercises: day.exercises.map((e) => ({
-            exerciseId: e.exerciseId,
-            target: { sets: e.sets, reps: e.reps },
-            sets: prefilledSets(e.sets, lastSetsFor(e.exerciseId), e.reps, suggestNext(lastSetsFor(e.exerciseId), e.reps, exerciseById(e.exerciseId)?.equipment)),
-          })),
+          exercises: day.exercises.map((e) => {
+            const reps = targetReps(setKind(exerciseById(e.exerciseId)), e.reps);
+            return { exerciseId: e.exerciseId, target: { sets: e.sets, reps }, sets: setsFor(e.exerciseId, e.sets, reps) };
+          }),
         }),
       startEmpty: () =>
         setActive({ id: `${Date.now()}`, title: 'Serbest antrenman', startedAt: new Date().toISOString(), lastActiveAt: new Date().toISOString(), exercises: [] }),
       addExercise: (exerciseId) =>
-        mutate((s) => ({ ...s, exercises: [...s.exercises, { exerciseId, sets: prefilledSets(3, lastSetsFor(exerciseId)) }] })),
-      removeExercise: (index) => mutate((s) => ({ ...s, exercises: s.exercises.filter((_, i) => i !== index) })),
+        mutate((s) => ({ ...s, exercises: [...s.exercises, { exerciseId, sets: setsFor(exerciseId, 3) }] })),
+      removeExercise: (index) => mutate((s) => ({ ...s, exercises: removeAt(s.exercises, index) })),
       updateSet: (ei, si, patch) =>
         mutate((s) => ({
           ...s,
@@ -358,6 +319,68 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
             return { ...e, sets: [...e.sets, { kg: last?.kg ?? null, reps: last?.reps ?? null, done: false }] };
           }),
         })),
+      addWarmup: (ei) =>
+        mutate((s) => ({
+          ...s,
+          exercises: s.exercises.map((e, i) => {
+            if (i !== ei) return e;
+            const at = e.sets.filter((x) => !isWorking(x)).length;
+            const work = e.sets.find(isWorking);
+            // Başlangıç önerisi çalışma kilosunun yarısı, 2,5 kg'a yuvarlanır.
+            const kg = work?.kg ? Math.round(work.kg / 2 / 2.5) * 2.5 : work?.kg ?? null;
+            const sets = [...e.sets];
+            sets.splice(at, 0, { kg, reps: 10, done: false, type: 'warmup' });
+            return { ...e, sets };
+          }),
+        })),
+      swapExercise: (ei, exerciseId) =>
+        mutate((s) => ({
+          ...s,
+          exercises: s.exercises.flatMap((e, i) => {
+            if (i !== ei) return e;
+            // Yapılmış setler eski harekette kalır, yeni hareket kalan setlerle altına gelir.
+            const done = e.sets.filter((x) => x.done);
+            const total = e.target?.sets ?? e.sets.filter(isWorking).length;
+            const left = Math.max(1, total - done.filter(isWorking).length);
+            const next = { ...e, exerciseId, sets: setsFor(exerciseId, left, e.target?.reps) };
+            return done.length ? [{ ...e, sets: done, superset: undefined }, next] : next;
+          }),
+        })),
+      moveExercise: (ei, delta) => mutate((s) => ({ ...s, exercises: moveBy(s.exercises, ei, delta) })),
+      prefs,
+      setPref: (exerciseId, patch) => setPrefs((p) => ({ ...p, [exerciseId]: { ...p[exerciseId], ...patch } })),
+      editSession: (id, exercises) => {
+        const old = history.find((s) => s.id === id);
+        if (!old) return;
+        const next: Session = { ...old, exercises };
+        next.volume = sessionVolume(next);
+        // Artık geçerli olmayan rekor rozeti (yanlış yazılmış kilo) kalkar.
+        next.prs = old.prs?.filter((p) => exercises.some((e) => e.exerciseId === p.exerciseId && e.sets.some((x) => x.kg === p.kg && x.reps === p.reps)));
+        const list = history.map((s) => (s.id === id ? next : s));
+        setHistory((prev) => prev.map((s) => (s.id === id ? next : s)));
+        setRecords(repairRecords(records, old, list));
+      },
+      deleteSession: (id) => {
+        const old = history.find((s) => s.id === id);
+        if (!old) return;
+        const list = history.filter((s) => s.id !== id);
+        setDeleted((prev) => [...prev, id].slice(-200));
+        setHistory((prev) => prev.filter((s) => s.id !== id));
+        setRecords(repairRecords(records, old, list));
+      },
+      repeatSession: (s) =>
+        setActive({
+          id: `${Date.now()}`,
+          title: s.title,
+          startedAt: new Date().toISOString(),
+          lastActiveAt: new Date().toISOString(),
+          exercises: s.exercises.map((e) => ({
+            exerciseId: e.exerciseId,
+            ...(e.target ? { target: e.target } : {}),
+            ...(e.superset ? { superset: true } : {}),
+            sets: setsFor(e.exerciseId, e.sets.filter(isWorking).length, e.target?.reps),
+          })),
+        }),
       toggleSuperset: (ei) =>
         mutate((s) => ({ ...s, exercises: s.exercises.map((e, i) => (i !== ei ? e : { ...e, superset: !e.superset })) })),
       removeSet: (ei, si) =>
@@ -391,7 +414,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       restSeconds,
       setRestSeconds,
     }),
-    [assignedProgram, paid, templates, templateDays, setTemplateDays, ownProgram, setOwnProgram, history, active, records, rest, setActive, mutate, finish, stopRest, lastSetsFor, startRest, restSeconds, setRestSeconds],
+    [assignedProgram, paid, templates, templateDays, setTemplateDays, ownProgram, setOwnProgram, history, active, records, rest, setActive, setHistory, setDeleted, setRecords, prefs, setPrefs, mutate, finish, stopRest, lastSetsFor, setsFor, startRest, restSeconds, setRestSeconds],
   );
 
   return <WorkoutContext.Provider value={value}>{children}</WorkoutContext.Provider>;
