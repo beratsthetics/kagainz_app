@@ -23,6 +23,7 @@ export function CompetitionReveal({
   action,
   onAction,
   onClose,
+  calm,
 }: {
   color: string;
   emoji: string;
@@ -32,6 +33,8 @@ export function CompetitionReveal({
   action: string;
   onAction: () => void;
   onClose: () => void;
+  // Kaybedilen ya da berabere biten düello: konfeti yok.
+  calm?: boolean;
 }) {
   const colors = useColors();
   const s = useSharedValue(0);
@@ -48,7 +51,7 @@ export function CompetitionReveal({
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <Animated.View entering={FadeIn.duration(200)} style={[StyleSheet.absoluteFill, styles.back]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tx('Kapat')} />
-        {Array.from({ length: PIECES }, (_, i) => (
+        {!calm && Array.from({ length: PIECES }, (_, i) => (
           <Piece key={i} color={palette[i % palette.length]} />
         ))}
         <View style={styles.body} pointerEvents="box-none">
@@ -74,7 +77,7 @@ export function CompetitionReveal({
 }
 
 const styles = StyleSheet.create({
-  back: { backgroundColor: 'rgba(5,6,8,0.9)', alignItems: 'center', justifyContent: 'center' },
+  back: { backgroundColor: 'rgba(5,6,8,0.96)', alignItems: 'center', justifyContent: 'center' },
   body: { width: '100%', maxWidth: 420, alignItems: 'center', paddingHorizontal: spacing.lg, gap: 6 },
   medalBox: { width: 220, height: 220, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   glow: { position: 'absolute', width: 220, height: 220, borderRadius: 110 },

@@ -20,10 +20,15 @@ export const WEEK_CAP = 300;
 
 export type Zone = 'up' | 'down' | 'stay';
 
-// SQL league_zone ile aynı: ilk 5 ve puanı > 0 ise yükselir (Elmas hariç);
+// Bir gruptan yükselen kişi sayısı: en fazla 5 ve grubun en fazla üçte biri (0061). Küçük grupta herkes yükselmez.
+export function promoteSlots(size: number) {
+  return Math.min(ZONE, Math.floor(size / 3));
+}
+
+// SQL league_zone ile aynı (0061): yükselme sayısı içinde ve puanı > 0 ise yükselir (Elmas hariç);
 // Bronz dışında puanı 0 olan ya da 10+ kişilik ligde son 5'te olan düşer.
 export function zoneFor(rank: number, size: number, points: number, division: number): Zone {
-  if (division < 3 && rank <= ZONE && points > 0) return 'up';
+  if (division < 3 && rank <= promoteSlots(size) && points > 0) return 'up';
   if (division > 0 && (points === 0 || (size >= 10 && rank > size - ZONE))) return 'down';
   return 'stay';
 }

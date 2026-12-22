@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { duelState, rivalsOf, valueToPass, workoutsFor, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
+import { duelState, promoteSlots, rivalsOf, valueToPass, workoutsFor, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
 
 test('zoneFor: ilk 5 yükselir, puansız yükselmez, Elmas yükselmez', () => {
   assert.equal(zoneFor(1, 25, 120, 0), 'up');
@@ -104,4 +104,11 @@ test('valueToPass: eşitler atlanır, zirvede null', () => {
   assert.equal(valueToPass(rows), 4);
   assert.equal(valueToPass([{ value: 9, is_me: true }]), null);
   assert.equal(valueToPass([{ value: 9, is_me: false }]), null);
+});
+
+test('promoteSlots: küçük grupta herkes yükselmez', () => {
+  assert.deepEqual([1, 2, 3, 6, 15, 25].map(promoteSlots), [0, 0, 1, 2, 5, 5]);
+  assert.equal(zoneFor(1, 1, 5, 0), 'stay');
+  assert.equal(zoneFor(2, 5, 5, 0), 'stay');
+  assert.equal(zoneFor(2, 6, 5, 0), 'up');
 });
