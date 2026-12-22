@@ -137,7 +137,8 @@ export default function TrainingScreen() {
               {templates.map((d) => (
                 <Chip key={d} label={tx('{0} gün', [d])} active={templateDays === d} onPress={() => setTemplateDays(d)} />
               ))}
-              <Chip label="Sana özel program" onPress={() => router.push('/program-wizard')} />
+              {/* Üstteki davet kartı görünürken aynı düğme ikinci kez çıkmaz. */}
+              {intake && !refresh && <Chip label="Sana özel program" onPress={() => router.push('/program-wizard')} />}
               <Chip
                 label="Kendi programım"
                 active={templateDays === 'own'}

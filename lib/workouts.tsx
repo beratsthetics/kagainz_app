@@ -93,7 +93,7 @@ type WorkoutState = {
   toggleSuperset: (ei: number) => void;
   // Listenin başına (son ısınmanın altına) bir ısınma seti ekler.
   addWarmup: (ei: number) => void;
-  // Hareketi yerinde değiştirir; hedef ve set sayısı korunur.
+  // Hareketi yerinde değiştirir; hedef korunur, yapılmış setler silinmez.
   swapExercise: (ei: number, exerciseId: string) => void;
   moveExercise: (ei: number, delta: -1 | 1) => void;
   // Harekete özel kalıcı not (koltuk ayarı gibi) ve dinlenme süresi.
@@ -336,9 +336,15 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
       swapExercise: (ei, exerciseId) =>
         mutate((s) => ({
           ...s,
-          exercises: s.exercises.map((e, i) =>
-            i !== ei ? e : { ...e, exerciseId, sets: setsFor(exerciseId, e.target?.sets ?? Math.max(1, e.sets.filter(isWorking).length), e.target?.reps) },
-          ),
+          exercises: s.exercises.flatMap((e, i) => {
+            if (i !== ei) return e;
+            // Yapılmış setler eski harekette kalır, yeni hareket kalan setlerle altına gelir.
+            const done = e.sets.filter((x) => x.done);
+            const total = e.target?.sets ?? e.sets.filter(isWorking).length;
+            const left = Math.max(1, total - done.filter(isWorking).length);
+            const next = { ...e, exerciseId, sets: setsFor(exerciseId, left, e.target?.reps) };
+            return done.length ? [{ ...e, sets: done, superset: undefined }, next] : next;
+          }),
         })),
       moveExercise: (ei, delta) => mutate((s) => ({ ...s, exercises: moveBy(s.exercises, ei, delta) })),
       prefs,
