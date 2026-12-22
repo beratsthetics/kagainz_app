@@ -40,13 +40,44 @@ export function tdee(p: BodyProfile) {
 }
 
 // Hedef: kalori TDEE ± hedef farkı; protein kg başına; yağ kalorinin %25'i (en az 0,6 g/kg);
-// kalan kalori karbonhidrat.
+// kalan kalori karbonhidrat. Kalori açığı günlük alt sınırın (erkek 1500, kadın 1200) altına inmez.
+export const MIN_KCAL: Record<Sex, number> = { male: 1500, female: 1200 };
 export function calculateGoals(p: BodyProfile): Macros {
-  const kcal = Math.round((tdee(p) * (1 + GOALS[p.goal].kcalDelta)) / 10) * 10;
+  const spend = tdee(p);
+  const kcal = Math.round(Math.max(spend * (1 + GOALS[p.goal].kcalDelta), Math.min(MIN_KCAL[p.sex], spend)) / 10) * 10;
   const protein = Math.round(p.weightKg * GOALS[p.goal].proteinPerKg);
   const fat = Math.round(Math.max((kcal * 0.25) / 9, p.weightKg * 0.6));
   const carb = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, fat, carb };
+}
+
+// 1 kg vücut ağırlığı yaklaşık 7700 kcal.
+const KCAL_PER_KG = 7700;
+
+// Verilen kalori hedefinin haftalık kilo karşılığı (kg; eksi: kilo verme).
+export function weeklyPace(p: BodyProfile, kcal = calculateGoals(p).kcal): number {
+  return ((kcal - tdee(p)) * 7) / KCAL_PER_KG;
+}
+
+// Hedef kiloya bu tempoyla kaç hafta: hedefin yönü temponun yönüyle uyuşmuyorsa ya da fark yoksa null.
+export function weeksToTarget(p: BodyProfile, targetKg: number, kcal?: number): number | null {
+  const pace = weeklyPace(p, kcal);
+  const diff = targetKg - p.weightKg;
+  if (Math.abs(diff) < 0.5 || Math.abs(pace) < 0.05 || Math.sign(diff) !== Math.sign(pace)) return null;
+  return Math.max(1, Math.round(diff / pace));
+}
+
+// Hedef kilonun seçilebileceği aralık. Kilo verirken sağlıklı alt sınırın (boya göre BKİ 18,5) altı seçilemez;
+// aralık kalmıyorsa null döner ve hedef kilo sorulmaz.
+export function targetRange(p: BodyProfile): { min: number; max: number; start: number } | null {
+  const half = (n: number) => Math.round(n * 2) / 2;
+  if (p.goal === 'cut') {
+    const min = Math.max(35, Math.ceil(18.5 * (p.heightCm / 100) ** 2 * 2) / 2);
+    const max = p.weightKg - 1;
+    return max < min ? null : { min, max, start: Math.min(max, Math.max(min, half(p.weightKg * 0.93))) };
+  }
+  if (p.goal === 'bulk') return { min: p.weightKg + 1, max: Math.min(250, p.weightKg + 30), start: half(p.weightKg * 1.04 + 0.5) };
+  return null;
 }
 
 // Günlük su hedefi: kg başına 35 ml, 250 ml'lik bardak sayısı olarak.

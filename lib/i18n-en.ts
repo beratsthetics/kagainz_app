@@ -1,5 +1,8 @@
 // İngilizce sözlük. Anahtar ekrandaki Türkçe metindir; bkz. lib/i18n.ts.
+import { EN_NUTRITION } from './i18n-en-nutrition';
+
 export const EN: Record<string, string> = {
+  ...EN_NUTRITION,
   "Yönetim paneli": "Admin panel",
   "Kanallar": "Channels",
   "Akış": "Feed",

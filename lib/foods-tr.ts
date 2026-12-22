@@ -228,9 +228,42 @@ const MORE_DISHES = make('yemek', [
   ['pankek', 'Pankek', ['pankek', 'pancake'], [227, 6.4, 9.7, 28.3], 40, 'adet'],
 ]);
 
+// Sofrada sık geçen ama listede olmayanlar. Porsiyonlar ev ve esnaf ölçüsü.
+const TABLE = make('yemek', [
+  ['humus', 'Humus', ['humus', 'hummus'], [166, 7.9, 9.6, 14.3], 60, 'porsiyon'],
+  ['haydari', 'Haydari', ['haydari'], [105, 5, 7.5, 4.5], 60, 'porsiyon'],
+  ['acili_ezme', 'Acılı ezme', ['acılı ezme', 'ezme salata'], [75, 1.5, 4.5, 7], 60, 'porsiyon'],
+  ['mucver', 'Mücver', ['mücver', 'mucver'], [170, 6, 11, 12], 50, 'adet'],
+  ['pisi', 'Pişi', ['pişi'], [320, 7, 16, 37], 50, 'adet'],
+  ['acma', 'Açma', ['açma', 'acma'], [360, 8, 14, 50], 90, 'adet'],
+  ['cilbir', 'Çılbır', ['çılbır', 'cilbir'], [135, 8.5, 9.5, 3.5], 250, 'porsiyon'],
+  ['hamsi_tava', 'Hamsi tava', ['hamsi tava', 'hamsi'], [235, 19, 14.5, 7], 150, 'porsiyon'],
+  ['icli_kofte', 'İçli köfte', ['içli köfte', 'icli kofte'], [235, 8.5, 12, 23], 70, 'adet'],
+  ['kagit_kebabi', 'Kağıt kebabı', ['kağıt kebabı'], [165, 14, 9.5, 6], 300, 'porsiyon'],
+  ['guvec', 'Etli güveç', ['güveç', 'guvec'], [120, 9, 6.5, 6], 300, 'porsiyon'],
+  ['kapuska', 'Kapuska', ['kapuska', 'lahana yemeği'], [75, 3.5, 4.5, 5.5], 250, 'porsiyon'],
+  ['pirasa', 'Zeytinyağlı pırasa', ['pırasa', 'pirasa'], [80, 1.5, 4.5, 8.5], 250, 'porsiyon'],
+  ['barbunya', 'Zeytinyağlı barbunya', ['barbunya'], [130, 6, 5, 15.5], 200, 'porsiyon'],
+  ['patates_puresi', 'Patates püresi', ['patates püresi', 'püre'], [106, 2, 4.2, 15.5], 200, 'porsiyon'],
+  ['iskembe', 'İşkembe çorbası', ['işkembe'], [55, 5, 3, 2], 250, 'kase'],
+  ['revani', 'Revani', ['revani'], [320, 4.5, 9.5, 54], 80, 'dilim'],
+  ['tahin_helva', 'Tahin helvası', ['tahin helvası', 'helva'], [520, 12.5, 30, 50], 30, 'dilim'],
+  ['lokma', 'Lokma tatlısı', ['lokma'], [340, 4, 13, 52], 15, 'adet'],
+  ['tulumba', 'Tulumba tatlısı', ['tulumba'], [370, 3, 17, 51], 25, 'adet'],
+]);
+
+const TABLE_DRINKS = make('içecek', [
+  ['salgam', 'Şalgam suyu', ['şalgam', 'salgam'], [15, 0.4, 0, 3.2], 250, 'bardak'],
+  ['boza', 'Boza', ['boza'], [100, 1, 0.2, 23], 250, 'bardak'],
+  ['sahlep', 'Salep', ['salep', 'sahlep'], [85, 2.8, 2.6, 13], 200, 'fincan'],
+  ['limonata', 'Limonata', ['limonata'], [42, 0.1, 0, 10.5], 250, 'bardak'],
+]);
+
 export const MORE_FOODS: Food[] = [
   ...DISHES,
   ...MORE_DISHES,
+  ...TABLE,
+  ...TABLE_DRINKS,
   ...BASICS,
   ...RAW,
   ...EXTRA,

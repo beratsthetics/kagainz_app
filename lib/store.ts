@@ -197,6 +197,16 @@ async function clearAccountData() {
   }
 }
 
+// Birden çok anahtarı birlikte okuyan ekranlar için: anahtar yazılınca haber verir.
+export function subscribeItem(key: string, listener: () => void) {
+  const set = listeners.get(key) ?? new Set();
+  set.add(listener);
+  listeners.set(key, set);
+  return () => {
+    set.delete(listener);
+  };
+}
+
 export function useStored<T>(key: string, initial: T): [T, (next: T | ((prev: T) => T)) => void, boolean] {
   const [value, setValue] = useState<T>(() => (cache.has(key) ? (cache.get(key) as T) : initial));
   const [loaded, setLoaded] = useState(cache.has(key));

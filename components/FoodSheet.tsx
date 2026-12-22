@@ -15,12 +15,14 @@ export function FoodSheet({
   food,
   meal: initialMeal,
   source,
+  day,
   onClose,
   onAdded,
 }: {
   food: FoodResult | null;
   meal: MealSlot;
   source: EntrySource;
+  day?: string;
   onClose: () => void;
   onAdded?: () => void;
 }) {
@@ -144,7 +146,7 @@ export function FoodSheet({
         disabled={g <= 0}
         onPress={() => {
           const qty = byUnit ? `${num(value)} ${unitName} (${Math.round(g)} g)` : `${Math.round(g)} g`;
-          add(`${qty} ${food.name}${food.brand ? ` (${food.brand})` : ''}`, m, { meal, source });
+          add(`${qty} ${food.name}${food.brand ? ` (${food.brand})` : ''}`, m, { meal, source, day });
           onClose();
           onAdded?.();
         }}

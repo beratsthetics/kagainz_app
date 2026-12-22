@@ -85,8 +85,11 @@ export function Screen({
   full,
   wide,
   scrollRef,
+  footer,
 }: {
   children: ReactNode;
+  // Kaymayan alt alan (ör. Paketler'de satın al düğmesi).
+  footer?: ReactNode;
   scroll?: boolean;
   // Sayfa içinde bir yere kaydırmak için (ör. Paketler'de "Max ile aç" ile gelinince Max kartı).
   scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
@@ -122,6 +125,7 @@ export function Screen({
         ) : (
           <View style={[styles.screenContent, { flex: 1, paddingBottom: endPad }]}>{children}</View>
         )}
+        {footer && <View style={styles.screenFooter}>{footer}</View>}
       </Safe>
     </View>
   );
@@ -800,6 +804,12 @@ export function Stepper({
   suffix?: string;
 }) {
   const colors = useColors();
+  const [draft, setDraft] = useState<string | null>(null);
+  function commit() {
+    const n = parseFloat((draft ?? '').replace(',', '.'));
+    if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, Math.round(n * 10) / 10)));
+    setDraft(null);
+  }
   const btn = {
     width: 40,
     height: 40,
@@ -814,10 +824,28 @@ export function Stepper({
       <PressScale accessibilityLabel="Azalt" onPress={() => onChange(Math.max(min, Math.round((value - step) * 10) / 10))} style={btn}>
         <Icon name={{ ios: 'minus', android: 'remove', web: 'remove' }} size={16} />
       </PressScale>
-      <Text style={{ fontFamily: fonts.mono, fontSize: 20, color: colors.text, minWidth: 70, textAlign: 'center' }}>
-        {value.toLocaleString(locale())}
-        {suffix ? <Text style={{ fontSize: 13, color: colors.textMuted }}>{` ${suffix}`}</Text> : null}
-      </Text>
+      {/* Sayıya dokununca klavyeyle de yazılır: 75'ten 92'ye otuz kez artıya basmak gerekmesin. */}
+      <Row gap={4} style={{ minWidth: 70, justifyContent: 'center' }}>
+        <TextInput
+          value={draft ?? value.toLocaleString(locale(), { useGrouping: false, maximumFractionDigits: 1 })}
+          onChangeText={setDraft}
+          onFocus={() => setDraft('')}
+          onBlur={commit}
+          onSubmitEditing={commit}
+          keyboardType="decimal-pad"
+          returnKeyType="done"
+          maxLength={5}
+          selectTextOnFocus
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          placeholder={value.toLocaleString(locale())}
+          placeholderTextColor={colors.textDim}
+          style={[
+            { fontFamily: fonts.mono, fontSize: 20, color: colors.text, textAlign: 'right', width: 52, padding: 0 },
+            Platform.OS === 'web' && ({ outlineStyle: 'none' } as never),
+          ]}
+        />
+        {suffix ? <Text style={{ fontSize: 13, color: colors.textMuted }}>{suffix}</Text> : null}
+      </Row>
       <PressScale accessibilityLabel="Artır" onPress={() => onChange(Math.min(max, Math.round((value + step) * 10) / 10))} style={btn}>
         <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} />
       </PressScale>
@@ -931,6 +959,16 @@ export function LockedCard({
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   screenHeader: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  screenFooter: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   screenContent: {
     padding: spacing.md,
     gap: spacing.md,
