@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 
 import { waterGoalGlasses, type BodyProfile } from './goals';
 import type { Macros } from './macros';
+import { scaleMacros, scaleText } from './portion';
 import { dayKey, daysAgo, readItem, useStored } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { track } from './analytics';
@@ -72,6 +73,7 @@ type DailyState = {
   setBody: (b: BodyProfile, goals: Goals) => void;
   add: (text: string, macros: Macros, opts?: { meal?: MealSlot; source?: EntrySource }) => void;
   remove: (id: string) => void;
+  scale: (id: string, factor: number) => void;
   water: number;
   waterGoal: number;
   setWater: (glasses: number) => void;
@@ -148,6 +150,7 @@ export function DailyProvider({ children }: { children: ReactNode }) {
       },
       add,
       remove: (id) => setEntries((prev) => prev.filter((e) => e.id !== id)),
+      scale: (id, factor) => setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, text: scaleText(e.text, factor), macros: scaleMacros(e.macros, factor) } : e))),
       water,
       waterGoal: waterGoalGlasses(body?.weightKg),
       setWater: (n) => (track('water'), setWaterState(Math.max(0, Math.min(30, n)))),

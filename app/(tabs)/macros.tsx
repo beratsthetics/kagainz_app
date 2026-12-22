@@ -34,6 +34,7 @@ import { MEAL_ORDER, MEALS, mealForNow, totalOf, useDaily, type LogEntry, type M
 import { dayKey, daysAgo, readItem } from '@/lib/store';
 import { searchLocal, type FoodResult } from '@/lib/foodsearch';
 import { parseMeal, sumMacros } from '@/lib/macros';
+import { PORTION_FACTORS } from '@/lib/portion';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
@@ -101,8 +102,9 @@ function MacroCalculator() {
   }, [params.meal]);
   const [shelf, setShelf] = useState<'recent' | 'favorites' | 'meals'>('recent');
   const [saving, setSaving] = useState<MealSlot | null>(null);
+  const [editing, setEditing] = useState<LogEntry | null>(null);
   const [picked, setPicked] = useState<FoodResult | null>(null);
-  const { entries, totals: dayTotals, goals, add, remove, favorites, recent, isFavorite, toggleFavorite, myMeals, saveMeal, removeMeal, addMeal } = useDaily();
+  const { entries, totals: dayTotals, goals, add, remove, scale, favorites, recent, isFavorite, toggleFavorite, myMeals, saveMeal, removeMeal, addMeal } = useDaily();
   const over = Math.round(dayTotals.kcal - goals.kcal);
   const adaptive = useAdaptiveTarget();
   const lines = useMemo(() => parseMeal(text), [text]);
@@ -400,9 +402,13 @@ function MacroCalculator() {
                 {items.map((e) => (
                   <View key={e.id} style={styles.entry}>
                     <Row gap={spacing.md}>
-                      <Body numberOfLines={1} style={styles.itemName}>
-                        {e.text}
-                      </Body>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <PressScale accessibilityLabel="Porsiyonu değiştir" onPress={() => setEditing(e)}>
+                          <Body numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>
+                            {e.text}
+                          </Body>
+                        </PressScale>
+                      </View>
                       <Text style={styles.itemKcal}>{tx('{0} kcal', [e.macros.kcal])}</Text>
                       <PressScale accessibilityLabel="Favorilere ekle" onPress={() => toggleFavorite(e.text, e.macros)}>
                         <Icon
@@ -428,6 +434,36 @@ function MacroCalculator() {
           })}
         </View>
       </Reveal>
+      <Sheet visible={editing != null} onClose={() => setEditing(null)} title="Porsiyonu değiştir">
+        {editing && (
+          <>
+            <Body style={{ fontFamily: fonts.bodyBold }}>{editing.text}</Body>
+            <Body muted style={{ fontSize: 13 }}>
+              {tx('{0} kcal · {1} g protein', [editing.macros.kcal, editing.macros.protein])}
+            </Body>
+            <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+              {PORTION_FACTORS.map((f) => (
+                <Chip
+                  key={f}
+                  label={`×${String(f).replace('.', ',')}`}
+                  onPress={() => {
+                    scale(editing.id, f);
+                    setEditing(null);
+                  }}
+                />
+              ))}
+            </Row>
+            <Button
+              title="Kaydı sil"
+              variant="outline"
+              onPress={() => {
+                remove(editing.id);
+                setEditing(null);
+              }}
+            />
+          </>
+        )}
+      </Sheet>
       <SaveMealSheet
         slot={saving}
         onClose={() => setSaving(null)}
@@ -564,7 +600,7 @@ const useStyles = makeStyles((colors) => ({
   lineName: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, marginBottom: 4 },
   shelfRow: { gap: 2, paddingVertical: spacing.xs },
   itemName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
-  itemKcal: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
+  itemKcal: { flexShrink: 0, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   addBtn: {
     width: 34,
     height: 34,
