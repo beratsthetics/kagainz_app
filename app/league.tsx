@@ -9,8 +9,10 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { AvatarRing } from '@/components/BadgeMedal';
 import { CompetitionReveal } from '@/components/CompetitionReveal';
 import { Text } from '@/components/T';
+import { ChaseStrip } from '@/components/ChaseStrip';
 import { CompetitionTabs } from '@/components/CompetitionTabs';
 import { Avatar, Body, Button, Card, EmptyState, GradientCard, Icon, Label, PressScale, ProgressBar, Row, Screen, SkeletonList } from '@/components/ui';
+import { ZoneLine } from '@/components/ZoneLine';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCelebrate } from '@/lib/celebrate';
@@ -18,7 +20,7 @@ import { askReview } from '@/lib/review';
 import { createDuel, inviteDuel, shareDuel, useLeague, useLeagueResult, useTodayPoints, useWeekPoints, type LeagueRow } from '@/lib/competition';
 import { useFollowList } from '@/lib/social';
 import { locale, tx } from '@/lib/i18n';
-import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsLeftToday, pointsToPass, timeLeft, WEEK_CAP, ZONE, zoneFor } from '@/lib/league';
+import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsLeftToday, pointsToPass, timeLeft, WEEK_CAP, workoutsFor, ZONE, zoneFor } from '@/lib/league';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -110,11 +112,14 @@ export default function LeagueScreen() {
               ? 'Yükselme bölgesindesin. Yerini koru.'
               : myZone === 'down'
                 ? 'Düşme bölgesindesin. Bir antrenman seni kurtarabilir.'
-                : toPass != null
-                  ? tx('{0} puan daha alırsan bir sıra yükselirsin.', [toPass])
-                  : 'Zirvedesin.'}
+                : toPass == null
+                  ? 'Zirvedesin.'
+                  : week.loaded && toPass > WEEK_CAP - week.total
+                    ? tx('{0} puan daha alırsan bir sıra yükselirsin.', [toPass])
+                    : tx('{0} puanla bir sıra yükselirsin: yaklaşık {1} antrenman.', [toPass, workoutsFor(toPass)])}
           </Body>
         )}
+        {me && rows && <ChaseStrip rows={rows} />}
       </GradientCard>
 
       {error && <Text style={styles.error}>{error}</Text>}
@@ -140,10 +145,10 @@ export default function LeagueScreen() {
             const prev = i > 0 ? zoneFor(rows[i - 1].rank, size, rows[i - 1].points, division) : null;
             return (
               <Fragment key={r.user_id}>
-                {zone === 'down' && prev !== 'down' && <ZoneLine label="Düşme çizgisi" color={colors.danger} />}
+                {zone === 'down' && prev !== 'down' && <ZoneLine label={tx('Düşme çizgisi')} color={colors.danger} />}
                 <MemberRow row={r} zone={zone} />
                 {zone === 'up' && rows[i + 1] && zoneFor(rows[i + 1].rank, size, rows[i + 1].points, division) !== 'up' && (
-                  <ZoneLine label="Yükselme çizgisi" color={colors.success} />
+                  <ZoneLine label={tx('Yükselme çizgisi')} color={colors.success} />
                 )}
               </Fragment>
             );
@@ -159,8 +164,8 @@ export default function LeagueScreen() {
       <Card>
         <PressScale onPress={() => setShowRules((v) => !v)} accessibilityLabel="Puan nasıl kazanılır">
           <Row style={{ justifyContent: 'space-between' }}>
-            <Label>{tx('Bu hafta {0} puan', [week.total])}</Label>
-            <Text style={styles.link}>{showRules ? 'Gizle' : 'Puan nasıl kazanılır?'}</Text>
+            <Label>Puan nasıl kazanılır?</Label>
+            <Text style={styles.link}>{showRules ? 'Gizle' : 'Göster'}</Text>
           </Row>
         </PressScale>
         {showRules && (
@@ -187,18 +192,6 @@ export default function LeagueScreen() {
         </PressScale>
       )}
     </Screen>
-  );
-}
-
-// Yükselme ve düşme sınırı: iki ince çizgi arasında küçük etiket.
-function ZoneLine({ label, color }: { label: string; color: string }) {
-  const styles = useStyles();
-  return (
-    <Row gap={spacing.xs} style={{ paddingVertical: 4 }}>
-      <View style={[styles.zoneRule, { backgroundColor: `${color}66` }]} />
-      <Text style={[styles.zone, { color }]}>{tx(label)}</Text>
-      <View style={[styles.zoneRule, { backgroundColor: `${color}66` }]} />
-    </Row>
   );
 }
 
@@ -413,15 +406,13 @@ const useStyles = makeStyles((colors) => ({
   move: { borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   moveText: { fontFamily: fonts.bodyBold, fontSize: 12 },
   big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.text },
-  of: { fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted },
+  of: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   left: { fontFamily: fonts.bodyBold, fontSize: 13 },
-  zoneRule: { flex: 1, height: 1 },
   more: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: colors.surface },
   moreText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   sent: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success },
-  zone: { fontFamily: fonts.bodyBold, fontSize: 12, textAlign: 'center' },
   resultText: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   row: {
     flexDirection: 'row',
@@ -436,7 +427,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  rank: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted, width: 22 },
+  rank: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, width: 22 },
   name: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   points: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
 }));

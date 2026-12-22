@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useLeaderboard, useLeaderboardVisible, type Board, type LeaderRow } from '@/lib/leaderboard';
 import { makeStyles, useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
+import { valueToPass } from '@/lib/league';
 
 // Haftalık puan sıralaması Lig ekranında, aylık olanı Sezon ekranında; burada sadece seri ve meydan okuma.
 type ScreenBoard = Exclude<Board, 'week'>;
@@ -50,6 +51,7 @@ export default function LeaderboardScreen() {
   const top = rows?.filter((r) => r.rank <= 3).slice(0, 3) ?? [];
   const rest = rows?.filter((r) => !top.includes(r) && r.rank <= 50) ?? [];
   const me = rows?.find((r) => r.is_me);
+  const toPass = rows ? valueToPass(rows) : null;
 
   return (
     <Screen edges={[]}>
@@ -92,6 +94,23 @@ export default function LeaderboardScreen() {
         />
       ) : (
         <View key={`${board}-${friends}`} style={{ gap: spacing.md }}>
+          {/* Kendi yerin en üstte tek satır; aşağıda aramak gerekmez. */}
+          {me && (
+            <Row gap={spacing.md} style={styles.mine}>
+              <Text raw style={styles.mineRank}>{`${me.rank}.`}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.name}>Senin sıran</Text>
+                <Text style={styles.unit}>
+                  {toPass == null
+                    ? tx('Zirvedesin.')
+                    : tx(board === 'streak' ? 'Bir üst sıra için {0} gün daha' : 'Bir üst sıra için {0} meydan okuma daha', [toPass])}
+                </Text>
+              </View>
+              <Text style={styles.value}>
+                {me.value} <Text style={styles.unit}>{info.unit}</Text>
+              </Text>
+            </Row>
+          )}
           {top.length > 0 && <Podium rows={top} unit={info.unit} />}
           <View style={{ gap: spacing.xs }}>
             {rest.map((r, i) => (
@@ -100,12 +119,6 @@ export default function LeaderboardScreen() {
               </Animated.View>
             ))}
           </View>
-          {me && me.rank > 50 && (
-            <View style={{ gap: spacing.xs }}>
-              <Text style={styles.gap}>···</Text>
-              <RowItem row={me} unit={info.unit} />
-            </View>
-          )}
           {!me && visible && (
             <Body muted style={{ fontSize: 13, textAlign: 'center' }}>{tx('Henüz bu listede değilsin. {0}', [tx(board === 'streak' ? 'Bugün kayıt gir, serin başlasın.' : 'Bu haftanın meydan okumasını tamamla.')])}</Body>
           )}
@@ -124,7 +137,7 @@ function Podium({ rows, unit }: { rows: LeaderRow[]; unit: string }) {
   const colors = useColors();
   // 2. solda, 1. ortada, 3. sağda.
   const order = [rows[1], rows[0], rows[2]];
-  const heights = [104, 136, 88];
+  const heights = [116, 144, 104];
   return (
     <Row style={{ alignItems: 'flex-end', gap: spacing.sm }}>
       {order.map((r, i) =>
@@ -180,7 +193,8 @@ function RowItem({ row, unit }: { row: LeaderRow; unit: string }) {
 const useStyles = makeStyles((colors) => ({
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
-  gap: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.textMuted, textAlign: 'center' },
+  mine: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  mineRank: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
   medal: { fontSize: 20, lineHeight: 26 },
   podiumName: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text, maxWidth: '100%' },
   step: {

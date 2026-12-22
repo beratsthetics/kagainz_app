@@ -162,7 +162,7 @@ const bucket = () => ({
 
 export const mockSupabase = {
   from: (table: string) => query(table),
-  rpc: async (name: string) => ({ data: previewRpc(name), error: null }),
+  rpc: async (name: string, args?: Record<string, unknown>) => ({ data: previewRpc(name, args), error: null }),
   channel,
   removeChannel: async () => 'ok',
   removeAllChannels: async () => [],
