@@ -4,11 +4,18 @@ import { View } from 'react-native';
 import { MacroLine } from '@/components/bits';
 import { ProfileButton } from '@/components/ProfileButton';
 import { Text } from '@/components/T';
-import { Body, Button, Card, Label, Reveal, Row, Screen, ScreenHeader } from '@/components/ui';
+import { Body, Button, Card, Heading, IconBox, Label, Reveal, Row, Screen, ScreenHeader, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { locale, tx } from '@/lib/i18n';
 import { parseMeal, sumMacros } from '@/lib/macros';
 import { useColors } from '@/lib/theme';
+
+const BENEFITS: [string, IconName][] = [
+  ['Boyuna, kilona ve amacına göre günlük kalori ve makro hedefi', { ios: 'target', android: 'my_location', web: 'my_location' }],
+  ['"3 yumurta, 1 dilim ekmek" yaz, makroları saniyede hesaplansın', { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }],
+  ['Barkod okut, Türk yemeklerinde ve market ürünlerinde ara', { ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }],
+  ['Haftalık özetinde hangi gün hedefi tutturduğunu gör', { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }],
+];
 
 // Girişsiz Beslenme: kilit ikonu yerine uygulamanın gerçek hesabıyla çalışılmış bir örnek gösterir.
 export function GuestNutrition() {
@@ -51,6 +58,17 @@ export function GuestNutrition() {
         </Card>
       </Reveal>
       <Reveal index={2}>
+        <Card>
+          <Heading style={{ fontSize: 18 }}>Kayıt olunca ne alırsın?</Heading>
+          {BENEFITS.map(([text, icon]) => (
+            <Row key={text} gap={spacing.md}>
+              <IconBox name={icon} color={colors.accentBright} bg={colors.accentSoft} size={32} />
+              <Body style={{ flex: 1, fontSize: 14 }}>{text}</Body>
+            </Row>
+          ))}
+        </Card>
+      </Reveal>
+      <Reveal index={3}>
         <View style={{ gap: spacing.sm }}>
           <Button title="Ücretsiz kayıt ol" arrow onPress={() => router.push('/auth?reason=macros')} />
           <Body muted style={{ textAlign: 'center', fontSize: 13 }}>

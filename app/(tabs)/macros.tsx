@@ -9,6 +9,7 @@ import { DayStrip } from '@/components/nutrition/DayStrip';
 import { EntrySheet } from '@/components/nutrition/EntrySheet';
 import { GuestNutrition } from '@/components/nutrition/GuestNutrition';
 import { MealsCard } from '@/components/nutrition/MealsCard';
+import { WeekNutrition } from '@/components/WeekNutrition';
 import { Summary } from '@/components/nutrition/Summary';
 import { useWeekLog } from '@/components/nutrition/useWeekLog';
 import { FoodSheet } from '@/components/FoodSheet';
@@ -42,6 +43,8 @@ import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { useAdaptiveTarget, type Proposal } from '@/lib/adaptive';
+
+const QUICK = ['2 yumurta', '100g yulaf', '150g tavuk göğsü', '200g pilav', '1 muz', '1 ölçek whey', '1 kase mercimek çorbası', '1 lahmacun'];
 
 // Makro hesaplama ücretsiz ama hesap gerektiriyor.
 export default function MacrosScreen() {
@@ -111,6 +114,13 @@ function MacroCalculator() {
     setText(unknown.join(', '));
   }
 
+  // Önceki günün tamamı, aynı öğünlere; kopyalandıktan sonra düğme kaybolur.
+  const [copied, setCopied] = useState<string | null>(null);
+  function copyPrevious() {
+    previous.forEach((e) => add(e.text, e.macros, { meal: e.meal, source: e.source, day: target }));
+    setCopied(day);
+  }
+
   function addQuick(q: string) {
     setText((t) => (t.trim() ? `${t.trim().replace(/,$/, '')}, ${q}` : q));
   }
@@ -177,6 +187,17 @@ function MacroCalculator() {
           </Row>
         </View>
       </Reveal>
+
+      {text.trim().length === 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+          {previous.length > 0 && copied !== day && (
+            <Chip label={tx(past ? 'Önceki günü kopyala ({0})' : 'Dünü kopyala ({0})', [previous.length])} onPress={copyPrevious} />
+          )}
+          {QUICK.map((q) => (
+            <Chip key={q} label={`+ ${tx(q)}`} onPress={() => addQuick(tx(q))} />
+          ))}
+        </ScrollView>
+      )}
 
       {text.trim().length > 0 && (
         <View style={{ gap: spacing.xs }}>
@@ -304,6 +325,7 @@ function MacroCalculator() {
         onOpen={setEditing}
         onSave={setSaving}
       />
+      <WeekNutrition />
       <EntrySheet
         entry={editing}
         favorite={!!editing && isFavorite(editing.text)}

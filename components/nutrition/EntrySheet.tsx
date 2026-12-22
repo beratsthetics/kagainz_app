@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { MacroLine } from '@/components/bits';
 import { Text } from '@/components/T';
-import { Body, Button, Icon, Label, PressScale, Row, Segmented, Sheet, Stepper } from '@/components/ui';
+import { Body, Button, Chip, Icon, Label, PressScale, Row, Segmented, Sheet, Stepper } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { MEAL_ORDER, MEALS, type LogEntry } from '@/lib/daily';
 import { locale, tx } from '@/lib/i18n';
@@ -61,6 +61,12 @@ export function EntrySheet({
           {tx('{0} kcal', [next.macros.kcal.toLocaleString(locale())])}
         </Text>
       </Row>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {[0.5, 0.75, 1.5, 2].map((f) => {
+          const v = baseGrams != null ? Math.round(baseGrams * f) : f;
+          return <Chip fill key={f} label={`×${f.toLocaleString(locale())}`} active={amount === v} onPress={() => setAmount(v)} />;
+        })}
+      </View>
       <MacroLine p={next.macros.protein} c={next.macros.carb} f={next.macros.fat} />
       <Segmented options={MEAL_ORDER.map((v) => ({ value: v, label: MEALS[v].label }))} value={meal} onChange={setMeal} />
       <Button title="Kaydet" onPress={() => onSave({ ...next, meal, base })} />
