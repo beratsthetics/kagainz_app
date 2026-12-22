@@ -61,7 +61,7 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
                     <Text raw style={{ fontFamily: fonts.display, fontSize: 24, color: colors.text }}>
                       {Number(b.e1rm).toLocaleString(locale(), { maximumFractionDigits: 1 })}
                     </Text>
-                    <Text raw style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted }}>kg</Text>
+                    <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted }}>kg</Text>
                   </Row>
                   <Text style={{ fontFamily: fonts.body, fontSize: 11, color: fresh ? colors.success : colors.textDim }}>
                     {fresh ? 'Bu ay yenilendi' : 'Tahmini 1RM'}

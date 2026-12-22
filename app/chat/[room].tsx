@@ -9,6 +9,8 @@ import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, with
 import { Text } from '@/components/T';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useDivisions } from '@/lib/competition';
+import { DIVISION_COLORS, DIVISIONS } from '@/lib/league';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import { hasProfanity, PROFANITY_MESSAGE } from '@/lib/profanity';
 import {
@@ -208,6 +210,8 @@ export default function ChatRoomScreen() {
     : showOnline && online.length > 1
       ? tx('{0} çevrimiçi', [online.length])
       : null;
+  const authorIds = useMemo(() => [...new Set(visible.map((m) => m.user_id))].sort(), [visible]);
+  const divisions = useDivisions(authorIds);
   const mentionQ = lock('reply').open ? mentionQuery(text) : null;
   const suggestions = useMemo(
     () => (mentionQ == null ? [] : suggestUsernames(mentionQ, [...visible].reverse().map((m) => m.profiles?.username), profile?.username)),
@@ -878,6 +882,7 @@ export default function ChatRoomScreen() {
                   last={item.last}
                   mine={item.message.user_id === me}
                   online={showOnline && online.includes(item.message.user_id)}
+                  division={divisions[item.message.user_id]}
                   status={item.message.user_id === me ? statusOf(item.message, seenUpto) : null}
                   reply={item.message.reply_to ? (byId.get(item.message.reply_to) ?? null) : null}
                   reactions={reactionsById.get(item.message.id)}
@@ -1351,6 +1356,7 @@ const MessageBubble = memo(function MessageBubble({
   last,
   mine,
   online,
+  division,
   status,
   reply,
   reactions,
@@ -1362,6 +1368,7 @@ const MessageBubble = memo(function MessageBubble({
   last: boolean;
   mine: boolean;
   online: boolean;
+  division: number | undefined;
   status: SendStatus | null;
   reply: Message | null;
   reactions?: Reaction[];
@@ -1472,6 +1479,12 @@ const MessageBubble = memo(function MessageBubble({
               <Tag color={colors.primaryText} bg={colors.fat}>
                 Koç
               </Tag>
+            )}
+            {!coach && division != null && (
+              <Row gap={3}>
+                <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={12} color={DIVISION_COLORS[division]} />
+                <Text style={[styles.league, { color: DIVISION_COLORS[division] }]}>{tx(DIVISIONS[division])}</Text>
+              </Row>
             )}
             <Text style={styles.time}>{time}</Text>
             {message.edited_at && !deleted && <Text style={styles.time}>{tx('düzenlendi')}</Text>}
@@ -1813,6 +1826,7 @@ const useStyles = makeStyles((colors) => ({
   searchRow: { paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 4 },
   recording: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
+  league: { fontFamily: fonts.bodyBold, fontSize: 12 },
   username: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text, flexShrink: 1 },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text, flexShrink: 1 },
   time: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },

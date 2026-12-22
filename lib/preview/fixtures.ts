@@ -285,7 +285,7 @@ const league = people
   .sort((a, b) => b.points - a.points)
   .map((r, i) => ({ ...r, rank: i + 1 }));
 
-export function previewRpc(name: string): unknown {
+export function previewRpc(name: string, args?: Record<string, unknown>): unknown {
   switch (name) {
     case 'room_previews':
       return [
@@ -306,6 +306,19 @@ export function previewRpc(name: string): unknown {
     case 'public_profile':
       return [{ ...people[1], streak: 23, week_workouts: 4, followers: 182, following: 64, is_following: true, follows_me: true, kudos_today: false }];
     case 'athlete_stats':
+      if (args?.uid === ME)
+        return {
+          visible: true,
+          workouts: 168,
+          division: 3,
+          week_points: 248,
+          bests: [
+            { exercise_id: 'squat', e1rm: 147.5, updated_at: iso(2) },
+            { exercise_id: 'bench_press', e1rm: 105, updated_at: iso(4) },
+            { exercise_id: 'deadlift', e1rm: 180, updated_at: iso(12) },
+          ],
+          volume: Array.from({ length: 12 }, (_, i) => ({ week: dayKey(daysAgo((11 - i) * 7)), volume: 16000 + ((i * 3119) % 8000), workouts: 3 + (i % 2) })),
+        };
       return {
         visible: true,
         workouts: 214,
@@ -319,9 +332,16 @@ export function previewRpc(name: string): unknown {
         volume: Array.from({ length: 12 }, (_, i) => ({ week: dayKey(daysAgo((11 - i) * 7)), volume: 18000 + ((i * 3779) % 9000), workouts: 3 + (i % 3) })),
       };
     case 'leaderboard_top':
+      // Meydan okuma listesinde podyum dışındayız: "kendi sıran üstte" satırı görünsün.
+      if (args?.board === 'challenge')
+        return league.filter((r) => !r.is_me).slice(0, 6).concat(league.filter((r) => r.is_me)).map((r, i) => ({ rank: i + 1, user_id: r.user_id, username: r.username, avatar_url: null, tier: r.tier, value: 20 - i * 2, is_me: r.is_me }));
+      if (args?.board === 'week')
+        return league.map((r) => ({ rank: r.rank, user_id: r.user_id, username: r.username, avatar_url: null, tier: r.tier, value: r.points, is_me: r.is_me }));
       return league.map((r) => ({ rank: r.rank, user_id: r.user_id, username: r.username, avatar_url: null, tier: r.tier, value: Math.round(r.points / 12), is_me: r.is_me }));
     case 'my_league':
       return league;
+    case 'season_board':
+      return [...league].map((r) => ({ ...r, points: r.is_me ? 540 : r.points * 3 })).sort((a, b) => b.points - a.points).map((r, i) => ({ ...r, rank: i + 1 }));
     case 'my_week_points':
       return [
         { kind: 'workout', points: 120 },
@@ -329,6 +349,8 @@ export function previewRpc(name: string): unknown {
         { kind: 'weight', points: 12 },
         { kind: 'streak', points: 36 },
       ];
+    case 'chat_divisions':
+      return [{ user_id: 'u-2', division: 3 }, { user_id: 'u-3', division: 2 }, { user_id: 'u-6', division: 1 }];
     case 'my_duels':
       return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 186, their_points: 214 }];
     case 'my_league_result':
