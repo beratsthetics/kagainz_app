@@ -34,11 +34,11 @@ import { MEAL_ORDER, MEALS, mealForNow, totalOf, useDaily, type LogEntry, type M
 import { dayKey, daysAgo, readItem } from '@/lib/store';
 import { searchLocal, type FoodResult } from '@/lib/foodsearch';
 import { parseMeal, sumMacros } from '@/lib/macros';
+import { PORTION_FACTORS } from '@/lib/portion';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { useAdaptiveTarget, type Proposal } from '@/lib/adaptive';
-import { PORTION_FACTORS } from '@/lib/portion';
 
 const QUICK = ['2 yumurta', '100g yulaf', '150g tavuk göğsü', '200g pilav', '1 muz', '1 ölçek whey', '1 kase mercimek çorbası', '1 lahmacun'];
 

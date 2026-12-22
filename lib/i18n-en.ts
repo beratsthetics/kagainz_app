@@ -384,6 +384,8 @@ export const EN: Record<string, string> = {
   "{0} set tamam": "{0} sets done",
   "Koç": "Coach",
   "{0} hareket · {1} set · ~ {2} dk": "{0} exercises · {1} sets · ~ {2} min",
+  "Porsiyonu değiştir": "Change portion",
+  "Kaydı sil": "Delete entry",
   "·  En iyi {0} kg": "·  Best {0} kg",
   "Devam eden antrenmana dön": "Back to your workout",
   "Bu antrenmanı başlat": "Start this workout",
@@ -2380,6 +2382,4 @@ export const EN: Record<string, string> = {
   "Arkadaşın yükleniyor…": "Loading your friend…",
   "Liste yüklenemedi.": "Could not load the list.",
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
-  "Porsiyonu değiştir": "Change portion",
-  "Kaydı sil": "Delete entry",
 };
