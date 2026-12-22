@@ -898,6 +898,9 @@ export const EN: Record<string, string> = {
   "ARKA": "BACK",
   "Görsel açılamadı.": "Couldn't open the image.",
   "Video oynatılamadı.": "Couldn't play the video.",
+  "Haftalık özet →": "Weekly summary →",
+  "ortalama kcal": "average kcal",
+  "protein hedefi": "protein goal",
   "Animasyon oynatılamadı. Koç dosyayı MP4 ya da GIF olarak yeniden yüklemeli.": "Couldn't play the animation. The coach should re-upload the file as MP4 or GIF.",
   "Gram": "Grams",
   "gram": "grams",
@@ -2381,7 +2384,4 @@ export const EN: Record<string, string> = {
   "Arkadaşın yükleniyor…": "Loading your friend…",
   "Liste yüklenemedi.": "Could not load the list.",
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
-  "Haftalık özet →": "Weekly summary →",
-  "ortalama kcal": "average kcal",
-  "protein hedefi": "protein goal",
 };
