@@ -4,7 +4,7 @@ import { useAuth } from './auth';
 
 import { waterGoalGlasses, type BodyProfile } from './goals';
 import type { Macros } from './macros';
-import { dayKey, daysAgo, readItem, useStored } from './store';
+import { dayKey, daysAgo, readItem, useStored, writeItem } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
 import { track } from './analytics';
 
@@ -18,6 +18,8 @@ export type LogEntry = {
   at: string;
   meal?: MealSlot;
   source?: EntrySource;
+  // Miktarı sonradan değiştirilen kaydın ilk hâli (lib/portion.ts).
+  base?: { text: string; macros: Macros };
 };
 
 export type SavedMeal = { id: string; text: string; macros: Macros };
@@ -70,8 +72,12 @@ type DailyState = {
   coachGoals: CoachGoals | null;
   body: BodyProfile | null;
   setBody: (b: BodyProfile, goals: Goals) => void;
-  add: (text: string, macros: Macros, opts?: { meal?: MealSlot; source?: EntrySource }) => void;
-  remove: (id: string) => void;
+  // day verilirse o güne yazılır (geçmişte unutulan öğün); verilmezse bugüne.
+  add: (text: string, macros: Macros, opts?: { meal?: MealSlot; source?: EntrySource; day?: string }) => void;
+  remove: (id: string, day?: string) => void;
+  update: (id: string, patch: Partial<LogEntry>, day?: string) => void;
+  // Silineni geri alır.
+  restore: (entry: LogEntry, day?: string) => void;
   water: number;
   waterGoal: number;
   setWater: (glasses: number) => void;
@@ -115,22 +121,32 @@ export function DailyProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user.id]);
 
+  // Bugün bellekteki listeden, diğer günler depodan okunup yazılır.
+  const editDay = useCallback(
+    (target: string | undefined, fn: (prev: LogEntry[]) => LogEntry[]) => {
+      if (!target || target === day) return setEntries(fn);
+      readItem<LogEntry[]>(`log:${target}`, []).then((prev) => writeItem(`log:${target}`, fn(prev)));
+    },
+    [day, setEntries],
+  );
+
   const add = useCallback<DailyState['add']>(
     (text, macros, opts) => {
-      track('meal');
+      const past = !!opts?.day && opts.day !== day;
+      if (!past) track('meal');
       const entry: LogEntry = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         text,
         macros,
-        at: new Date().toISOString(),
+        at: (past ? new Date(`${opts!.day}T12:00:00`) : new Date()).toISOString(),
         meal: opts?.meal ?? mealForNow(),
         source: opts?.source ?? 'text',
       };
-      setEntries((prev) => [...prev, entry]);
+      editDay(opts?.day, (prev) => [...prev, entry]);
       // Son yenenler: aynı metin bir kez, en yenisi başta, en fazla 20.
       setRecent((prev) => [{ id: entry.id, text, macros }, ...prev.filter((r) => r.text !== text)].slice(0, 20));
     },
-    [setEntries, setRecent],
+    [day, editDay, setRecent],
   );
 
   const value = useMemo<DailyState>(
@@ -147,7 +163,9 @@ export function DailyProvider({ children }: { children: ReactNode }) {
         setGoals(g);
       },
       add,
-      remove: (id) => setEntries((prev) => prev.filter((e) => e.id !== id)),
+      remove: (id, target) => editDay(target, (prev) => prev.filter((e) => e.id !== id)),
+      update: (id, patch, target) => editDay(target, (prev) => prev.map((e) => (e.id === id ? { ...e, ...patch } : e))),
+      restore: (entry, target) => editDay(target, (prev) => [...prev.filter((e) => e.id !== entry.id), entry].sort((a, b) => a.at.localeCompare(b.at))),
       water,
       waterGoal: waterGoalGlasses(body?.weightKg),
       setWater: (n) => (track('water'), setWaterState(Math.max(0, Math.min(30, n)))),
@@ -165,7 +183,7 @@ export function DailyProvider({ children }: { children: ReactNode }) {
       removeMeal: (id) => setMyMeals((prev) => prev.filter((m) => m.id !== id)),
       addMeal: (m, slot) => m.items.forEach((i) => add(i.text, i.macros, { meal: slot, source: 'favorite' })),
     }),
-    [day, entries, goals, coachGoals, body, add, water, favorites, recent, myMeals, setBodyState, setGoals, setEntries, setWaterState, setFavorites, setMyMeals],
+    [day, entries, goals, coachGoals, body, add, editDay, water, favorites, recent, myMeals, setBodyState, setGoals, setWaterState, setFavorites, setMyMeals],
   );
 
   return <DailyContext.Provider value={value}>{children}</DailyContext.Provider>;

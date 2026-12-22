@@ -6,7 +6,9 @@ import { PREVIEW_USER, previewTables, previewRpc } from './fixtures';
 type Row = Record<string, unknown>;
 type Result = { data: unknown; error: null; count: number | null; status: number };
 
-const session = {
+// ?previewGuest=1: girişsiz ekranlar.
+const guest = typeof location !== 'undefined' && new URLSearchParams(location.search).get('previewGuest') === '1';
+const signedIn = {
   access_token: 'preview',
   refresh_token: 'preview',
   token_type: 'bearer',
@@ -14,6 +16,7 @@ const session = {
   expires_at: Math.floor(Date.now() / 1000) + 3600,
   user: PREVIEW_USER,
 };
+const session = guest ? null : signedIn;
 
 function get(row: Row, col: string) {
   // "profiles.username" gibi iç içe sütunlar için basit erişim.

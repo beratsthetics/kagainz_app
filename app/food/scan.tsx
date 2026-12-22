@@ -23,7 +23,7 @@ export default function ScanScreen() {
   const insets = useSafeAreaInsets();
   const { tier } = useAuth();
   const { bump } = useProgress();
-  const { meal } = useLocalSearchParams<{ meal?: MealSlot }>();
+  const { meal, day } = useLocalSearchParams<{ meal?: MealSlot; day?: string }>();
   const [permission, requestPermission] = useCameraPermissions();
   const [used, setUsed] = useStored<number>(`scans:${dayKey()}`, 0);
   const [food, setFood] = useState<FoodResult | null>(null);
@@ -130,7 +130,7 @@ export default function ScanScreen() {
             <Button
               title="Yiyecek ara"
               variant="outline"
-              onPress={() => router.replace({ pathname: '/food/search', params: { meal } })}
+              onPress={() => router.replace({ pathname: '/food/search', params: { meal, day } })}
             />
           )}
         </View>
@@ -140,6 +140,7 @@ export default function ScanScreen() {
         food={food}
         meal={meal ?? mealForNow()}
         source="barcode"
+        day={day}
         onClose={() => {
           if (lastScan.current) lastScan.current.at = Date.now();
           setFood(null);

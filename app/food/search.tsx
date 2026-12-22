@@ -14,7 +14,7 @@ import { makeStyles, useColors } from '@/lib/theme';
 export default function FoodSearchScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const params = useLocalSearchParams<{ q?: string; meal?: MealSlot }>();
+  const params = useLocalSearchParams<{ q?: string; meal?: MealSlot; day?: string }>();
   const [query, setQuery] = useState(params.q ?? '');
   const [online, setOnline] = useState<FoodResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,7 +64,7 @@ export default function FoodSearchScreen() {
             prefix={<Icon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={18} color={colors.textMuted} />}
           />
         </View>
-        <PressScale accessibilityLabel={tx('Barkod okut')} onPress={() => router.replace({ pathname: '/food/scan', params: { meal: params.meal } })} style={styles.scan}>
+        <PressScale accessibilityLabel={tx('Barkod okut')} onPress={() => router.replace({ pathname: '/food/scan', params: { meal: params.meal, day: params.day } })} style={styles.scan}>
           <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={22} color={colors.text} />
         </PressScale>
       </Row>
@@ -100,6 +100,7 @@ export default function FoodSearchScreen() {
         food={picked}
         meal={params.meal ?? mealForNow()}
         source="search"
+        day={params.day}
         onClose={() => setPicked(null)}
         onAdded={() => router.back()}
       />

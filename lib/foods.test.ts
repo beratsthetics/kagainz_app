@@ -1,15 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FOODS } from './foods';
+import { matchFood, portionOf } from './foodParse';
 
-// macros.ts'deki findFood ile aynı kural (en uzun eşleşen takma ad kazanır); i18n'e bağlı olmadan.
-const lower = (s: string) => s.toLocaleLowerCase('tr-TR');
-function findFood(text: string) {
-  const t = lower(text);
-  let best: { key: string; len: number } | null = null;
-  for (const f of FOODS) for (const a of f.aliases) if (t.includes(a) && (!best || a.length > best.len)) best = { key: f.key, len: a.length };
-  return best;
-}
+const findFood = (t: string) => matchFood(t);
 
 test('her yemeğin anahtarı tek', () => {
   const keys = FOODS.map((f) => f.key);
@@ -42,4 +36,37 @@ test('sporcu ürünleri ve yeni yemekler doğru eşleşir', () => {
     ['sütlü kahve', 'latte'],
     ['kabak çekirdeği', 'kabak_cekirdegi'],
   ]) assert.equal(findFood(text)?.key, key, text);
+});
+
+test('kısa ad başka kelimenin içinde eşleşmez', () => {
+  for (const text of ['balık', 'balkabağı', 'tonik', 'lorem']) assert.equal(findFood(text), null, text);
+  for (const [text, key] of [['1 kaşık balı', 'honey'], ['ton', 'tuna'], ['sütlü', 'milk'], ['balık ekmek', 'balik_ekmek']]) assert.equal(findFood(text)?.key, key, text);
+});
+
+test('ev ölçüleri grama çevrilir', () => {
+  const cases: [string, number][] = [
+    ['1 tabak pilav', 200],
+    ['bir kase yoğurt', 200],
+    ['1 avuç badem', 30],
+    ['2 dilim beyaz peynir', 60],
+    ['yarım tabak makarna', 100],
+    ['bir buçuk lahmacun', 180],
+    ['1 buçuk porsiyon iskender', 600],
+    ['1 tabak kuru fasulye', 250],
+    ['1 kase yulaf', 50],
+    ['1 tavuk göğsü', 150],
+    ['2 yemek kaşığı zeytinyağı', 20],
+    ['1 su bardağı süt', 200],
+    ['10 badem', 12],
+    ['20 zeytin', 80],
+    ['3 yumurta', 150],
+    ['150g tavuk göğsü', 150],
+    ['tavuk göğsü 200 g', 200],
+    ['0,5 kg çilek', 500],
+    ['150 patates', 150],
+    ['pilav', 100],
+    ['2 pilav', 200],
+    ['yarım yağlı süt', 200],
+  ];
+  for (const [text, grams] of cases) assert.equal(Math.round(portionOf(text, findFood(text)!).grams), grams, text);
 });
