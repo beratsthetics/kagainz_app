@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { ChannelList } from '@/components/ChannelList';
 import { CommunityFeed } from '@/components/CommunityFeed';
+import { LeagueStrip } from '@/components/LeagueStrip';
 import { OnlineStrip } from '@/components/OnlineStrip';
 import { ProfileButton } from '@/components/ProfileButton';
 import { Body, Button, Card, Heading, IconBox, Reveal, Row, Screen, ScreenHeader, Segmented } from '@/components/ui';
@@ -63,7 +64,8 @@ export default function CommunityScreen() {
 
       {tab === 'channels' ? (
         <>
-          <Reveal index={2}>
+          <Reveal index={2} style={{ gap: spacing.md }}>
+            <LeagueStrip />
             <OnlineStrip />
           </Reveal>
           <Reveal index={3}>

@@ -84,3 +84,23 @@ export function trDay(now = new Date()): string {
 export function pointsLeftToday(todaySum: number, weekSum: number): number {
   return Math.max(0, Math.min(DAY_CAP - todaySum, WEEK_CAP - weekSum));
 }
+
+// Ligde senden hemen önceki ve sonraki kişi. Satırlar sıraya göre gelir; listede yoksan null.
+export function rivalsOf<T extends { points: number; is_me: boolean }>(rows: T[]) {
+  const i = rows.findIndex((r) => r.is_me);
+  if (i < 0) return null;
+  return { me: rows[i], ahead: rows[i - 1] ?? null, behind: rows[i + 1] ?? null };
+}
+
+// Bu kadar puan yaklaşık kaç antrenman eder (ortalama 15 setlik antrenman: 25 puan).
+export function workoutsFor(points: number) {
+  return Math.max(1, Math.ceil(points / workoutPoints(60, 15)));
+}
+
+// Sıralamada bir üsttekini geçmek için gereken değer. Eşit değerler aynı sırayı paylaşır; kimse yoksa null.
+export function valueToPass(rows: { value: number; is_me: boolean }[]) {
+  const me = rows.find((r) => r.is_me);
+  if (!me) return null;
+  const above = rows.filter((r) => r.value > me.value).map((r) => r.value);
+  return above.length ? Math.min(...above) - me.value + 1 : null;
+}

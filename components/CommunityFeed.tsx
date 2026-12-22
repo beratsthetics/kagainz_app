@@ -1,5 +1,5 @@
-// Topluluk > Akış: bu hafta antrenman yapanlar (sıralama verisi) ve kişiye tebrik.
-// Sadece sunucuda zaten herkese açık olan veriyi gösterir: kullanıcı adı, paket, bu haftaki antrenman sayısı.
+// Topluluk > Akış: bu hafta puan toplayanlar (sıralama verisi) ve kişiye tebrik.
+// Sadece sunucuda zaten herkese açık olan veriyi gösterir: kullanıcı adı, paket, bu haftaki lig puanı (0031).
 // Antrenman bazında kart (süre, hacim, rekor, yorum) için ayrı sunucu işi gerekiyor.
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -131,7 +131,7 @@ export function CommunityFeed() {
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={styles.big}>{r.value}</Text>
-                    <Text style={styles.sub}>{tx('antrenman')}</Text>
+                    <Text style={styles.sub}>{tx('puan')}</Text>
                   </View>
                 </Row>
               </PressScale>

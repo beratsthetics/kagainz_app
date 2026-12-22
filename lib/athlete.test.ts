@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { compact, pickBests, volumeTrend } from './athlete.ts';
+import { compact, pickBests, versusRows, volumeTrend } from './athlete.ts';
 
 const b = (exercise_id: string, e1rm: number) => ({ exercise_id, e1rm, updated_at: '2026-12-01' });
 
@@ -28,4 +28,12 @@ test('compact: bin ve milyon kısaltması', () => {
   assert.equal(compact(1200, 'en'), '1.2K');
   assert.equal(compact(25000), '25B');
   assert.equal(compact(2_100_000), '2,1Mn');
+});
+
+test('versusRows: yalnızca ortak rekorlar; gizli profilde boş', () => {
+  const st = (week_points: number, bests: ReturnType<typeof b>[]) => ({ visible: true as const, workouts: 10, division: 1, week_points, bests, volume: [] });
+  const rows = versusRows(st(40, [b('squat', 100), b('lat_pulldown', 70)]), st(55, [b('squat', 120), b('deadlift', 150)]));
+  assert.deepEqual(rows.map((r) => [r.key, r.mine, r.theirs]), [['week', 40, 55], ['workouts', 10, 10], ['squat', 100, 120]]);
+  assert.deepEqual(versusRows(st(40, []), { visible: false }), []);
+  assert.deepEqual(versusRows(undefined, st(1, [])), []);
 });

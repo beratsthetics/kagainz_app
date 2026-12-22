@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { duelState, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
+import { duelState, rivalsOf, valueToPass, workoutsFor, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
 
 test('zoneFor: ilk 5 yükselir, puansız yükselmez, Elmas yükselmez', () => {
   assert.equal(zoneFor(1, 25, 120, 0), 'up');
@@ -84,4 +84,24 @@ test('pointsLeftToday: günlük ve haftalık sınırın küçüğü', async () =
   assert.equal(pointsLeftToday(10, 280), 20);
   assert.equal(pointsLeftToday(60, 100), 0);
   assert.equal(pointsLeftToday(0, 300), 0);
+});
+
+test('rivalsOf: önündeki ve arkandaki, uçlarda null', () => {
+  const rows = [{ points: 90, is_me: false }, { points: 60, is_me: true }];
+  assert.deepEqual(rivalsOf(rows), { me: rows[1], ahead: rows[0], behind: null });
+  assert.equal(rivalsOf([{ points: 1, is_me: true }])!.ahead, null);
+  assert.equal(rivalsOf([{ points: 1, is_me: false }]), null);
+});
+
+test('workoutsFor: puanı antrenmana çevirir, en az 1', () => {
+  assert.equal(workoutsFor(1), 1);
+  assert.equal(workoutsFor(25), 1);
+  assert.equal(workoutsFor(39), 2);
+});
+
+test('valueToPass: eşitler atlanır, zirvede null', () => {
+  const rows = [{ value: 30, is_me: false }, { value: 12, is_me: false }, { value: 9, is_me: false }, { value: 9, is_me: true }];
+  assert.equal(valueToPass(rows), 4);
+  assert.equal(valueToPass([{ value: 9, is_me: true }]), null);
+  assert.equal(valueToPass([{ value: 9, is_me: false }]), null);
 });

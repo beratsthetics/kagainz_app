@@ -147,5 +147,19 @@
     "name": "gizlilik",
     "path": "/legal/privacy",
     "height": 2050
+  },
+  {
+    "name": "rekabet-sezon",
+    "path": "/season"
+  },
+  {
+    "name": "topluluk-akis",
+    "path": "/community",
+    "click": "Akış"
+  },
+  {
+    "name": "lider-meydan-okuma",
+    "path": "/leaderboard",
+    "click": "Meydan okuma"
   }
 ]
