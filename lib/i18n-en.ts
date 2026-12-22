@@ -2381,4 +2381,7 @@ export const EN: Record<string, string> = {
   "Arkadaşın yükleniyor…": "Loading your friend…",
   "Liste yüklenemedi.": "Could not load the list.",
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
+  "Haftalık özet →": "Weekly summary →",
+  "ortalama kcal": "average kcal",
+  "protein hedefi": "protein goal",
 };

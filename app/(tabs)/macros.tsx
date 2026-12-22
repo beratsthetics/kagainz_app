@@ -5,6 +5,7 @@ import { Text } from '@/components/T';
 import { ProfileButton } from '@/components/ProfileButton';
 
 import { MacroBar, MacroLine, WaterTracker } from '@/components/bits';
+import { WeekNutrition } from '@/components/WeekNutrition';
 import { FoodSheet } from '@/components/FoodSheet';
 import {
   Body,
@@ -441,6 +442,10 @@ function MacroCalculator() {
           setShelf('meals');
         }}
       />
+
+      <Reveal index={8}>
+        <WeekNutrition />
+      </Reveal>
 
       <Reveal index={8}>
         <Card>
