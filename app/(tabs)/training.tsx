@@ -298,7 +298,8 @@ export default function TrainingScreen() {
         ) : (
           <View style={{ gap: spacing.sm }}>
             {visible.slice(0, 10).map((s) => (
-              <Card key={s.id} style={{ gap: 4 }}>
+              <PressScale key={s.id} onPress={() => router.push({ pathname: '/workout/summary', params: { id: s.id } })}>
+              <Card style={{ gap: 4 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text style={styles.name}>{s.title}</Text>
                   <Mono style={{ color: colors.textMuted }}>
@@ -307,6 +308,7 @@ export default function TrainingScreen() {
                 </Row>
                 <Mono style={{ color: colors.textMuted, fontSize: 12 }}>{tx('{0} hareket · {1} set · {2} kg {3}', [s.exercises.length, doneSets(s), Math.round(s.volume ?? 0).toLocaleString(locale()), s.prs?.length ? ` · ${s.prs.length} rekor` : ''])}</Mono>
               </Card>
+              </PressScale>
             ))}
           </View>
         )}
