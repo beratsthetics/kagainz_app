@@ -46,7 +46,7 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin geri döner ve hesap penceresi açılır.
 const MEMBERS_ONLY = new Set([
-  'badges', 'challenges', 'checkin', 'coach', 'compare', 'duel', 'food', 'form-check', 'friends', 'goals', 'invite',
+  'badges', 'challenges', 'checkin', 'coach', 'compare', 'duel', 'food', 'form-check', 'friends', 'goals', 'inbox', 'invite',
   'league', 'meal-plan', 'my-program', 'panel', 'prize', 'profile', 'program-wizard', 'reminders', 'season', 'settings', 'share', 'u', 'week', 'workout',
 ]);
 
@@ -181,6 +181,7 @@ function Navigation() {
         <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />
         <Stack.Screen name="checkin/[id]" options={{ title: translate('CHECK-IN') }} />
         <Stack.Screen name="u/[username]" options={{ title: '' }} />
+        <Stack.Screen name="inbox" options={{ title: translate('BİLDİRİMLER') }} />
         <Stack.Screen name="friends" options={{ title: translate('ARKADAŞLAR') }} />
         <Stack.Screen name="invite" options={{ title: translate('DAVET ET') }} />
         <Stack.Screen name="reminders" options={{ title: translate('HATIRLATMALAR') }} />

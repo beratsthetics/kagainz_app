@@ -75,6 +75,7 @@ export function ThisWeek() {
     const live = duels
       .filter((d) => duelState(d, now) === 'live')
       .sort((a, b) => (a.ends_at ?? '').localeCompare(b.ends_at ?? ''));
+    const incoming = duels.find((d) => d.incoming);
     const open = duels.some((d) => duelState(d, now) === 'open');
     const d = live[0];
     if (d) {
@@ -92,8 +93,8 @@ export function ThisWeek() {
         key: 'duel',
         badge: 'VS',
         color: colors.accentBright,
-        title: open ? tx('Düello daveti bekliyor') : tx('Düello başlat'),
-        sub: open ? tx('Arkadaşın kabul edince 7 gün başlar') : tx('Bir arkadaşını 7 günlük düelloya çağır'),
+        title: incoming ? tx('@{0} seni düelloya çağırdı', [incoming.them_username ?? '?']) : open ? tx('Düello daveti bekliyor') : tx('Düello başlat'),
+        sub: incoming ? tx('Dokun, kabul et ya da reddet') : open ? tx('Arkadaşın kabul edince 7 gün başlar') : tx('Bir arkadaşını 7 günlük düelloya çağır'),
         href: '/duel',
       });
     }

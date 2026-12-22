@@ -1,4 +1,4 @@
-// Haftalık lig: 25 kişilik grup, pazartesi 00:00 TR sıfırlanır; ilk 5 yükselir, son 5 düşer.
+// Haftalık lig: 25 kişilik grup, pazartesi 00:00 TR sıfırlanır; en fazla ilk 5 yükselir (grubun üçte biri), son 5 düşer.
 // Puanları sunucu hesaplar (0031_competition.sql).
 import { useTrack } from '@/lib/analytics';
 import { router } from 'expo-router';
@@ -17,10 +17,10 @@ import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCelebrate } from '@/lib/celebrate';
 import { askReview } from '@/lib/review';
-import { createDuel, inviteDuel, shareDuel, useLeague, useLeagueResult, useTodayPoints, useWeekPoints, type LeagueRow } from '@/lib/competition';
+import { createDuel, inviteDuel, shareDuel, useLeague, useLeagueResult, useMyDivision, useTodayPoints, useWeekPoints, type LeagueRow } from '@/lib/competition';
 import { useFollowList } from '@/lib/social';
 import { locale, tx } from '@/lib/i18n';
-import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsLeftToday, pointsToPass, timeLeft, WEEK_CAP, workoutsFor, ZONE, zoneFor } from '@/lib/league';
+import { DIVISION_COLORS, DIVISIONS, LEAGUE_SIZE, nextWeekReset, POINT_RULES as RULES, pointsLeftToday, pointsToPass, promoteSlots, timeLeft, WEEK_CAP, workoutsFor, ZONE, zoneFor } from '@/lib/league';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -47,12 +47,13 @@ export default function LeagueScreen() {
   const left = timeLeft(nextWeekReset(now).getTime() - now.getTime());
   const leftText = left.d > 0 ? tx('{0}g {1}s', [left.d, left.h]) : tx('{0}s {1}dk', [left.h, left.m]);
   const me = rows?.find((r) => r.is_me);
-  const division = me?.division ?? 0;
+  const myDivision = useMyDivision();
+  const division = me?.division ?? myDivision ?? 0;
   const color = DIVISION_COLORS[division];
   const size = rows?.length ?? 0;
   const toPass = me ? pointsToPass(rows!.map((r) => r.points), me.rank - 1) : null;
   const myZone = me ? zoneFor(me.rank, size, me.points, division) : 'stay';
-  const move = useRankMove(me?.rank, myZone, nextWeekReset(now).toISOString().slice(0, 10));
+  const move = useRankMove(me?.rank, myZone, nextWeekReset(now).toISOString().slice(0, 10), size);
 
   return (
     <Screen edges={[]}>
@@ -70,7 +71,9 @@ export default function LeagueScreen() {
             <Text style={styles.division}>{tx('{0} ligi', [tx(DIVISIONS[division])])}</Text>
             <Body muted style={{ fontSize: 13 }}>
               {division < DIVISIONS.length - 1
-                ? tx('{0} kişilik grup · ilk {1} {2} ligine çıkar', [size || LEAGUE_SIZE, ZONE, tx(DIVISIONS[division + 1])])
+                ? size > 0 && promoteSlots(size) === 0
+                  ? tx('{0} kişilik grup · yükselmek için en az 3 kişi gerekir', [size])
+                  : tx('{0} kişilik grup · ilk {1} {2} ligine çıkar', [size || LEAGUE_SIZE, promoteSlots(size || LEAGUE_SIZE), tx(DIVISIONS[division + 1])])
                 : tx('{0} kişilik grup · en üst lig', [size || LEAGUE_SIZE])}
             </Body>
           </View>
@@ -131,7 +134,11 @@ export default function LeagueScreen() {
           <EmptyState
             icon={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }}
             title="Bu hafta henüz puanın yok"
-            body="İlk puanını kazandığında 25 kişilik bir lige yerleşirsin. İlk 5 bir üst lige çıkar."
+            body={
+              division > 0
+                ? tx('Pazar gecesine kadar puan almazsan {0} ligine düşersin. Bir antrenman yerini korur.', [tx(DIVISIONS[division - 1])])
+                : 'İlk puanını kazandığında 25 kişilik bir lige yerleşirsin. İlk 5 bir üst lige çıkar.'
+            }
           />
           <Button title="Antrenmana başla" arrow onPress={start} />
         </View>
@@ -311,7 +318,7 @@ function MemberRow({ row, zone }: { row: LeagueRow; zone: 'up' | 'down' | 'stay'
 }
 
 // Son bakıştan beri sıra değişimi (aynı hafta içinde). Yükselince konfeti + kısa kart.
-function useRankMove(rank: number | undefined, zone: 'up' | 'down' | 'stay', week: string) {
+function useRankMove(rank: number | undefined, zone: 'up' | 'down' | 'stay', week: string, size: number) {
   const celebrate = useCelebrate();
   const [last, setLast, loaded] = useStored<string>('league:last-rank', '');
   const [move, setMove] = useState(0);
@@ -328,12 +335,12 @@ function useRankMove(rank: number | undefined, zone: 'up' | 'down' | 'stay', wee
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMove(d);
     if (d <= 0) return;
-    if (zone === 'up' && prev > ZONE) {
-      celebrate({ title: tx('Yükselme bölgesine girdin'), subtitle: tx('Haftayı ilk {0} içinde bitirirsen bir üst lige çıkarsın.', [ZONE]), emoji: '⚡' });
+    if (zone === 'up' && prev > promoteSlots(size)) {
+      celebrate({ title: tx('Yükselme bölgesine girdin'), subtitle: tx('Haftayı ilk {0} içinde bitirirsen bir üst lige çıkarsın.', [promoteSlots(size)]), emoji: '⚡' });
     } else {
       celebrate({ title: d === 1 ? tx('Bir sıra yükseldin') : tx('{0} sıra yükseldin', [d]), subtitle: tx('Şimdi #{0}', [rank]), emoji: '🔥' });
     }
-  }, [loaded, rank, week, last, zone, setLast, celebrate]);
+  }, [loaded, rank, week, last, zone, size, setLast, celebrate]);
   return move;
 }
 

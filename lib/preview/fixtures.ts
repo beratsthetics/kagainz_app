@@ -243,6 +243,16 @@ function tables(): Record<string, Record<string, unknown>[]> {
   return {
     checkins,
     form_checks: [],
+    notifications: [
+      ['Düello daveti', '@baris_gym seni 7 günlük düelloya çağırıyor. Kabul edersen hemen başlar.', { route: '/duel/b81f02ac', kind: 'duel_invite' }, 0, false],
+      ['Seni geçti!', '@mert.lifts ligde seni geçti. Bir antrenmanla yerini geri al.', { route: '/league', kind: 'overtake' }, 0, false],
+      ['Koçun check-in\'ine yorum yaptı', 'Bel çevresi iyi gidiyor, protein hedefini koru. Bu ay sırtta hacmi artır.', { route: '/checkin/1' }, 0, false],
+      ['Düello bitti', '@elif_fit seni 188-142 geçti. Rövanş iste.', { route: '/duel', kind: 'duel_result' }, 1, true],
+      ['Lig sonucu', '3. oldun, Elmas liginde kaldın.', { route: '/league', kind: 'league_result' }, 2, true],
+      ['@zeynep.run 🔥', 'seni tebrik etti', { route: '/u/zeynep.run' }, 3, true],
+      ['Yeni sezon ödülleri', 'Aralık ayının ödülleri açıklandı.', { route: '/season', kind: 'broadcast', b: 1 }, 5, true],
+    ].map(([title, body, data, days, read], i) => ({ id: 100 - i, user_id: ME, title, body, data, created_at: iso(days as number, 9 - Math.min(i, 3)), read_at: read ? iso(days as number) : null })),
+    league_status: [{ user_id: ME, division: 3 }],
     profiles: people,
     user_data: Object.entries(localSeed())
       .filter(([k]) => !k.startsWith('device:'))
@@ -350,8 +360,16 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
       ];
     case 'chat_divisions':
       return [{ user_id: 'u-2', division: 3 }, { user_id: 'u-3', division: 2 }, { user_id: 'u-6', division: 1 }];
-    case 'my_duels':
-      return [{ id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 186, their_points: 214 }];
+    case 'my_duels': {
+      // ?previewDuel=lost|won|draw: yeni bitmiş bir düello (sonuç ekranı için).
+      const ended = params.get('previewDuel');
+      const done = { created_at: iso(9), starts_at: iso(8), ends_at: iso(1), them_username: 'elif_fit', them_avatar: null, them_id: 'u-3', incoming: false };
+      return [
+        { id: 3, code: 'b81f02ac', created_at: iso(0, 9), starts_at: null, ends_at: null, them_username: 'baris_gym', them_avatar: null, my_points: 0, their_points: 0, them_id: 'u-6', incoming: true },
+        { id: 1, code: 'KGZ7', created_at: iso(3), starts_at: iso(3), ends_at: iso(-4), them_username: 'mert.lifts', them_avatar: null, my_points: 186, their_points: 214, them_id: 'u-2', incoming: false },
+        ...(ended ? [{ ...done, id: 2, code: 'aa11bb22', my_points: ended === 'lost' ? 142 : 188, their_points: ended === 'won' ? 142 : 188 }] : []),
+      ];
+    }
     case 'my_league_result':
       return [];
     case 'setup_status':

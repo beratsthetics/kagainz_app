@@ -24,7 +24,7 @@ export function RulesCard({ admin }: { admin?: boolean }) {
       </View>
       <Body muted style={{ fontSize: 12 }}>{POINT_LIMITS}</Body>
       <Body muted style={{ fontSize: 12 }}>
-        Haftalık lig: 25 kişilik grup, ilk 5 yükselir, son 5 düşer. Aylık sezon: ayın toplam puanı. Eşitlikte o puana önce ulaşan öne geçer.
+        Haftalık lig: 25 kişilik grup, ilk 5 yükselir (küçük grupta grubun üçte biri), son 5 düşer. Hafta boyunca hiç puan almayan bir lig düşer. Aylık sezon: ayın toplam puanı. Eşitlikte o puana önce ulaşan öne geçer.
       </Body>
       {admin && (
         <Body muted style={{ fontSize: 12 }}>

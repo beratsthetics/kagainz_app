@@ -1,7 +1,8 @@
-// Sekme ekranlarının sağ üstündeki profil düğmesi: üye profiline ve ayarlara, misafiri girişe götürür.
+// Sekme ekranlarının sağ üstü: bildirim zili (üyede) ve profil düğmesi. Misafiri girişe götürür.
 import { router } from 'expo-router';
 
-import { Avatar } from '@/components/ui';
+import { InboxBell } from '@/components/InboxBell';
+import { Avatar, Row } from '@/components/ui';
 import { AvatarRing } from '@/components/BadgeMedal';
 import { PressScale } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -11,7 +12,7 @@ import { shownXp } from '@/lib/levels';
 
 export function ProfileButton() {
   const { session, profile, tier } = useAuth();
-  return (
+  const button = (
     <PressScale
       onPress={() => (session ? router.push('/profile') : askAccount())}
       accessibilityRole="button"
@@ -20,5 +21,12 @@ export function ProfileButton() {
         <Avatar name={profile?.username ?? 'K'} path={profile?.avatar_url} size={42} />
       </AvatarRing>
     </PressScale>
+  );
+  if (!session) return button;
+  return (
+    <Row gap={10}>
+      <InboxBell />
+      {button}
+    </Row>
   );
 }

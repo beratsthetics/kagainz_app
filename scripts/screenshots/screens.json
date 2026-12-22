@@ -161,5 +161,17 @@
     "name": "lider-meydan-okuma",
     "path": "/leaderboard",
     "click": "Meydan okuma"
+  },
+  {
+    "name": "bildirimler",
+    "path": "/inbox"
+  },
+  {
+    "name": "duello",
+    "path": "/duel"
+  },
+  {
+    "name": "duello-kaybettin",
+    "path": "/duel?previewDuel=lost"
   }
 ]

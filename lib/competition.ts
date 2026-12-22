@@ -47,6 +47,9 @@ export type Duel = {
   them_avatar: string | null;
   my_points: number;
   their_points: number;
+  // 0061: rövanş için rakibin kimliği ve "bu davet bana geldi" bilgisi.
+  them_id?: string | null;
+  incoming?: boolean;
 };
 export type WorkoutPoints = { points: number; prs: number; qualified?: boolean; duplicate?: boolean };
 
@@ -202,13 +205,39 @@ export async function createDuel(): Promise<{ code?: string; error?: string }> {
   return { code: data as string };
 }
 
-// Takip ettiğin ya da seni takip eden birini doğrudan düelloya çağırır (0040_duel_invite_friend.sql).
+// Takipleştiğin, bu hafta aynı ligde olduğun ya da daha önce düello yaptığın kişiyi doğrudan çağırır (0061).
 export async function inviteDuel(targetId: string): Promise<{ code?: string; error?: string }> {
   track('duel');
   const { data, error } = await supabase.rpc('invite_duel', { p_target: targetId });
   if (error) return { error: serverMessage(error) };
   changed();
   return { code: data as string };
+}
+
+export async function declineDuel(id: number): Promise<string | null> {
+  const { error } = await supabase.rpc('decline_duel', { p_id: id });
+  if (error) return serverMessage(error);
+  changed();
+  return null;
+}
+
+// Kendi lig seviyen: bu hafta henüz puan almadıysan my_league boş döner, seviye yine buradan bilinir.
+export function useMyDivision() {
+  const { session } = useAuth();
+  const v = usePointsVersion();
+  const me = session?.user.id;
+  const [division, setDivision] = useState<number | null>(null);
+  useEffect(() => {
+    if (!me || !isSupabaseConfigured) return;
+    let live = true;
+    supabase.from('league_status').select('division').eq('user_id', me).maybeSingle().then(({ data }) => {
+      if (live) setDivision((data as { division: number } | null)?.division ?? 0);
+    });
+    return () => {
+      live = false;
+    };
+  }, [me, v]);
+  return division;
 }
 
 // Sohbette ismin yanındaki lig rozeti (0060 chat_divisions; Gümüş ve üstü). Sunucuda yoksa rozet çıkmaz.
