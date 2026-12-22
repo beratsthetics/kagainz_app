@@ -16,7 +16,7 @@ export function LevelBadge({ xp, size = 'sm' }: { xp: number | null | undefined;
   const fontSize = size === 'md' ? 12 : 10;
   const pad = { paddingHorizontal: size === 'md' ? 9 : 6, paddingVertical: size === 'md' ? 3 : 2, borderRadius: 999 };
   const label = (
-    <Text raw style={{ fontFamily: fonts.mono, fontSize, letterSpacing: 0.5, color: band.frame ? '#08090B' : band.color }}>
+    <Text raw style={{ fontFamily: fonts.bodyBold, fontSize, letterSpacing: 0.5, color: band.frame ? '#08090B' : band.color }}>
       LV {level}
     </Text>
   );
@@ -86,7 +86,7 @@ export function LevelProgress({ xp, plain }: { xp: number | null | undefined; pl
     <View style={{ alignSelf: 'stretch', gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: plain ? colors.text : band.color }}>{tx(band.name)}</Text>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted }}>{done ? tx('En üst seviye · {0} XP', [value]) : tx('{0} / {1} XP', [value, to])}</Text>
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted }}>{done ? tx('En üst seviye · {0} XP', [value]) : tx('{0} / {1} XP', [value, to])}</Text>
       </View>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, overflow: 'hidden' }}>
         <LinearGradient
