@@ -195,6 +195,9 @@ function ExerciseCard({ index }: { index: number }) {
   let n = 0;
   const setsDone = e.sets.filter((s) => s.done).length;
   const complete = e.sets.length > 0 && setsDone === e.sets.length;
+  // Hareket tamamlanınca kart küçülür, sıradaki hareket hemen görünür; dokununca açılır. Bir set geri alınırsa kendiliğinden açılır.
+  const [open, setOpen] = useState(false);
+  const collapsed = complete && !open;
   const marks = e.sets.map((s) => (s.type === 'warmup' ? 'I' : s.type === 'drop' ? 'D' : s.type === 'failure' ? 'T' : String(++n)));
 
   return (
@@ -222,16 +225,22 @@ function ExerciseCard({ index }: { index: number }) {
             {complete && <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} color={colors.success} />}
           </Row>
           <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
-            {e.target ? tx('Hedef {0}×{1}', [e.target.sets, e.target.reps]) : 'Serbest'}
+            {collapsed ? tx('{0} set · {1} kg', [setsDone, Math.round(e.sets.reduce((a, x) => a + (x.done ? (x.kg ?? 0) * (x.reps ?? 0) : 0), 0)).toLocaleString(locale())]) : e.target ? tx('Hedef {0}×{1}', [e.target.sets, e.target.reps]) : 'Serbest'}
             {rec ? tx(' · Rekor {0} kg × {1}', [rec.kg, rec.reps]) : ''}
           </Mono>
         </PressScale>
+        {complete && (
+          <PressScale accessibilityLabel={collapsed ? 'Aç' : 'Küçült'} onPress={() => setOpen((o) => !o)} style={{ padding: 4 }}>
+            <Icon name={collapsed ? { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' } : { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }} size={18} color={colors.textMuted} />
+          </PressScale>
+        )}
         <PressScale accessibilityLabel="Sil" onPress={() => (setsDone > 0 ? setConfirmRemove(true) : w.removeExercise(index))}>
           <Icon name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} color={colors.textDim} />
         </PressScale>
       </Row>
       <ProgressBar value={e.sets.length ? setsDone / e.sets.length : 0} color={complete ? colors.success : colors.accent} height={6} />
 
+      {!collapsed && (<>
       {big && (
         // Kartın tüm genişliğini kullanır, hareket rahat görünsün.
         <PressScale onPress={() => setBig(false)} style={styles.bigMedia}>
@@ -319,6 +328,7 @@ function ExerciseCard({ index }: { index: number }) {
           </PressScale>
         )}
       </Row>
+      </>)}
       <SetSheet
         set={edit == null ? null : (e.sets[edit] ?? null)}
         canRemove={e.sets.length > 1}
