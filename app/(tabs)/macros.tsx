@@ -77,7 +77,21 @@ function MacrosLocked() {
         </Card>
       </Reveal>
       <Reveal index={2}>
-        <Body muted style={{ textAlign: 'center', fontSize: 13 }}>
+        <Card>
+          <Heading style={{ fontSize: 18 }}>Kayıt olunca ne alırsın?</Heading>
+          {[
+            ['Boyuna, kilona ve amacına göre günlük kalori ve makro hedefi', { ios: 'target', android: 'my_location', web: 'my_location' }],
+            ['"3 yumurta, 1 dilim ekmek" yaz, makroları saniyede hesaplansın', { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }],
+            ['Barkod okut, Türk yemeklerinde ve market ürünlerinde ara', { ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }],
+            ['Haftalık özetinde hangi gün hedefi tutturduğunu gör', { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }],
+          ].map(([t, icon]) => (
+            <Row key={t as string} gap={spacing.md}>
+              <IconBox name={icon as IconName} color={colors.accentBright} bg={colors.accentSoft} size={32} />
+              <Body style={{ flex: 1, fontSize: 14 }}>{t as string}</Body>
+            </Row>
+          ))}
+        </Card>
+        <Body muted style={{ textAlign: 'center', fontSize: 13, marginTop: spacing.md }}>
           Google, e-posta ya da telefonla saniyeler içinde kayıt ol.
         </Body>
       </Reveal>
