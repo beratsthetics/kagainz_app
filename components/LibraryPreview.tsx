@@ -1,13 +1,17 @@
 // Antrenman sekmesindeki hareket kütüphanesi: arama, kas grubu filtresi ve ilk sonuçlar.
 // Tamamı /library ekranında. Kütüphane Pro'ya geçerse (tiers.ts LIBRARY_FREE) kilitli hareketler soluk ve kilitli görünür.
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/T';
+import { MovementAnim } from '@/components/MovementAnim';
 import { Body, Chip, Icon, Input, PressScale, Row, SectionHeader, Tag } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { searchExercises } from '@/lib/exerciseSearch';
+import { BUILTIN_MEDIA } from '@/lib/exerciseVideos';
 import { useExerciseMediaIds } from '@/lib/exerciseMedia';
 import { useExercises } from '@/lib/exerciseCatalog';
 import { GROUPS, isHidden, isUnlocked, MUSCLES, type MuscleGroup } from '@/lib/exercises';
@@ -15,8 +19,7 @@ import { tx } from '@/lib/i18n';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 
-const plain = (s: string) => s.toLocaleLowerCase('tr-TR');
-const SHOWN = 6;
+const SHOWN = 3;
 
 export function LibraryPreview() {
   const colors = useColors();
@@ -32,9 +35,7 @@ export function LibraryPreview() {
   const visible = useMemo(() => all.filter((e) => !isHidden(e.id)), [all]);
   const list = useMemo(
     () =>
-      visible
-        .filter((e) => !group || e.primary.some((m) => MUSCLES[m].group === group))
-        .filter((e) => !q || plain(`${e.trName} ${e.name}`).includes(plain(q))),
+      searchExercises(visible, { q, group }),
     [visible, group, q],
   );
 
@@ -57,7 +58,7 @@ export function LibraryPreview() {
       <Input
         value={q}
         onChangeText={setQ}
-        placeholder="Hareket ara"
+        placeholder="Hareket, kas ya da ekipman ara"
         returnKeyType="search"
         prefix={
           <Icon
@@ -86,17 +87,13 @@ export function LibraryPreview() {
               key={e.id}
               onPress={() => router.push(open ? `/exercise/${e.id}` : '/plans')}
               style={[styles.row, !open && { opacity: 0.55 }]}>
-              <View style={styles.icon}>
-                <Icon
-                  name={{
-                    ios: 'figure.strengthtraining.traditional',
-                    android: 'fitness_center',
-                    web: 'fitness_center',
-                  }}
-                  size={18}
-                  color={colors.accentBright}
-                />
-              </View>
+              {BUILTIN_MEDIA[e.id] ? (
+                <Image source={BUILTIN_MEDIA[e.id].poster} style={styles.poster} contentFit="cover" />
+              ) : (
+                <View style={styles.icon}>
+                  <MovementAnim pattern={e.pattern} exerciseId={e.id} size={56} still />
+                </View>
+              )}
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.name}>{e.trName}</Text>
                 <Text numberOfLines={1} style={styles.sub}>
@@ -144,13 +141,14 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   icon: {
-    width: 40,
-    height: 40,
+    width: 56,
+    height: 46,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceAlt,
   },
+  poster: { width: 56, height: 46, borderRadius: radius.md, backgroundColor: '#FFFFFF' },
   name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   sub: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   more: { alignItems: 'center', paddingVertical: spacing.sm },

@@ -60,7 +60,7 @@ const PLAN: { title: string; ex: [string, number, number[]][] }[] = [
 const WORKOUT_DAYS = [1, 2, 4, 6, 8, 9, 11, 13, 15, 16, 18, 20, 22, 23, 25, 27];
 export const workouts = WORKOUT_DAYS.map((back, i) => {
   const p = PLAN[i % 3];
-  const bump = Math.floor((WORKOUT_DAYS.length - i) / 3) * 2.5; // yeni antrenmanlar biraz daha ağır
+  const bump = Math.floor((WORKOUT_DAYS.length - 1 - i) / 3) * 2.5; // yeni antrenmanlar biraz daha ağır
   const exercises = p.ex.map(([id, kg, reps], j) => ({ exerciseId: id, target: { sets: 3, reps: '8-12' }, sets: sets(kg + (j === 0 ? bump : 0), reps, j === 0) }));
   const volume = exercises.reduce((n, e) => n + e.sets.reduce((m, s) => m + (s.type === 'warmup' ? 0 : (s.kg ?? 0) * (s.reps ?? 0)), 0), 0);
   return {
@@ -71,12 +71,12 @@ export const workouts = WORKOUT_DAYS.map((back, i) => {
     lastActiveAt: iso(back, 19, 12),
     exercises,
     volume,
-    prs: i === 0 ? [{ exerciseId: exercises[0].exerciseId, kg: exercises[0].sets[1].kg ?? 0, reps: 8, e1rm: 0, kind: 'weight' as const }] : [],
+    prs: i === 0 ? [{ exerciseId: exercises[0].exerciseId, kg: exercises[0].sets[1].kg ?? 0, reps: 8, e1rm: 0, kind: 'weight' as const, prev: { kg: (exercises[0].sets[1].kg ?? 0) - 2.5, reps: 8 } }] : [],
   };
 });
 
 const records = {
-  bench_press: { kg: 90, reps: 8, e1rm: 114, at: iso(1) },
+  bench_press: { kg: 92.5, reps: 8, e1rm: 117.2, at: iso(1) },
   squat: { kg: 112.5, reps: 6, e1rm: 135, at: iso(4) },
   rdl: { kg: 100, reps: 8, e1rm: 127, at: iso(4) },
   lat_pulldown: { kg: 72.5, reps: 10, e1rm: 96.7, at: iso(2) },
@@ -129,7 +129,8 @@ export function localSeed(): Record<string, unknown> {
     body: { sex: 'male', age: 27, heightCm: 180, weightKg: 78.6, activity: 'moderate', goal: 'cut', targetKg: 75 },
     goals: { kcal: 2300, protein: 165, fat: 70, carb: 245 },
     weights,
-    workouts: [...workouts].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+    // Uygulama geçmişi eskiden yeniye tutar.
+    workouts: [...workouts].sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
     records,
     activity,
     ...(wantActiveWorkout ? { 'workout:active': activeWorkout() } : {}),

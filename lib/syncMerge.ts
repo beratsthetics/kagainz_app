@@ -6,6 +6,8 @@ const isIdList = (v: unknown): v is WithId[] =>
 // Telefonda bekleyen değer ile buluttaki değer: kimlikli listelerde ikisinin birleşimi (aynı kimlikte telefondaki),
 // başka her şeyde telefondaki değer.
 export function mergeValues(key: string, local: unknown, remote: unknown): unknown {
+  // Silinen antrenmanların kimlikleri: iki telefondaki silmeler birleşir.
+  if (key === 'workouts:deleted' && Array.isArray(local) && Array.isArray(remote)) return [...new Set([...remote, ...local])];
   if (!isIdList(local) || !isIdList(remote)) return local;
   const byId = new Map<string, WithId>();
   for (const x of remote) byId.set(x.id, x);

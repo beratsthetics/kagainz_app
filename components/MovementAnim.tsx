@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import Animated, {
   Easing,
   useAnimatedProps,
+  useDerivedValue,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -10,263 +11,226 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 
-import type { Pattern } from '@/lib/exercises';
+import { exerciseById, type Muscle, type Pattern } from '@/lib/exercises';
+import { MOVEMENTS, PATTERNS, solve, type Figure, type P } from '@/lib/movement';
 import { useColors } from '@/lib/theme';
 
-// Yandan görünüşlü çizgi figür: her hareket tipi için iki poz (başlangıç / bitiş) arasında gidip gelir.
-// viewBox 200×160, zemin y=150. Figür sağa bakar.
-
-type P = [number, number];
-type Pose = {
-  H: P; // baş
-  S: P; // omuz
-  E: P; // dirsek
-  W: P; // el
-  P: P; // kalça
-  K: P; // diz
-  F: P; // ayak
-  K2?: P; // arka bacak (lunge)
-  F2?: P;
-};
-type Props = {
-  bench?: [P, P];
-  seat?: [P, P];
-  cable?: P; // makara noktası; kablo ele bağlanır
-  bar?: 'plate' | 'dumbbell' | 'handle' | 'none';
-  pullupBar?: boolean;
-  step?: boolean;
-  platform?: boolean;
-};
-type Anim = { a: Pose; b: Pose; props?: Props; ms?: number };
-
-const stand: Pose = { H: [100, 30], S: [100, 48], E: [100, 70], W: [101, 92], P: [100, 92], K: [101, 120], F: [100, 148] };
-const lying: Pick<Pose, 'H' | 'S' | 'P' | 'K' | 'F'> = { H: [56, 96], S: [70, 98], P: [118, 100], K: [142, 110], F: [150, 148] };
-const seated: Pick<Pose, 'H' | 'S' | 'P' | 'K' | 'F'> = { H: [100, 50], S: [99, 68], P: [100, 112], K: [126, 112], F: [126, 148] };
-const BENCH: [P, P] = [[48, 108], [128, 108]];
-const SEAT: [P, P] = [[84, 118], [118, 118]];
-
-const ANIMS: Record<Pattern, Anim> = {
-  squat: {
-    a: { H: [102, 30], S: [100, 48], E: [88, 54], W: [96, 46], P: [100, 92], K: [102, 120], F: [100, 148] },
-    b: { H: [108, 58], S: [100, 74], E: [88, 80], W: [96, 72], P: [78, 112], K: [112, 116], F: [100, 148] },
-    props: { bar: 'plate' },
-  },
-  leg_press: {
-    a: { H: [42, 74], S: [52, 88], E: [64, 104], W: [76, 112], P: [80, 120], K: [102, 90], F: [126, 104] },
-    b: { H: [42, 74], S: [52, 88], E: [64, 104], W: [76, 112], P: [80, 120], K: [118, 106], F: [152, 96] },
-    props: { seat: [[36, 70], [86, 126]], platform: true, bar: 'none' },
-  },
-  lunge: {
-    a: { ...stand, E: [100, 70], W: [101, 92], K2: [99, 120], F2: [98, 148] },
-    b: { H: [100, 50], S: [100, 68], E: [100, 90], W: [101, 112], P: [100, 110], K: [124, 112], F: [126, 148], K2: [90, 140], F2: [68, 148] },
-    props: { bar: 'dumbbell' },
-  },
-  hinge: {
-    a: { ...stand, E: [101, 72], W: [102, 94] },
-    b: { H: [140, 76], S: [124, 82], E: [124, 104], W: [124, 126], P: [86, 94], K: [94, 122], F: [100, 148] },
-    props: { bar: 'plate' },
-  },
-  hip_thrust: {
-    a: { H: [50, 94], S: [62, 100], E: [80, 110], W: [96, 118], P: [96, 126], K: [126, 108], F: [132, 148] },
-    b: { H: [50, 94], S: [62, 100], E: [80, 100], W: [98, 96], P: [98, 98], K: [126, 102], F: [132, 148] },
-    props: { bench: [[30, 108], [64, 108]], bar: 'plate' },
-  },
-  leg_extension: {
-    a: { ...seated, E: [104, 90], W: [110, 112], F: [126, 146] },
-    b: { ...seated, E: [104, 90], W: [110, 112], F: [158, 110] },
-    props: { seat: SEAT, bar: 'none' },
-  },
-  leg_curl: {
-    a: { H: [48, 90], S: [62, 96], E: [56, 108], W: [50, 108], P: [110, 98], K: [150, 98], F: [184, 98] },
-    b: { H: [48, 90], S: [62, 96], E: [56, 108], W: [50, 108], P: [110, 98], K: [150, 98], F: [160, 66] },
-    props: { bench: [[40, 106], [160, 106]], bar: 'none' },
-  },
-  calf_raise: {
-    a: { ...stand },
-    b: { H: [100, 22], S: [100, 40], E: [100, 62], W: [101, 84], P: [100, 84], K: [101, 112], F: [100, 140] },
-    props: { step: true, bar: 'none' },
-    ms: 900,
-  },
-  bench_press: {
-    a: { ...lying, E: [70, 76], W: [70, 54] },
-    b: { ...lying, E: [62, 110], W: [76, 88] },
-    props: { bench: BENCH, bar: 'plate' },
-  },
-  incline_press: {
-    a: { H: [78, 64], S: [88, 78], E: [86, 56], W: [84, 34], P: [120, 112], K: [142, 114], F: [150, 148] },
-    b: { H: [78, 64], S: [88, 78], E: [76, 96], W: [92, 72], P: [120, 112], K: [142, 114], F: [150, 148] },
-    props: { bench: [[76, 70], [126, 118]], bar: 'plate' },
-  },
-  fly: {
-    a: { ...lying, E: [72, 76], W: [70, 54] },
-    b: { ...lying, E: [62, 104], W: [56, 116] },
-    props: { bench: BENCH, bar: 'dumbbell' },
-  },
-  pushup: {
-    a: { H: [56, 92], S: [70, 100], E: [70, 124], W: [70, 146], P: [120, 122], K: [142, 134], F: [164, 146] },
-    b: { H: [54, 124], S: [68, 130], E: [86, 134], W: [70, 146], P: [120, 138], K: [142, 142], F: [164, 146] },
-    props: { bar: 'none' },
-  },
-  dip: {
-    a: { H: [102, 42], S: [100, 60], E: [100, 82], W: [100, 104], P: [100, 104], K: [96, 130], F: [82, 138] },
-    b: { H: [102, 66], S: [100, 84], E: [80, 96], W: [100, 104], P: [100, 128], K: [96, 150], F: [82, 156] },
-    props: { bar: 'handle' },
-  },
-  overhead_press: {
-    a: { ...seated, E: [112, 80], W: [108, 62] },
-    b: { ...seated, E: [104, 46], W: [102, 24] },
-    props: { seat: SEAT, bar: 'plate' },
-  },
-  lateral_raise: {
-    a: { ...stand, E: [101, 72], W: [102, 94] },
-    b: { ...stand, E: [122, 52], W: [144, 52] },
-    props: { bar: 'dumbbell' },
-  },
-  rear_fly: {
-    a: { H: [140, 74], S: [124, 80], E: [124, 102], W: [124, 122], P: [88, 96], K: [94, 122], F: [98, 148] },
-    b: { H: [140, 74], S: [124, 80], E: [110, 70], W: [100, 62], P: [88, 96], K: [94, 122], F: [98, 148] },
-    props: { bar: 'dumbbell' },
-  },
-  pulldown: {
-    a: { ...seated, E: [104, 44], W: [108, 22] },
-    b: { ...seated, E: [86, 88], W: [106, 72] },
-    props: { seat: SEAT, cable: [108, 4], bar: 'handle' },
-  },
-  pullup: {
-    a: { H: [102, 44], S: [100, 60], E: [100, 36], W: [100, 14], P: [100, 104], K: [102, 128], F: [98, 146] },
-    b: { H: [104, 8], S: [100, 30], E: [86, 34], W: [100, 14], P: [100, 74], K: [102, 98], F: [98, 116] },
-    props: { pullupBar: true, bar: 'none' },
-  },
-  row: {
-    a: { H: [94, 50], S: [92, 68], E: [120, 80], W: [142, 88], P: [90, 112], K: [120, 104], F: [146, 126] },
-    b: { H: [90, 50], S: [90, 68], E: [74, 92], W: [104, 96], P: [90, 112], K: [120, 104], F: [146, 126] },
-    props: { seat: [[74, 118], [106, 118]], cable: [190, 100], bar: 'handle' },
-  },
-  curl: {
-    a: { ...stand, E: [100, 70], W: [102, 92] },
-    b: { ...stand, E: [100, 70], W: [112, 52] },
-    props: { bar: 'dumbbell' },
-  },
-  pushdown: {
-    a: { ...stand, E: [100, 70], W: [118, 60] },
-    b: { ...stand, E: [100, 70], W: [106, 92] },
-    props: { cable: [128, 4], bar: 'handle' },
-  },
-  overhead_extension: {
-    a: { ...stand, E: [108, 34], W: [90, 46] },
-    b: { ...stand, E: [108, 34], W: [122, 16] },
-    props: { cable: [60, 140], bar: 'handle' },
-  },
-  crunch: {
-    a: { H: [112, 58], S: [110, 76], E: [118, 68], W: [114, 56], P: [110, 118], K: [110, 148], F: [80, 148] },
-    b: { H: [140, 104], S: [130, 96], E: [138, 110], W: [136, 98], P: [110, 118], K: [110, 148], F: [80, 148] },
-    props: { cable: [112, 4], bar: 'handle' },
-  },
-  plank: {
-    a: { H: [58, 108], S: [70, 116], E: [70, 146], W: [92, 146], P: [120, 124], K: [144, 134], F: [166, 146] },
-    b: { H: [58, 106], S: [70, 115], E: [70, 146], W: [92, 146], P: [120, 120], K: [144, 132], F: [166, 146] },
-    props: { bar: 'none' },
-    ms: 1600,
-  },
-  shrug: {
-    a: { ...stand },
-    b: { ...stand, S: [100, 41], E: [100, 63], W: [101, 85] },
-    props: { bar: 'dumbbell' },
-    ms: 800,
-  },
-};
-
-function lerp(t: number, a: P, b: P): P {
-  'worklet';
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-}
+// Videosu olmayan hareketin çizim animasyonu: gövdeli figür iki poz arasında gidip gelir, çalışan ana kas mavi parlar.
+// Pozlar ve hareket hesabı lib/movement.ts'te.
 
 const ALine = Animated.createAnimatedComponent(Line);
 const ACircle = Animated.createAnimatedComponent(Circle);
-const ARect = Animated.createAnimatedComponent(Rect);
 
-function Seg({ t, a1, b1, a2, b2, color, width = 7 }: { t: SharedValue<number>; a1: P; b1: P; a2: P; b2: P; color: string; width?: number }) {
+type Fig = SharedValue<Figure>;
+type Joint = keyof Figure;
+type BoneProps = {
+  fig: Fig;
+  from: Joint;
+  to: Joint;
+  color: string;
+  w: number;
+  opacity?: number;
+  // Kemiğin yalnız bir parçası (0-1) ve yana kaydırma: kasın kemiğin ön ya da arka yüzünde durması için.
+  s?: [number, number];
+  off?: number;
+};
+
+function Bone({ fig, from, to, color, w, opacity = 1, s = [0, 1], off = 0 }: BoneProps) {
+  const [s0, s1] = s;
   const props = useAnimatedProps(() => {
-    const p1 = lerp(t.value, a1, b1);
-    const p2 = lerp(t.value, a2, b2);
-    return { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1] };
+    const a = fig.value[from];
+    const b = fig.value[to];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = (dy / len) * off;
+    const ny = (-dx / len) * off;
+    return { x1: a[0] + dx * s0 + nx, y1: a[1] + dy * s0 + ny, x2: a[0] + dx * s1 + nx, y2: a[1] + dy * s1 + ny };
   });
-  return <ALine animatedProps={props} stroke={color} strokeWidth={width} strokeLinecap="round" />;
+  return <ALine animatedProps={props} stroke={color} strokeWidth={w} strokeLinecap="round" opacity={opacity} />;
 }
 
-function Dot({ t, a, b, r, fill }: { t: SharedValue<number>; a: P; b: P; r: number; fill: string }) {
-  const props = useAnimatedProps(() => {
-    const p = lerp(t.value, a, b);
-    return { cx: p[0], cy: p[1] };
-  });
-  return <ACircle animatedProps={props} r={r} fill={fill} />;
+function Dot({ fig, at, r, fill, stroke, strokeWidth, dx = 0, dy = 0 }: { fig: Fig; at: Joint; r: number; fill: string; stroke?: string; strokeWidth?: number; dx?: number; dy?: number }) {
+  const props = useAnimatedProps(() => ({ cx: fig.value[at][0] + dx, cy: fig.value[at][1] + dy }));
+  return <ACircle animatedProps={props} r={r} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />;
 }
 
-function Weight({ t, a, b, kind, color }: { t: SharedValue<number>; a: P; b: P; kind: Props['bar']; color: string }) {
-  const w = kind === 'plate' ? 8 : kind === 'dumbbell' ? 14 : 10;
-  const h = kind === 'plate' ? 24 : kind === 'dumbbell' ? 7 : 4;
-  const props = useAnimatedProps(() => {
-    const p = lerp(t.value, a, b);
-    return { x: p[0] - w / 2, y: p[1] - h / 2 };
-  });
-  return <ARect animatedProps={props} width={w} height={h} rx={2} fill={color} />;
+function Cable({ fig, from, to, color }: { fig: Fig; from: P; to: Joint; color: string }) {
+  const props = useAnimatedProps(() => ({ x2: fig.value[to][0], y2: fig.value[to][1] }));
+  return <ALine x1={from[0]} y1={from[1]} animatedProps={props} stroke={color} strokeWidth={1.5} />;
 }
 
-export function MovementAnim({ pattern, size = 220 }: { pattern: Pattern; size?: number }) {
+// Kasın figürdeki yeri. off işareti: + ön yüz, - arka yüz (yüzüstü hareketlerde ters döner).
+type Spot = Pick<BoneProps, 'from' | 'to' | 'w' | 's' | 'off'>;
+const SIDE: Partial<Record<Muscle, Spot>> = {
+  chest: { from: 'hip', to: 'shoulder', w: 8, s: [0.68, 0.94], off: -4 },
+  abs: { from: 'hip', to: 'shoulder', w: 7, s: [0.14, 0.55], off: -4 },
+  obliques: { from: 'hip', to: 'shoulder', w: 8, s: [0.18, 0.5], off: 0 },
+  lats: { from: 'hip', to: 'shoulder', w: 8, s: [0.42, 0.84], off: 4 },
+  traps: { from: 'hip', to: 'shoulder', w: 7, s: [0.82, 1.04], off: 4 },
+  lower_back: { from: 'hip', to: 'shoulder', w: 7, s: [0.08, 0.4], off: 4 },
+  glutes: { from: 'hip', to: 'shoulder', w: 10, s: [-0.08, 0.04], off: 4 },
+  front_delts: { from: 'shoulder', to: 'elbow', w: 9, s: [0, 0.2], off: 1 },
+  side_delts: { from: 'shoulder', to: 'elbow', w: 9, s: [0, 0.22], off: 0 },
+  rear_delts: { from: 'shoulder', to: 'elbow', w: 9, s: [0, 0.2], off: -1 },
+  biceps: { from: 'shoulder', to: 'elbow', w: 6, s: [0.3, 0.82], off: 2 },
+  triceps: { from: 'shoulder', to: 'elbow', w: 6, s: [0.25, 0.85], off: -2 },
+  forearms: { from: 'elbow', to: 'hand', w: 6, s: [0.1, 0.6], off: 0 },
+  quads: { from: 'hip', to: 'knee', w: 7, s: [0.22, 0.88], off: 2.5 },
+  hamstrings: { from: 'hip', to: 'knee', w: 7, s: [0.22, 0.85], off: -2.5 },
+  adductors: { from: 'hip', to: 'knee', w: 6, s: [0.1, 0.6], off: 0 },
+  calves: { from: 'knee', to: 'ankle', w: 6, s: [0.12, 0.55], off: -2 },
+};
+// Gövde kemiği kalçadan omuza (yukarı) gider, uzuvlar aşağı; ön yüzün işareti bu yüzden gövdede terstir.
+
+export const MovementAnim = memo(function MovementAnim({
+  pattern,
+  exerciseId,
+  size = 220,
+  still,
+}: {
+  pattern: Pattern;
+  // Verilirse o harekete özel çizim (varsa) kullanılır ve ana kası parlar.
+  exerciseId?: string;
+  size?: number;
+  // Listelerde tek kare: onlarca satır aynı anda oynamasın.
+  still?: boolean;
+}) {
   const c = useColors();
-  const anim = ANIMS[pattern];
-  const t = useSharedValue(0);
+  const m = (exerciseId ? MOVEMENTS[exerciseId] : undefined) ?? PATTERNS[pattern];
+  const muscles = (exerciseId ? exerciseById(exerciseId)?.primary : undefined) ?? [];
+  const t = useSharedValue(still ? 0.25 : 0);
   useEffect(() => {
-    const ms = anim.ms ?? 1300;
+    if (still) return;
+    const ms = m.ms ?? 1300;
+    const ease = Easing.inOut(Easing.cubic);
     t.value = 0;
     t.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: ms, easing: Easing.inOut(Easing.cubic) }),
-        withTiming(1, { duration: 250 }),
-        withTiming(0, { duration: ms, easing: Easing.inOut(Easing.cubic) }),
-        withTiming(0, { duration: 250 }),
-      ),
+      withSequence(withTiming(1, { duration: ms, easing: ease }), withTiming(1, { duration: 250 }), withTiming(0, { duration: ms, easing: ease }), withTiming(0, { duration: 250 })),
       -1,
     );
-  }, [anim, t]);
+  }, [m, t, still]);
+  const fig = useDerivedValue(() => solve(m, t.value), [m]);
 
-  const { a, b, props = {} } = anim;
-  const body = c.text;
-  const prop = c.textDim;
-  const accent = c.accentBright;
-  const cableProps = useAnimatedProps(() => {
-    const p = lerp(t.value, a.W, b.W);
-    return { x2: p[0], y2: p[1] };
-  });
+  const body = c.silver;
+  const edge = c.surfaceAlt;
+  const prop = c.borderStrong;
+  const front = !!m.front;
+  const flip = m.prone ? -1 : 1;
+  const loadAt = m.loadAt ?? 'hand';
+  const cableHand2 = front && !m.oneArm;
+
+  // Uzuv iki kat çizilir: alttaki ince kenar, üst üste gelen uzuvları birbirinden ayırır.
+  const limb = (from: Joint, to: Joint, w: number, far = false) => [
+    <Bone key={`${from}${to}e`} fig={fig} from={from} to={to} color={edge} w={w + 3} />,
+    <Bone key={`${from}${to}`} fig={fig} from={from} to={to} color={body} w={w} opacity={far ? 0.45 : 1} />,
+  ];
+  const spot = (x: Muscle) => {
+    const p = SIDE[x];
+    if (!p) return null;
+    return <Bone key={x} fig={fig} {...p} off={(p.off ?? 0) * flip} color={c.accentBright} />;
+  };
+  const onArm = (x: Muscle) => SIDE[x]?.from === 'shoulder' || SIDE[x]?.from === 'elbow';
+  const weight = (at: Joint) =>
+    m.load === 'barbell' ? (
+      <>
+        <Dot fig={fig} at={at} r={14} fill={c.gold} stroke={edge} strokeWidth={1.5} dx={loadAt === 'shoulder' ? -5 : 0} dy={loadAt === 'shoulder' ? -3 : 0} />
+        <Dot fig={fig} at={at} r={4} fill={edge} dx={loadAt === 'shoulder' ? -5 : 0} dy={loadAt === 'shoulder' ? -3 : 0} />
+      </>
+    ) : m.load === 'dumbbell' ? (
+      <Dot fig={fig} at={at} r={6.5} fill={c.gold} stroke={edge} strokeWidth={1.5} />
+    ) : m.load === 'handle' ? (
+      <Dot fig={fig} at={at} r={4} fill={c.gold} />
+    ) : null;
 
   return (
     <Svg viewBox="0 0 200 160" width={size} height={(size * 160) / 200}>
       <Line x1={10} y1={150} x2={190} y2={150} stroke={c.border} strokeWidth={2} />
-      {props.bench && <Line x1={props.bench[0][0]} y1={props.bench[0][1]} x2={props.bench[1][0]} y2={props.bench[1][1]} stroke={prop} strokeWidth={6} strokeLinecap="round" />}
-      {props.seat && <Line x1={props.seat[0][0]} y1={props.seat[0][1]} x2={props.seat[1][0]} y2={props.seat[1][1]} stroke={prop} strokeWidth={6} strokeLinecap="round" />}
-      {props.step && <Rect x={80} y={148} width={44} height={8} rx={2} fill={prop} />}
-      {props.pullupBar && <Line x1={60} y1={14} x2={140} y2={14} stroke={prop} strokeWidth={4} strokeLinecap="round" />}
-      {props.cable && (
+      {m.shapes?.map((s, i) =>
+        s.kind === 'line' ? (
+          <Line key={i} x1={s.from[0]} y1={s.from[1]} x2={s.to[0]} y2={s.to[1]} stroke={prop} strokeWidth={s.w} strokeLinecap="round" />
+        ) : (
+          <Rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} rx={4} fill={prop} />
+        ),
+      )}
+      {m.cable && (
         <>
-          <Circle cx={props.cable[0]} cy={props.cable[1]} r={4} fill={prop} />
-          <ALine x1={props.cable[0]} y1={props.cable[1]} animatedProps={cableProps} stroke={prop} strokeWidth={1.5} />
+          <Circle cx={m.cable[0]} cy={m.cable[1]} r={4} fill={prop} />
+          <Cable fig={fig} from={m.cable} to="hand" color={c.textDim} />
+          {cableHand2 && <Circle cx={200 - m.cable[0]} cy={m.cable[1]} r={4} fill={prop} />}
+          {cableHand2 && <Cable fig={fig} from={[200 - m.cable[0], m.cable[1]]} to="hand2" color={c.textDim} />}
         </>
       )}
-      {props.platform && <Seg t={t} a1={[a.F[0] + 4, a.F[1] - 22]} b1={[b.F[0] + 4, b.F[1] - 22]} a2={[a.F[0] + 4, a.F[1] + 22]} b2={[b.F[0] + 4, b.F[1] + 22]} color={prop} width={5} />}
 
-      {a.K2 && b.K2 && a.F2 && b.F2 && (
+      {front ? (
+        <FrontBody fig={fig} body={body} edge={edge} accent={c.accentBright} muscles={muscles} oneArm={m.oneArm} />
+      ) : (
         <>
-          <Seg t={t} a1={a.P} b1={b.P} a2={a.K2} b2={b.K2} color={c.textMuted} />
-          <Seg t={t} a1={a.K2} b1={b.K2} a2={a.F2} b2={b.F2} color={c.textMuted} />
+          {limb('shoulder', 'elbow2', 9, true)}
+          {limb('elbow2', 'hand2', 7, true)}
+          {limb('hip', 'knee2', 12, true)}
+          {limb('knee2', 'ankle2', 9, true)}
+          {limb('ankle2', 'toe2', 6, true)}
+          {loadAt === 'shoulder' && weight('shoulder')}
+          {limb('hip', 'shoulder', 17)}
+          <Dot fig={fig} at="head" r={9.5} fill={body} stroke={edge} strokeWidth={1.5} />
+          {limb('ankle', 'toe', 6)}
+          {limb('knee', 'ankle', 9)}
+          {limb('hip', 'knee', 13)}
+          {m.platform && <Dot fig={fig} at="toe" r={5} fill={prop} />}
+          {muscles.filter((x) => !onArm(x)).map(spot)}
+          {loadAt === 'hip' && weight('hip')}
+          {loadAt === 'hand' && m.load === 'barbell' && weight('hand')}
+          {limb('shoulder', 'elbow', 9)}
+          {limb('elbow', 'hand', 7)}
+          {muscles.filter(onArm).map(spot)}
+          {loadAt === 'hand' && m.load !== 'barbell' && weight('hand')}
         </>
       )}
-      <Seg t={t} a1={a.P} b1={b.P} a2={a.K} b2={b.K} color={body} />
-      <Seg t={t} a1={a.K} b1={b.K} a2={a.F} b2={b.F} color={body} />
-      <Seg t={t} a1={a.S} b1={b.S} a2={a.P} b2={b.P} color={body} width={9} />
-      <Seg t={t} a1={a.S} b1={b.S} a2={a.E} b2={b.E} color={accent} />
-      <Seg t={t} a1={a.E} b1={b.E} a2={a.W} b2={b.W} color={accent} width={6} />
-      <Dot t={t} a={a.H} b={b.H} r={10} fill={body} />
-      {props.bar && props.bar !== 'none' && <Weight t={t} a={a.W} b={b.W} kind={props.bar} color={c.fat} />}
+      {front && m.load && (
+        <>
+          <Dot fig={fig} at="hand" r={m.load === 'dumbbell' ? 6.5 : 4} fill={c.gold} />
+          {!m.oneArm && <Dot fig={fig} at="hand2" r={m.load === 'dumbbell' ? 6.5 : 4} fill={c.gold} />}
+        </>
+      )}
     </Svg>
+  );
+});
+
+// Önden görünüş: iki omuz, iki kol, iki bacak. Kollar gövdenin önünden geçer.
+function FrontBody({ fig, body, edge, accent, muscles, oneArm }: { fig: Fig; body: string; edge: string; accent: string; muscles: Muscle[]; oneArm?: boolean }) {
+  const bone = (from: Joint, to: Joint, w: number, s?: [number, number], color = body) => <Bone fig={fig} from={from} to={to} w={w} s={s} color={color} />;
+  const limb = (from: Joint, to: Joint, w: number) => (
+    <>
+      {bone(from, to, w + 3, undefined, edge)}
+      {bone(from, to, w)}
+    </>
+  );
+  const on = (...x: Muscle[]) => x.some((y) => muscles.includes(y));
+  const delts = on('side_delts', 'front_delts', 'rear_delts');
+  return (
+    <>
+      {limb('ankle', 'toe', 6)}
+      {limb('ankle2', 'toe2', 6)}
+      {limb('knee', 'ankle', 9)}
+      {limb('knee2', 'ankle2', 9)}
+      {limb('hipR', 'knee', 13)}
+      {limb('hipL', 'knee2', 13)}
+      {bone('hipR', 'ribR', 14)}
+      {bone('hipL', 'ribL', 14)}
+      {bone('hip', 'neck', 14, [0, 0.8])}
+      {bone('shoulder', 'shoulder2', 11)}
+      {on('chest') && bone('ribL', 'ribR', 11, [0.05, 0.4], accent)}
+      {on('chest') && bone('ribL', 'ribR', 11, [0.6, 0.95], accent)}
+      {on('traps') && bone('neck', 'shoulder', 7, [0, 0.6], accent)}
+      {on('traps') && bone('neck', 'shoulder2', 7, [0, 0.6], accent)}
+      <Dot fig={fig} at="head" r={9.5} fill={body} stroke={edge} strokeWidth={1.5} />
+      {limb('shoulder2', 'elbow2', 9)}
+      {limb('elbow2', 'hand2', 7)}
+      {limb('shoulder', 'elbow', 9)}
+      {limb('elbow', 'hand', 7)}
+      {delts && bone('shoulder', 'elbow', 10, [0, 0.28], accent)}
+      {delts && !oneArm && bone('shoulder2', 'elbow2', 10, [0, 0.28], accent)}
+    </>
   );
 }

@@ -83,8 +83,63 @@ export type RecordRow = { exerciseId: string; kg: number; reps: number; e1rm: nu
 // En yeni rekorlar önce.
 export function recentRecords(records: Record<string, { kg: number; reps: number; e1rm: number; at: string }>, n = 5): RecordRow[] {
   return Object.entries(records)
-    .filter(([, r]) => r.kg > 0 && r.reps > 0)
+    .filter(([, r]) => r.reps > 0)
     .map(([exerciseId, r]) => ({ exerciseId, ...r }))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, n);
+}
+
+// Son n haftanın antrenman sayısı, eskiden yeniye; son öğe bu hafta. Haftalar Pazartesi başlar ("Bu hafta" kartıyla aynı).
+export function weeklyCounts(startedAt: string[], n: number, now = new Date()): number[] {
+  const out = Array<number>(n).fill(0);
+  const thisWeek = weekStart(now).getTime();
+  for (const at of startedAt) {
+    // Yaz saati geçişinde hafta 7×24 saat olmayabilir; yuvarlama bunu düzeltir.
+    const back = Math.round((thisWeek - weekStart(new Date(at)).getTime()) / (7 * DAY_MS));
+    if (back >= 0 && back < n) out[n - 1 - back]++;
+  }
+  return out;
+}
+
+// ---- Özet cümleleri: ekran metne çevirir ----
+export type PaceInsight = { perWeek: number; before: number | null };
+// Biten son 4 haftanın ortalaması ve ondan önceki 4 hafta. Bu hafta sayılmaz, daha bitmedi.
+export function paceInsight(startedAt: string[], now = new Date()): PaceInsight | null {
+  const w = weeklyCounts(startedAt, 9, now).slice(0, 8);
+  const avg = (a: number[]) => Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10;
+  const last = avg(w.slice(4));
+  if (last === 0) return null;
+  const before = avg(w.slice(0, 4));
+  return { perWeek: last, before: before > 0 ? before : null };
+}
+
+export type StrengthInsight = { exerciseId: string; from: number; to: number; weeks: number };
+// Son 6 haftada tahmini 1RM'si oranca en çok artan hareket (en az 3 antrenmanda yapılmış).
+export function strengthInsight(points: { exerciseId: string; at: string; e1rm: number }[], now = new Date()): StrengthInsight | null {
+  const since = now.getTime() - 42 * DAY_MS;
+  const by = new Map<string, { at: number; v: number }[]>();
+  for (const p of points) {
+    const at = new Date(p.at).getTime();
+    if (at < since || p.e1rm <= 0) continue;
+    by.set(p.exerciseId, [...(by.get(p.exerciseId) ?? []), { at, v: p.e1rm }]);
+  }
+  let best: (StrengthInsight & { gain: number }) | null = null;
+  for (const [exerciseId, list] of by) {
+    if (list.length < 3) continue;
+    list.sort((a, b) => a.at - b.at);
+    const [first, last] = [list[0], list[list.length - 1]];
+    const gain = last.v / first.v - 1;
+    if (gain < 0.01 || (best && gain <= best.gain)) continue;
+    best = { exerciseId, from: first.v, to: last.v, weeks: Math.max(1, Math.round((last.at - first.at) / (7 * DAY_MS))), gain };
+  }
+  return best && { exerciseId: best.exerciseId, from: best.from, to: best.to, weeks: best.weeks };
+}
+
+export type ProteinInsight = { hit: number; logged: number; gap: number };
+// Kayıtlı günlerin kaçında protein hedefi tuttu (%5 pay), ortalama kaç gram eksik.
+export function proteinInsight(grams: number[], goal: number): ProteinInsight | null {
+  const days = grams.filter((g) => g > 0);
+  if (!days.length || goal <= 0) return null;
+  const avg = days.reduce((a, b) => a + b, 0) / days.length;
+  return { hit: days.filter((g) => g >= goal * 0.95).length, logged: days.length, gap: Math.max(0, Math.round(goal - avg)) };
 }
