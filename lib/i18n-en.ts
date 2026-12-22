@@ -1638,7 +1638,6 @@ export const EN: Record<string, string> = {
   "3 gün ücretsiz dene": "Try 3 days free",
   "Rozet": "Badges",
   "Ayarlar": "Settings",
-  "{0} kcal · {1} g protein": "{0} kcal · {1} g protein",
   "Hedef kas": "Target muscle",
   "Set × tekrar": "Sets × reps",
   "Dinlenme": "Rest",
@@ -2381,4 +2380,6 @@ export const EN: Record<string, string> = {
   "Arkadaşın yükleniyor…": "Loading your friend…",
   "Liste yüklenemedi.": "Could not load the list.",
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
+  "Porsiyonu değiştir": "Change portion",
+  "Kaydı sil": "Delete entry",
 };
