@@ -100,7 +100,7 @@ function MacroCalculator() {
   useEffect(() => {
     if (params.meal) setMeal(params.meal);
   }, [params.meal]);
-  const [shelf, setShelf] = useState<'recent' | 'favorites' | 'meals'>('recent');
+  const [shelf, setShelf] = useState<'ideas' | 'recent' | 'favorites' | 'meals'>('ideas');
   const [saving, setSaving] = useState<MealSlot | null>(null);
   const [picked, setPicked] = useState<FoodResult | null>(null);
   const { entries, totals: dayTotals, goals, add, remove, favorites, recent, isFavorite, toggleFavorite, myMeals, saveMeal, removeMeal, addMeal } = useDaily();
@@ -114,7 +114,9 @@ function MacroCalculator() {
   const query = fragment.replace(/^[\d.,]+\s*(g|gr|gram|ml|kg|adet)?\s*/i, '');
   const suggestions = useMemo(() => (query.length >= 2 ? searchLocal(query, 4) : []), [query]);
   const ideas = useMemo(() => suggestFoods(remainingOf(goals, dayTotals), 3, meal), [goals, dayTotals, meal]);
-  const shelfItems = shelf === 'recent' ? recent : shelf === 'favorites' ? favorites : [];
+  // Öneri yoksa (kalan kalori az) sekme kendiliğinden "Son yenenler"e düşer.
+  const tab = shelf === 'ideas' && ideas.length === 0 ? 'recent' : shelf;
+  const shelfItems = tab === 'recent' ? recent : tab === 'favorites' ? favorites : [];
 
   const [kcalOpen, setKcalOpen] = useState(false);
   const [yesterday, setYesterday] = useState<LogEntry[]>([]);
@@ -308,48 +310,43 @@ function MacroCalculator() {
         </Reveal>
       )}
 
-      {/* Kalan makroya uyan öneriler: tek dokunuşla seçili öğüne eklenir */}
-      {text.trim().length === 0 && ideas.length > 0 && (
-        <Reveal index={5}>
-          <Card>
-            <Heading style={{ fontSize: 18 }}>Kalanı tamamla</Heading>
-            <Body muted style={{ fontSize: 13 }}>
-              {tx('{0} g protein ve {1} kcal kaldı. Şunlardan biri işini görür:', [Math.round(Math.max(0, goals.protein - dayTotals.protein)), Math.round(Math.max(0, goals.kcal - dayTotals.kcal)).toLocaleString(locale())])}
-            </Body>
-            {ideas.map((i) => (
-              <View key={i.food.key} style={styles.shelfRow}>
-                <Row gap={spacing.md}>
-                  <Body numberOfLines={1} style={styles.itemName}>
-                    {`${i.label} ${tx(i.food.name)}`}
-                  </Body>
-                  <Text style={styles.itemKcal}>{tx('{0} kcal', [i.macros.kcal])}</Text>
-                  <PressScale accessibilityLabel="Ekle" onPress={() => add(`${i.label} ${i.food.name}`, i.macros, { meal, source: 'search' })} style={styles.addBtn}>
-                    <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
-                  </PressScale>
-                </Row>
-                <MacroLine p={i.macros.protein} c={i.macros.carb} f={i.macros.fat} />
-              </View>
-            ))}
-          </Card>
-        </Reveal>
-      )}
-
       {/* Favoriler ve son yenenler: tek dokunuşla tekrar ekle */}
-      {(recent.length > 0 || favorites.length > 0 || myMeals.length > 0) && (
+      {(ideas.length > 0 || recent.length > 0 || favorites.length > 0 || myMeals.length > 0) && (
         <Reveal index={6}>
           <Card>
             <Row style={{ justifyContent: 'space-between' }}>
               <Row gap={spacing.sm}>
-                <Chip label="Son yenenler" active={shelf === 'recent'} onPress={() => setShelf('recent')} />
+                {ideas.length > 0 && <Chip label="Öneri" active={tab === 'ideas'} onPress={() => setShelf('ideas')} />}
+                <Chip label="Son yenenler" active={tab === 'recent'} onPress={() => setShelf('recent')} />
                 <Chip
                   label={tx('Favoriler{0}', [favorites.length ? ` · ${favorites.length}` : ''])}
-                  active={shelf === 'favorites'}
+                  active={tab === 'favorites'}
                   onPress={() => setShelf('favorites')}
                 />
-                <Chip label="Öğünlerim" active={shelf === 'meals'} onPress={() => setShelf('meals')} />
+                <Chip label="Öğünlerim" active={tab === 'meals'} onPress={() => setShelf('meals')} />
               </Row>
             </Row>
-            {shelf === 'meals' ? (
+            {tab === 'ideas' ? (
+              <>
+                <Body muted style={{ fontSize: 13 }}>
+                  {tx('{0} g protein ve {1} kcal kaldı. Şunlardan biri işini görür:', [Math.round(Math.max(0, goals.protein - dayTotals.protein)), Math.round(Math.max(0, goals.kcal - dayTotals.kcal)).toLocaleString(locale())])}
+                </Body>
+                {ideas.map((i) => (
+                  <View key={i.food.key} style={styles.shelfRow}>
+                    <Row gap={spacing.md}>
+                      <Body numberOfLines={1} style={styles.itemName}>
+                        {`${i.label} ${tx(i.food.name)}`}
+                      </Body>
+                      <Text style={styles.itemKcal}>{tx('{0} kcal', [i.macros.kcal])}</Text>
+                      <PressScale accessibilityLabel="Ekle" onPress={() => add(`${i.label} ${i.food.name}`, i.macros, { meal, source: 'search' })} style={styles.addBtn}>
+                        <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
+                      </PressScale>
+                    </Row>
+                    <MacroLine p={i.macros.protein} c={i.macros.carb} f={i.macros.fat} />
+                  </View>
+                ))}
+              </>
+            ) : tab === 'meals' ? (
               myMeals.length === 0 ? (
                 <Body muted style={{ fontSize: 13 }}>
                   Günlükte iki ya da daha fazla yiyeceği olan bir öğünün altındaki "Öğünü kaydet"e dokun, burada tek dokunuşla eklensin.
