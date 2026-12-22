@@ -420,7 +420,7 @@ const useStyles = makeStyles((colors) => ({
   strip: { flexDirection: 'row', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   stripCell: { alignItems: 'center', paddingVertical: spacing.sm + 2, gap: 2 },
   stripBorder: { borderLeftWidth: 1, borderLeftColor: colors.border },
-  stripValue: { fontFamily: fonts.mono, fontSize: 18, color: colors.text },
+  stripValue: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
   stripLabel: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
   summary: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   summaryValue: { fontFamily: fonts.display, fontSize: 20, color: colors.text },

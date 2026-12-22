@@ -1,7 +1,7 @@
 // Rekabet: sunucu puanı, haftalık lig, düello (0031_competition.sql).
 // Telefon sadece ham kaydı gönderir; puanı ve sınırları sunucu hesaplar.
 import { decode } from 'base64-arraybuffer';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Share } from 'react-native';
 
 import { useAuth } from './auth';
@@ -209,6 +209,25 @@ export async function inviteDuel(targetId: string): Promise<{ code?: string; err
   if (error) return { error: serverMessage(error) };
   changed();
   return { code: data as string };
+}
+
+// Sohbette ismin yanındaki lig rozeti (0060 chat_divisions; Gümüş ve üstü). Sunucuda yoksa rozet çıkmaz.
+export function useDivisions(userIds: string[]) {
+  const { session } = useAuth();
+  const [map, setMap] = useState<Record<string, number>>({});
+  const asked = useRef(new Set<string>());
+  const key = userIds.join(',');
+  useEffect(() => {
+    if (!session || !isSupabaseConfigured) return;
+    const fresh = key.split(',').filter((id) => id && !asked.current.has(id)).slice(0, 200);
+    if (!fresh.length) return;
+    fresh.forEach((id) => asked.current.add(id));
+    supabase.rpc('chat_divisions', { p_users: fresh }).then(({ data }) => {
+      const rows = (data ?? []) as { user_id: string; division: number }[];
+      if (rows.length) setMap((prev) => ({ ...prev, ...Object.fromEntries(rows.map((r) => [r.user_id, r.division])) }));
+    });
+  }, [key, session]);
+  return map;
 }
 
 // Bugün kazandığın puanlar (points_ledger; RLS sadece kendi satırlarını gösterir).

@@ -121,7 +121,7 @@ export function ChatLockSheet({ feature, onClose }: { feature: ChatFeature | nul
                   <Text style={{ flex: 1, color: f === feature ? colors.text : colors.textMuted, fontFamily: f === feature ? fonts.bodyBold : fonts.body }}>
                     {FEATURE_LABELS[f]}
                   </Text>
-                  <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted }}>{s.open ? tx('Açıldı') : tx('Seviye {0}', [s.level])}</Text>
+                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted }}>{s.open ? tx('Açıldı') : tx('Seviye {0}', [s.level])}</Text>
                 </Row>
               );
             })}
@@ -132,7 +132,7 @@ export function ChatLockSheet({ feature, onClose }: { feature: ChatFeature | nul
             {XP_WAYS.map(([label, xp]) => (
               <Row key={label} gap={spacing.sm}>
                 <Body style={{ flex: 1, fontSize: 14 }}>{label}</Body>
-                <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: colors.accentBright }}>{xp}</Text>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright }}>{xp}</Text>
               </Row>
             ))}
           </View>

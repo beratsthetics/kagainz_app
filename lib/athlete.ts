@@ -47,3 +47,21 @@ export function compact(n: number, lang: 'tr' | 'en' = 'tr') {
   }
   return String(n);
 }
+
+export type VersusRow = { key: string; exerciseId?: string; mine: number; theirs: number };
+
+// Profilde "sen ve o": haftalık puan, toplam antrenman ve ikinizde de olan rekorlar.
+export function versusRows(mine: AthleteStats | null | undefined, theirs: AthleteStats | null | undefined): VersusRow[] {
+  if (!mine?.visible || !theirs?.visible) return [];
+  const common = theirs.bests.filter((b) => mine.bests.some((m) => m.exercise_id === b.exercise_id));
+  return [
+    { key: 'week', mine: mine.week_points, theirs: theirs.week_points },
+    { key: 'workouts', mine: mine.workouts, theirs: theirs.workouts },
+    ...pickBests(common).map((b) => ({
+      key: b.exercise_id,
+      exerciseId: b.exercise_id,
+      mine: Number(mine.bests.find((m) => m.exercise_id === b.exercise_id)!.e1rm),
+      theirs: Number(b.e1rm),
+    })),
+  ];
+}
