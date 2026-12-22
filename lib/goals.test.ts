@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { bmr, calculateGoals, tdee, type BodyProfile } from './goals';
+import { bmr, calculateGoals, tdee, weeksToTarget, type BodyProfile } from './goals';
 
 const man: BodyProfile = { sex: 'male', age: 30, heightCm: 180, weightKg: 80, activity: 'moderate', goal: 'maintain' };
 
@@ -36,4 +36,12 @@ test('makrolar kaloriyi aşmaz, karbonhidrat negatif olmaz', () => {
     assert.ok(g.protein * 4 + g.carb * 4 + g.fat * 9 <= g.kcal + 4);
     assert.ok(g.fat >= 80 * 0.6 - 0.5);
   }
+});
+
+test('hedef kiloya tahmini süre', () => {
+  assert.equal(weeksToTarget('cut', 80, 75), 10);
+  assert.equal(weeksToTarget('bulk', 70, 73), 12);
+  assert.equal(weeksToTarget('cut', 80, 85), null);
+  assert.equal(weeksToTarget('maintain', 80, 75), null);
+  assert.equal(weeksToTarget('cut', 80, 79.8), null);
 });

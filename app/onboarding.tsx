@@ -19,7 +19,7 @@ import { Body, Button, Eyebrow, Hero, Input, PressScale, Row, Segmented, Stepper
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useDaily } from '@/lib/daily';
-import { ACTIVITY, calculateGoals, GOALS, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
+import { ACTIVITY, calculateGoals, GOALS, weeksToTarget, type Activity, type BodyProfile, type GoalType, type WeightLog } from '@/lib/goals';
 import { dayKey, useStored } from '@/lib/store';
 import { redeemCode } from '@/lib/refcode';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -43,6 +43,9 @@ const DAYS: { days: number; label: string; activity: Activity }[] = [
   { days: 6, label: '6 gün ve üstü', activity: 'active' },
 ];
 
+// Hedef kilo sorulmadıysa makul bir başlangıç: yağ yakarken 5 kg az, kas kazanırken 3 kg fazla.
+const defaultTarget = (p: BodyProfile) => Math.max(35, p.weightKg + (p.goal === 'cut' ? -5 : 3));
+
 export default function Onboarding() {
   const styles = useStyles();
   const colors = useColors();
@@ -55,10 +58,11 @@ export default function Onboarding() {
   const [p, setP] = useState<BodyProfile>(body ?? { sex: 'male', age: 25, heightCm: 178, weightKg: 75, activity: 'moderate', goal: 'recomp' });
   const [days, setDays] = useState(() => DAYS.find((d) => d.activity === p.activity)?.days ?? 6);
   const goals = useMemo(() => calculateGoals(p), [p]);
+  const etaWeeks = p.goal === 'cut' || p.goal === 'bulk' ? weeksToTarget(p.goal, p.weightKg, p.targetKg ?? defaultTarget(p)) : null;
   const set = <K extends keyof BodyProfile>(k: K, v: BodyProfile[K]) => setP((prev) => ({ ...prev, [k]: v }));
 
   function finish(plans = false) {
-    setBody(p, goals);
+    setBody(p.goal === 'cut' || p.goal === 'bulk' ? { ...p, targetKg: p.targetKg ?? defaultTarget(p) } : { ...p, targetKg: undefined }, goals);
     setWeights((prev) => [...prev.filter((w) => w.day !== dayKey()), { day: dayKey(), kg: p.weightKg }].slice(-365));
     // Koçun 3-6 günlük şablonlarından uyanı (Pro ve üstünde görünür).
     if (days >= 3) setTemplateDays(days);
@@ -183,7 +187,18 @@ export default function Onboarding() {
                 <Text style={styles.value}>{days >= 3 ? tx('Haftada {0} gün', [days]) : 'Serbest'}</Text>
               </Metric>
             </PlanReveal>
-            <Body muted>{tx('Hedef: {0}. {1}', [tx(GOALS[p.goal].label), tx(GOALS[p.goal].hint)])}</Body>
+            {(p.goal === 'cut' || p.goal === 'bulk') && (
+              <View style={styles.metrics}>
+                <Metric label="Hedef kilon" last>
+                  <Stepper value={p.targetKg ?? defaultTarget(p)} onChange={(v) => set('targetKg', v)} step={0.5} min={35} max={250} suffix="kg" />
+                </Metric>
+              </View>
+            )}
+            {etaWeeks != null ? (
+              <Body muted>{tx('Hedef: {0}. Bu tempoyla yaklaşık {1} haftada hedef kilona ulaşırsın.', [tx(GOALS[p.goal].label), etaWeeks])}</Body>
+            ) : (
+              <Body muted>{tx('Hedef: {0}. {1}', [tx(GOALS[p.goal].label), tx(GOALS[p.goal].hint)])}</Body>
+            )}
             {tier === 'free' && (
               <View style={styles.pitch}>
                 <Text style={styles.choiceTitle}>Pro ile bu plan seninle büyür</Text>

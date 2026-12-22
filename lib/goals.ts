@@ -49,6 +49,15 @@ export function calculateGoals(p: BodyProfile): Macros {
   return { kcal, protein, fat, carb };
 }
 
+// Hedef kiloya tahmini süre (hafta): yağ yakarken haftada 0,5 kg, kas kazanırken 0,25 kg.
+// Yön hedefle uyuşmuyorsa ya da fark çok küçükse null.
+export function weeksToTarget(goal: GoalType, weightKg: number, targetKg: number): number | null {
+  const diff = targetKg - weightKg;
+  const rate = goal === 'cut' ? -0.5 : goal === 'bulk' ? 0.25 : 0;
+  if (!rate || Math.abs(diff) < 0.5 || Math.sign(diff) !== Math.sign(rate)) return null;
+  return Math.max(1, Math.round(diff / rate));
+}
+
 // Günlük su hedefi: kg başına 35 ml, 250 ml'lik bardak sayısı olarak.
 export function waterGoalGlasses(weightKg?: number) {
   if (!weightKg) return 10;
