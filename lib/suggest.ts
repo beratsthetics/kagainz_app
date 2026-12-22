@@ -32,7 +32,15 @@ export function remainingOf(goals: Macros, eaten: Macros): Macros {
   };
 }
 
-export function suggestFoods(remaining: Macros, limit = 3): Idea[] {
+// Öğüne uygun yiyecekler öne çıkar: kahvaltıda yumurta/yoğurt, akşamda tavuk/pilav gibi.
+const MEAL_HINT: Record<string, RegExp> = {
+  breakfast: /yumurta|yoğurt|peynir|lor|süt|yulaf|ekmek|zeytin|whey|protein/i,
+  lunch: /tavuk|köfte|pilav|mercimek|nohut|bulgur|kıyma|makarna|dana/i,
+  dinner: /tavuk|somon|köfte|kıyma|mercimek|nohut|dana|hindi/i,
+  snack: /yoğurt|badem|fıstık|ceviz|muz|whey|protein|lor|süt|kefir|yulaf|elma/i,
+};
+
+export function suggestFoods(remaining: Macros, limit = 3, meal?: string): Idea[] {
   if (remaining.kcal < 100) return [];
   const proteinLed = remaining.protein >= 15;
   // Tek seferde en fazla ~35 g protein ya da ~300 kcal önerilir.
@@ -57,6 +65,7 @@ export function suggestFoods(remaining: Macros, limit = 3): Idea[] {
       const diff = Math.abs(macros.carb - remaining.carb * k) + Math.abs(macros.fat - remaining.fat * k) + Math.abs(macros.protein - remaining.protein * k);
       score = -diff / Math.max(wantKcal / 4, 1) - Math.abs(macros.kcal - wantKcal) / wantKcal;
     }
+    if (meal && MEAL_HINT[meal]?.test(food.name)) score += 1.2;
     scored.push({ idea: { food, grams: p.grams, label: p.label, macros }, score });
   }
   scored.sort((a, b) => b.score - a.score);

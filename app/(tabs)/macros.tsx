@@ -113,7 +113,7 @@ function MacroCalculator() {
   const fragment = text.split(/\n|,(?!\d)|\+|\bve\b/i).pop()?.trim() ?? '';
   const query = fragment.replace(/^[\d.,]+\s*(g|gr|gram|ml|kg|adet)?\s*/i, '');
   const suggestions = useMemo(() => (query.length >= 2 ? searchLocal(query, 4) : []), [query]);
-  const ideas = useMemo(() => suggestFoods(remainingOf(goals, dayTotals)), [goals, dayTotals]);
+  const ideas = useMemo(() => suggestFoods(remainingOf(goals, dayTotals), 3, meal), [goals, dayTotals, meal]);
   const shelfItems = shelf === 'recent' ? recent : shelf === 'favorites' ? favorites : [];
 
   const [kcalOpen, setKcalOpen] = useState(false);
