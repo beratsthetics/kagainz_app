@@ -2383,4 +2383,6 @@ export const EN: Record<string, string> = {
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
   "Kalanı tamamla": "Fill the rest",
   "{0} g protein ve {1} kcal kaldı. Şunlardan biri işini görür:": "{0} g protein and {1} kcal left. Any of these would do:",
+  "Hedef kilon": "Goal weight",
+  "Hedef: {0}. Bu tempoyla yaklaşık {1} haftada hedef kilona ulaşırsın.": "Goal: {0}. At this pace you reach your goal weight in about {1} weeks.",
 };
