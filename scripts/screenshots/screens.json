@@ -147,5 +147,10 @@
     "name": "gizlilik",
     "path": "/legal/privacy",
     "height": 2050
+  },
+  {
+    "name": "hareket-sayfasi",
+    "path": "/exercise/squat",
+    "height": 2100
   }
 ]

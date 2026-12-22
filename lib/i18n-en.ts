@@ -282,6 +282,7 @@ export const EN: Record<string, string> = {
   "Devam eden antrenman": "Workout in progress",
   "{0} set": "{0} sets",
   "{0} set · {1} kg": "{0} sets · {1} kg",
+  "Benzer hareketler": "Similar exercises",
   "Beslenme": "Nutrition",
   "kcal kaldı": "kcal left",
   "Karb.": "Carbs",
