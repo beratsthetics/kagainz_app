@@ -2381,4 +2381,9 @@ export const EN: Record<string, string> = {
   "Arkadaşın yükleniyor…": "Loading your friend…",
   "Liste yüklenemedi.": "Could not load the list.",
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
+  "Kayıt olunca ne alırsın?": "What do you get when you sign up?",
+  "Boyuna, kilona ve amacına göre günlük kalori ve makro hedefi": "A daily calorie and macro target based on your height, weight and goal",
+  "\"3 yumurta, 1 dilim ekmek\" yaz, makroları saniyede hesaplansın": "Type \"3 eggs, 1 slice of bread\" and get the macros in a second",
+  "Barkod okut, Türk yemeklerinde ve market ürünlerinde ara": "Scan a barcode, or search Turkish dishes and supermarket products",
+  "Haftalık özetinde hangi gün hedefi tutturduğunu gör": "See which days you hit your target in your weekly summary",
 };
