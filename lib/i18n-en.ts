@@ -2381,4 +2381,6 @@ export const EN: Record<string, string> = {
   "Arkadaşın yükleniyor…": "Loading your friend…",
   "Liste yüklenemedi.": "Could not load the list.",
   "Bu arkadaşının karşılaştırılacak antrenmanı bulunamadı. Başka birini seç.": "No workout found to compare with this friend. Pick someone else.",
+  "Kalanı tamamla": "Fill the rest",
+  "{0} g protein ve {1} kcal kaldı. Şunlardan biri işini görür:": "{0} g protein and {1} kcal left. Any of these would do:",
 };

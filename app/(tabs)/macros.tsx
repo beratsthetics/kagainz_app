@@ -38,6 +38,7 @@ import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { useAdaptiveTarget, type Proposal } from '@/lib/adaptive';
+import { remainingOf, suggestFoods } from '@/lib/suggest';
 
 const QUICK = ['2 yumurta', '100g yulaf', '150g tavuk göğsü', '200g pilav', '1 muz', '1 ölçek whey', '1 kase mercimek çorbası', '1 lahmacun'];
 
@@ -112,6 +113,7 @@ function MacroCalculator() {
   const fragment = text.split(/\n|,(?!\d)|\+|\bve\b/i).pop()?.trim() ?? '';
   const query = fragment.replace(/^[\d.,]+\s*(g|gr|gram|ml|kg|adet)?\s*/i, '');
   const suggestions = useMemo(() => (query.length >= 2 ? searchLocal(query, 4) : []), [query]);
+  const ideas = useMemo(() => suggestFoods(remainingOf(goals, dayTotals)), [goals, dayTotals]);
   const shelfItems = shelf === 'recent' ? recent : shelf === 'favorites' ? favorites : [];
 
   const [kcalOpen, setKcalOpen] = useState(false);
@@ -302,6 +304,32 @@ function MacroCalculator() {
               }}
               disabled={!known.length}
             />
+          </Card>
+        </Reveal>
+      )}
+
+      {/* Kalan makroya uyan öneriler: tek dokunuşla seçili öğüne eklenir */}
+      {text.trim().length === 0 && ideas.length > 0 && (
+        <Reveal index={5}>
+          <Card>
+            <Heading style={{ fontSize: 18 }}>Kalanı tamamla</Heading>
+            <Body muted style={{ fontSize: 13 }}>
+              {tx('{0} g protein ve {1} kcal kaldı. Şunlardan biri işini görür:', [Math.round(Math.max(0, goals.protein - dayTotals.protein)), Math.round(Math.max(0, goals.kcal - dayTotals.kcal)).toLocaleString(locale())])}
+            </Body>
+            {ideas.map((i) => (
+              <View key={i.food.key} style={styles.shelfRow}>
+                <Row gap={spacing.md}>
+                  <Body numberOfLines={1} style={styles.itemName}>
+                    {`${i.label} ${tx(i.food.name)}`}
+                  </Body>
+                  <Text style={styles.itemKcal}>{tx('{0} kcal', [i.macros.kcal])}</Text>
+                  <PressScale accessibilityLabel="Ekle" onPress={() => add(`${i.label} ${i.food.name}`, i.macros, { meal, source: 'search' })} style={styles.addBtn}>
+                    <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.primaryText} />
+                  </PressScale>
+                </Row>
+                <MacroLine p={i.macros.protein} c={i.macros.carb} f={i.macros.fat} />
+              </View>
+            ))}
           </Card>
         </Reveal>
       )}
