@@ -228,9 +228,39 @@ const MORE_DISHES = make('yemek', [
   ['pankek', 'Pankek', ['pankek', 'pancake'], [227, 6.4, 9.7, 28.3], 40, 'adet'],
 ]);
 
+const TR_EXTRA = make('yemek', [
+  ['humus', 'Humus', ['humus', 'hummus'], [166, 7.9, 9.6, 14.3], 60, 'porsiyon'],
+  ['revani', 'Revani', ['revani'], [330, 4.5, 10, 56], 80, 'dilim'],
+  ['kadayif', 'Tel kadayıf', ['kadayıf', 'kadayif', 'tel kadayıf'], [380, 5, 18, 50], 150, 'porsiyon'],
+  ['tahin_helva', 'Tahin helvası', ['helva', 'tahin helvası'], [520, 12.5, 30, 50], 40, 'dilim'],
+  ['lokum', 'Lokum', ['lokum'], [320, 0.2, 0.1, 78], 15, 'adet'],
+  ['gofret', 'Gofret', ['gofret'], [520, 5, 28, 62], 35, 'adet'],
+  ['pisi', 'Pişi', ['pişi', 'pisi'], [300, 7, 15, 34], 50, 'adet'],
+  ['mucver', 'Mücver', ['mücver', 'mucver'], [170, 6, 11, 12], 40, 'adet'],
+  ['cilbir', 'Çılbır', ['çılbır', 'cilbir'], [150, 9, 11, 4], 250, 'porsiyon'],
+  ['kaymak', 'Kaymak', ['kaymak'], [350, 2.5, 37, 3], 20, 'yemek kaşığı'],
+  ['acma', 'Açma', ['açma', 'acma'], [360, 8, 14, 50], 80, 'adet'],
+  ['hamsi_tava', 'Hamsi tava', ['hamsi', 'hamsi tava'], [230, 18, 16, 3], 150, 'porsiyon'],
+  ['muesli', 'Müsli', ['müsli', 'musli'], [360, 10, 6, 66], 50, 'porsiyon'],
+  ['krep', 'Krep', ['krep', 'crepe'], [220, 6, 10, 26], 80, 'adet'],
+  ['enginar', 'Zeytinyağlı enginar', ['enginar'], [90, 2, 6, 7], 200, 'porsiyon'],
+  ['pirasa', 'Zeytinyağlı pırasa', ['pırasa', 'pirasa'], [80, 1.5, 5, 7], 250, 'porsiyon'],
+  ['semizotu', 'Semizotu yemeği', ['semizotu'], [60, 2, 3.5, 5], 250, 'porsiyon'],
+  ['tursu', 'Turşu', ['turşu', 'tursu'], [15, 0.5, 0, 3], 50, 'porsiyon'],
+]);
+
+const TR_DRINKS = make('içecek', [
+  ['salgam', 'Şalgam', ['şalgam', 'salgam'], [15, 0.3, 0, 3.5], 250, 'bardak'],
+  ['boza', 'Boza', ['boza'], [70, 0.8, 0.3, 15], 250, 'bardak'],
+  ['salep', 'Salep', ['salep'], [85, 2, 2, 14], 250, 'bardak'],
+  ['limonata', 'Limonata', ['limonata'], [40, 0, 0, 10], 250, 'bardak'],
+]);
+
 export const MORE_FOODS: Food[] = [
   ...DISHES,
   ...MORE_DISHES,
+  ...TR_EXTRA,
+  ...TR_DRINKS,
   ...BASICS,
   ...RAW,
   ...EXTRA,
