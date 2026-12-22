@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { duelState, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
+import { duelState, rivalsOf, nextWeekReset, pointsToPass, timeLeft, workoutPoints, zoneFor } from './league.ts';
 
 test('zoneFor: ilk 5 yükselir, puansız yükselmez, Elmas yükselmez', () => {
   assert.equal(zoneFor(1, 25, 120, 0), 'up');
@@ -84,4 +84,19 @@ test('pointsLeftToday: günlük ve haftalık sınırın küçüğü', async () =
   assert.equal(pointsLeftToday(10, 280), 20);
   assert.equal(pointsLeftToday(60, 100), 0);
   assert.equal(pointsLeftToday(0, 300), 0);
+});
+
+test('rivalsOf: önündeki, arkandaki ve puan farkları', () => {
+  const rows = [
+    { points: 90, is_me: false },
+    { points: 60, is_me: true },
+    { points: 55, is_me: false },
+  ];
+  const r = rivalsOf(rows)!;
+  assert.equal(r.ahead, rows[0]);
+  assert.equal(r.behind, rows[2]);
+  assert.equal(r.gap, 31);
+  assert.equal(r.lead, 5);
+  assert.equal(rivalsOf([{ points: 10, is_me: true }])!.gap, null);
+  assert.equal(rivalsOf([{ points: 10, is_me: false }]), null);
 });

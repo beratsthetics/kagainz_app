@@ -62,6 +62,22 @@ export function pointsToPass(points: number[], myIndex: number) {
   return points[myIndex - 1] - points[myIndex] + 1;
 }
 
+// Ligde senden hemen önce ve sonra gelen kişi: kimi geçeceğin, kimin seni kovaladığı.
+// `gap`: öndekini geçmek için gereken puan; `lead`: arkandakine karşı farkın. Satırlar sıraya göre gelir.
+export function rivalsOf<T extends { points: number; is_me: boolean }>(rows: T[]) {
+  const i = rows.findIndex((r) => r.is_me);
+  if (i < 0) return null;
+  const me = rows[i];
+  const ahead = i > 0 ? rows[i - 1] : null;
+  const behind = i < rows.length - 1 ? rows[i + 1] : null;
+  return {
+    ahead,
+    behind,
+    gap: ahead ? Math.max(1, ahead.points - me.points + 1) : null,
+    lead: behind ? Math.max(0, me.points - behind.points) : null,
+  };
+}
+
 // Profil istatistiği: bitmiş düellolardan galibiyet/mağlubiyet/beraberlik ve süren düello sayısı.
 export function duelRecord(duels: Parameters<typeof duelState>[0][], now: Date) {
   const r = { won: 0, lost: 0, draw: 0, live: 0 };

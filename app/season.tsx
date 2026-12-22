@@ -2,6 +2,7 @@
 // koçun belirlediği ödülü (protein tozu, kreatin...) alır, 4-10 finalist madalyası.
 import { useTrack } from '@/lib/analytics';
 import { router } from 'expo-router';
+import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { AvatarRing } from '@/components/BadgeMedal';
@@ -34,6 +35,9 @@ export default function SeasonScreen() {
   const me = rows?.find((r) => r.is_me);
   const leader = rows?.[0];
   const gap = me && leader && leader.user_id !== me.user_id ? leader.points - me.points + 1 : null;
+  // Kupa ilk 3'te: podyumun dışındaysan asıl hedef 3. sıradakini geçmek.
+  const third = rows?.find((r) => r.rank === 3);
+  const podiumGap = me && third && me.rank > 3 ? third.points - me.points + 1 : null;
 
   return (
     <Screen edges={[]}>
@@ -47,12 +51,20 @@ export default function SeasonScreen() {
               <Text style={{ fontFamily: fonts.body, fontSize: 14, color: '#fff' }}>{me ? tx('{0} sezon puanı', [me.points]) : tx('Bu ay henüz puanın yok')}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text raw style={{ fontFamily: fonts.mono, fontSize: 26, color: '#fff' }}>{daysLeft}</Text>
+              <Text raw style={{ fontFamily: fonts.display, fontSize: 30, color: '#fff' }}>{daysLeft}</Text>
               <Text style={{ fontFamily: fonts.body, fontSize: 13, color: '#fff' }}>gün kaldı</Text>
             </View>
           </Row>
           <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: '#fff' }}>
-            {me?.rank === 1 ? tx('Zirvedesin. Ay sonuna kadar yerini koru.') : gap != null ? tx('Zirveye {0} puan var.', [gap]) : tx('İlk puanınla sıralamaya girersin.')}
+            {me?.rank === 1
+              ? tx('Zirvedesin. Ay sonuna kadar yerini koru.')
+              : me && me.rank <= 3
+                ? tx('Podyumdasın. Zirveye {0} puan var.', [gap ?? 0])
+                : podiumGap != null
+                  ? tx('Podyuma {0} puan var.', [podiumGap])
+                  : gap != null
+                    ? tx('Zirveye {0} puan var.', [gap])
+                    : tx('İlk puanınla sıralamaya girersin.')}
           </Text>
         </GradientCard>
       </Reveal>
@@ -93,7 +105,10 @@ export default function SeasonScreen() {
       ) : (
         <View style={{ gap: spacing.xs }}>
           {rows.map((r) => (
-            <PressScale key={r.user_id} onPress={() => r.username && router.push({ pathname: '/u/[username]', params: { username: r.username } })}>
+            <Fragment key={r.user_id}>
+              {r.rank === 4 && <PrizeLine label="Kupa ve ödül çizgisi" color="#F5B301" />}
+              {r.rank === 11 && <PrizeLine label="Finalist madalyası çizgisi" color={colors.textMuted} />}
+            <PressScale onPress={() => r.username && router.push({ pathname: '/u/[username]', params: { username: r.username } })}>
               <Row
                 gap={spacing.sm}
                 style={{
@@ -103,16 +118,17 @@ export default function SeasonScreen() {
                   borderColor: r.is_me ? colors.accent : colors.border,
                   backgroundColor: r.is_me ? colors.accentSoft : colors.surface,
                 }}>
-                <Text raw style={{ width: 30, textAlign: 'center', fontFamily: fonts.mono, fontSize: 16, color: colors.text }}>{MEDALS[r.rank - 1] ?? r.rank}</Text>
+                <Text raw style={{ width: 30, textAlign: 'center', fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text }}>{MEDALS[r.rank - 1] ?? r.rank}</Text>
                 <AvatarRing tier={r.tier} size={32} still>
                   <Avatar name={r.username} path={r.avatar_url} size={32} />
                 </AvatarRing>
                 <Text raw numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>
                   {`${r.username ? `@${r.username}` : tx('Üye')}${r.is_me ? tx(' (sen)') : ''}`}
                 </Text>
-                <Text raw style={{ fontFamily: fonts.mono, fontSize: 15, color: colors.text }}>{r.points}</Text>
+                <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>{r.points}</Text>
               </Row>
             </PressScale>
+            </Fragment>
           ))}
           {rows.length === 0 && <Body muted style={{ textAlign: 'center' }}>Bu ay henüz kimse puan almadı. İlk sen ol.</Body>}
         </View>
@@ -120,5 +136,16 @@ export default function SeasonScreen() {
       {rows != null && !me && <Button title="Antrenmana başla" arrow onPress={start} />}
       <RulesCard />
     </Screen>
+  );
+}
+
+// Ödül sınırı: ilk 3 kupa ve ödül, 4-10 finalist madalyası alır. Lig çizgileriyle aynı dilde ince çizgi.
+function PrizeLine({ label, color }: { label: string; color: string }) {
+  return (
+    <Row gap={spacing.xs} style={{ paddingVertical: 4 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: `${color}66` }} />
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color }}>{tx(label)}</Text>
+      <View style={{ flex: 1, height: 1, backgroundColor: `${color}66` }} />
+    </Row>
   );
 }

@@ -6,6 +6,7 @@ import { ChannelList } from '@/components/ChannelList';
 import { CommunityFeed } from '@/components/CommunityFeed';
 import { OnlineStrip } from '@/components/OnlineStrip';
 import { ProfileButton } from '@/components/ProfileButton';
+import { StandingStrip } from '@/components/StandingStrip';
 import { Body, Button, Card, Heading, IconBox, Reveal, Row, Screen, ScreenHeader, Segmented } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { useJoinStep } from '@/lib/auth';
@@ -63,6 +64,9 @@ export default function CommunityScreen() {
 
       {tab === 'channels' ? (
         <>
+          <Reveal index={2}>
+            <StandingStrip />
+          </Reveal>
           <Reveal index={2}>
             <OnlineStrip />
           </Reveal>

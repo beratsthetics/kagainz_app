@@ -10,6 +10,7 @@ import { AvatarRing } from '@/components/BadgeMedal';
 import { CompetitionReveal } from '@/components/CompetitionReveal';
 import { Text } from '@/components/T';
 import { CompetitionTabs } from '@/components/CompetitionTabs';
+import { RivalCard } from '@/components/RivalCard';
 import { Avatar, Body, Button, Card, EmptyState, GradientCard, Icon, Label, PressScale, ProgressBar, Row, Screen, SkeletonList } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -118,6 +119,8 @@ export default function LeagueScreen() {
       </GradientCard>
 
       {error && <Text style={styles.error}>{error}</Text>}
+
+      {me && rows && <RivalCard rows={rows} />}
 
       {rows == null ? (
         <SkeletonList count={6} />
@@ -413,7 +416,7 @@ const useStyles = makeStyles((colors) => ({
   move: { borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   moveText: { fontFamily: fonts.bodyBold, fontSize: 12 },
   big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.text },
-  of: { fontFamily: fonts.mono, fontSize: 12, color: colors.textMuted },
+  of: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   left: { fontFamily: fonts.bodyBold, fontSize: 13 },
   zoneRule: { flex: 1, height: 1 },
   more: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: colors.surface },
@@ -436,7 +439,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  rank: { fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted, width: 22 },
+  rank: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, width: 22 },
   name: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   points: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
 }));
