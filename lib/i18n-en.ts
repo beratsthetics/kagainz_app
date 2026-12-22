@@ -281,6 +281,7 @@ export const EN: Record<string, string> = {
   "Giriş yap →": "Sign in →",
   "Devam eden antrenman": "Workout in progress",
   "{0} set": "{0} sets",
+  "Benzer hareketler": "Similar exercises",
   "Beslenme": "Nutrition",
   "kcal kaldı": "kcal left",
   "Karb.": "Carbs",

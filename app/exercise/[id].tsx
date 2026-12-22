@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
+import { Group, LinkRow } from '@/components/LinkList';
 import { BodyMap } from '@/components/BodyMap';
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
 import { LineChart } from '@/components/Charts';
@@ -51,6 +52,11 @@ export default function ExerciseScreen() {
     })
     .filter((x): x is { date: Date; v: number } => x != null)
     .slice(-12);
+
+  // Aynı ana kası çalıştıran, aynı kalıpta olmayan en fazla 4 hareket (yerine geçecek alternatifler).
+  const similar = all
+    .filter((x) => x.id !== ex.id && x.primary[0] === ex.primary[0] && x.pattern !== ex.pattern && isUnlocked(x, hasFeature(tier, 'full_library')))
+    .slice(0, 4);
 
   return (
     <Screen edges={[]}>
@@ -168,6 +174,22 @@ export default function ExerciseScreen() {
               {!rec && <Body muted style={{ fontSize: 12 }}>1RM: Epley formülüyle tahmin edilir.</Body>}
             </Card>
           </Reveal>
+          {similar.length > 0 && (
+            <Reveal index={5}>
+              <Group title="Benzer hareketler">
+                {similar.map((x, i) => (
+                  <LinkRow
+                    key={x.id}
+                    icon={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }}
+                    label={x.trName}
+                    sub={x.equipment}
+                    href={`/exercise/${x.id}`}
+                    last={i === similar.length - 1}
+                  />
+                ))}
+              </Group>
+            </Reveal>
+          )}
         </>
       )}
     </Screen>
