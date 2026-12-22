@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/T';
-import { MovementAnim } from '@/components/MovementAnim';
+import { MuscleFigure } from '@/components/BodyMap';
 import { Body, Chip, Icon, Input, PressScale, Row, SectionHeader, Tag } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -91,7 +91,7 @@ export function LibraryPreview() {
                 <Image source={BUILTIN_MEDIA[e.id].poster} style={styles.poster} contentFit="cover" />
               ) : (
                 <View style={styles.icon}>
-                  <MovementAnim pattern={e.pattern} exerciseId={e.id} size={56} still />
+                  <MuscleFigure primary={e.primary} secondary={e.secondary} size={56} />
                 </View>
               )}
               <View style={{ flex: 1, gap: 2 }}>

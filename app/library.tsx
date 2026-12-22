@@ -7,14 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/T';
 
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
-import { MovementAnim } from '@/components/MovementAnim';
+import { MuscleFigure } from '@/components/BodyMap';
 import { Body, Button, Chip, Icon, Input, PressScale, Row, Screen, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useExerciseMedia, useExerciseMediaIds } from '@/lib/exerciseMedia';
 import { BUILTIN_MEDIA } from '@/lib/exerciseVideos';
 import { useExercises } from '@/lib/exerciseCatalog';
-import { exerciseById, GROUPS, isHidden, isUnlocked, MUSCLES, type Equipment, type MuscleGroup, type Pattern } from '@/lib/exercises';
+import { exerciseById, GROUPS, isHidden, isUnlocked, MUSCLES, type Equipment, type MuscleGroup, type Exercise } from '@/lib/exercises';
 import { makeStyles, useColors } from '@/lib/theme';
 import { EQUIPMENT, searchExercises } from '@/lib/exerciseSearch';
 import { setText } from '@/lib/setFormat';
@@ -130,7 +130,7 @@ export default function LibraryScreen() {
               router.push(`/exercise/${e.id}`);
             }}
             style={[styles.item, on && { borderColor: colors.accent, backgroundColor: colors.accentSoft }, (!open || isHidden(e.id)) && { opacity: 0.55 }]}>
-            <Thumb exerciseId={e.id} pattern={e.pattern} canView={isCoach || tier !== 'free'} />
+            <Thumb ex={e} canView={isCoach || tier !== 'free'} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.name}>{e.trName}</Text>
               <Text raw style={styles.muscles} numberOfLines={1}>
@@ -193,9 +193,10 @@ export default function LibraryScreen() {
 }
 
 // Hareketin kapağı: koçun yüklediği video küçük ve sessiz oynar, resim/GIF gösterilir (ücretli üye ve koç görür); yoksa uygulamayla gelen
-// videonun kapak karesi, o da yoksa çizim animasyonu.
-function Thumb({ exerciseId, pattern, canView }: { exerciseId: string; pattern: Pattern; canView: boolean }) {
+// videonun kapak karesi, o da yoksa çalışan kaslar.
+function Thumb({ ex, canView }: { ex: Exercise; canView: boolean }) {
   const styles = useStyles();
+  const exerciseId = ex.id;
   const { media, url } = useExerciseMedia(exerciseId, canView);
   if (media && url) {
     return (
@@ -207,7 +208,7 @@ function Thumb({ exerciseId, pattern, canView }: { exerciseId: string; pattern: 
   if (BUILTIN_MEDIA[exerciseId]) return <Image source={BUILTIN_MEDIA[exerciseId].poster} style={styles.poster} contentFit="cover" />;
   return (
     <View style={styles.thumb}>
-      <MovementAnim pattern={pattern} exerciseId={exerciseId} size={86} still />
+      <MuscleFigure primary={ex.primary} secondary={ex.secondary} size={66} />
     </View>
   );
 }
