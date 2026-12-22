@@ -1,32 +1,27 @@
 import { GhostBar } from '@/components/GhostBar';
-import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, TextInput, View } from 'react-native';
+import { Modal, Platform, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { MAX_FONT_SCALE, Text } from '@/components/T';
+import { Text } from '@/components/T';
 
 import { Emoji } from '@/components/Emoji';
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
 import { MovementAnim } from '@/components/MovementAnim';
-import { Body, Button, Card, Chip, EmptyState, Heading, Icon, Label, Mono, PressScale, ProgressBar, Ring, Row, Screen, Sheet } from '@/components/ui';
+import { NumberCell } from '@/components/NumberCell';
+import { Body, Button, Card, Chip, EmptyState, Heading, Icon, Input, Label, Mono, PressScale, ProgressBar, Ring, Row, Screen, Sheet, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useExerciseMedia } from '@/lib/exerciseMedia';
 import { exerciseById } from '@/lib/exercises';
+import { num, setText } from '@/lib/setFormat';
+import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
-import { doneSets, isWorking, sessionVolume, suggestNext, useWorkouts, type SetLog, type SetType } from '@/lib/workouts';
+import { useNow } from '@/lib/useNow';
+import { isRecordSet, matchPrevious, repStep } from '@/lib/workoutMath';
+import { doneSets, isWorking, sessionVolume, setKind, suggestNext, useWorkouts, type SetLog, type SetType } from '@/lib/workouts';
 import { locale, tx } from '@/lib/i18n';
-
-function useNow(interval = 1000) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), interval);
-    return () => clearInterval(t);
-  }, [interval]);
-  return now;
-}
 
 // 1 saati geçince s:dd:ss (açık kalmış antrenmanda "1285:12" gibi dakika yığını görünmesin).
 const fmt = (sec: number) => {
@@ -160,7 +155,10 @@ function ExerciseCard({ index }: { index: number }) {
   const e = w.active!.exercises[index];
   const ex = exerciseById(e.exerciseId);
   const prev = w.lastSetsFor(e.exerciseId);
-  const next = suggestNext(prev, e.target?.reps, ex?.equipment);
+  const kind = setKind(ex);
+  const next = suggestNext(prev, e.target?.reps, ex?.equipment, repStep(kind));
+  const prevFor = matchPrevious(e.sets, prev);
+  const pref = w.prefs[e.exerciseId];
   const rec = w.records[e.exerciseId];
   const count = w.active!.exercises.length;
   // Süperset: bu hareket sonrakiyle bağlıysa set sonrası dinlenme başlamaz, sıradaki harekete geçilir.
@@ -176,19 +174,23 @@ function ExerciseCard({ index }: { index: number }) {
   const [missing, setMissing] = useState<number | null>(null);
   // İşaretli seti olan hareket tek dokunuşla silinmez; önce sorulur.
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   function toggle(si: number, set: SetLog) {
     if (set.done) return w.updateSet(index, si, { done: false });
-    const p = prev?.[si] ?? prev?.[prev.length - 1];
-    const kg = set.kg ?? p?.kg ?? null;
+    const p = prevFor[si] ?? prev?.[prev.length - 1];
+    // Vücut ağırlığında kilo boşsa ek yük yok demektir.
+    const kg = set.kg ?? p?.kg ?? (kind === 'load' ? null : 0);
     const reps = set.reps ?? p?.reps ?? null;
     if (kg == null || reps == null) return setMissing(si);
     setMissing(null);
     w.updateSet(index, si, { kg, reps, done: true });
     // Rekorda güçlü, normal sette hafif titreşim.
     if (Platform.OS !== 'web')
-      rec && kg > rec.kg && isWorking(set) ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (!linkedNext) w.startRest(w.restSeconds, ex?.trName);
+      isRecordSet({ ...set, kg, reps }, rec) ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Son setten sonra dinlenme başlamaz; antrenman bitmiştir.
+    const left = w.active!.exercises.reduce((n, x) => n + x.sets.filter((y) => !y.done).length, 0);
+    if (!linkedNext && left > 1) w.startRest(pref?.rest ?? w.restSeconds, ex?.trName);
   }
 
   // Isınma setleri numara almaz (I); çalışma setleri 1'den sayılır.
@@ -197,6 +199,7 @@ function ExerciseCard({ index }: { index: number }) {
   const complete = e.sets.length > 0 && setsDone === e.sets.length;
   // Hareket tamamlanınca kart küçülür, sıradaki hareket hemen görünür; dokununca açılır. Bir set geri alınırsa kendiliğinden açılır.
   const [open, setOpen] = useState(false);
+  const volume = sessionVolume({ exercises: [e] });
   const collapsed = complete && !open;
   const marks = e.sets.map((s) => (s.type === 'warmup' ? 'I' : s.type === 'drop' ? 'D' : s.type === 'failure' ? 'T' : String(++n)));
 
@@ -216,7 +219,7 @@ function ExerciseCard({ index }: { index: number }) {
           {view ? (
             <ExerciseMediaView url={view.source} kind={view.kind} size={64} interactive={false} />
           ) : ex ? (
-            <MovementAnim pattern={ex.pattern} size={64} />
+            <MovementAnim pattern={ex.pattern} exerciseId={ex.id} size={64} still />
           ) : null}
         </PressScale>
         <PressScale flex onPress={() => router.push(`/exercise/${e.exerciseId}`)}>
@@ -225,8 +228,14 @@ function ExerciseCard({ index }: { index: number }) {
             {complete && <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} color={colors.success} />}
           </Row>
           <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
-            {collapsed ? tx('{0} set · {1} kg', [setsDone, Math.round(e.sets.reduce((a, x) => a + (x.done ? (x.kg ?? 0) * (x.reps ?? 0) : 0), 0)).toLocaleString(locale())]) : e.target ? tx('Hedef {0}×{1}', [e.target.sets, e.target.reps]) : 'Serbest'}
-            {rec ? tx(' · Rekor {0} kg × {1}', [rec.kg, rec.reps]) : ''}
+            {collapsed
+              ? volume > 0
+                ? tx('{0} set · {1} kg', [setsDone, num(volume, 0)])
+                : tx('{0} set', [setsDone])
+              : e.target
+                ? tx(kind === 'time' ? 'Hedef {0}×{1} sn' : 'Hedef {0}×{1}', [e.target.sets, e.target.reps])
+                : tx('Serbest')}
+            {rec ? tx(' · Rekor {0}', [setText(e.exerciseId, rec.kg, rec.reps)]) : ''}
           </Mono>
         </PressScale>
         {complete && (
@@ -234,13 +243,21 @@ function ExerciseCard({ index }: { index: number }) {
             <Icon name={collapsed ? { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' } : { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }} size={18} color={colors.textMuted} />
           </PressScale>
         )}
-        <PressScale accessibilityLabel="Sil" onPress={() => (setsDone > 0 ? setConfirmRemove(true) : w.removeExercise(index))}>
-          <Icon name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} color={colors.textDim} />
+        <PressScale accessibilityLabel="Hareket seçenekleri" onPress={() => setMenu(true)} style={{ padding: 4 }}>
+          <Icon name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }} size={18} color={colors.textMuted} />
         </PressScale>
       </Row>
       <ProgressBar value={e.sets.length ? setsDone / e.sets.length : 0} color={complete ? colors.success : colors.accent} height={6} />
 
       {!collapsed && (<>
+      {pref?.note ? (
+        <PressScale onPress={() => setMenu(true)}>
+          <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
+            <Icon name={{ ios: 'note.text', android: 'sticky_note_2', web: 'sticky_note_2' }} size={15} color={colors.gold} />
+            <Text raw style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.text }}>{pref.note}</Text>
+          </Row>
+        </PressScale>
+      ) : null}
       {big && (
         // Kartın tüm genişliğini kullanır, hareket rahat görünsün.
         <PressScale onPress={() => setBig(false)} style={styles.bigMedia}>
@@ -249,7 +266,7 @@ function ExerciseCard({ index }: { index: number }) {
               (view ? (
                 <ExerciseMediaView url={view.source} kind={view.kind} size={bigWidth} height={Math.round(bigWidth * 0.8)} interactive={false} />
               ) : ex ? (
-                <MovementAnim pattern={ex.pattern} size={Math.min(bigWidth, 320)} />
+                <MovementAnim pattern={ex.pattern} exerciseId={ex.id} size={Math.min(bigWidth, 320)} />
               ) : null)}
           </View>
         </PressScale>
@@ -259,66 +276,69 @@ function ExerciseCard({ index }: { index: number }) {
         <Row gap={spacing.sm} style={[styles.tip, next.reason === 'up' && { backgroundColor: colors.accent + '1F' }]}>
           <Emoji char={next.reason === 'up' ? '⚡' : '🎯'} size={18} />
           <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: next.reason === 'up' ? colors.accentBright : colors.textMuted }}>
-          {tx(
-            next.reason === 'up'
-              ? 'Kiloyu artır: bugün {0} kg × {1}. Geçen sefer bütün tekrarlar tamamdı.'
-              : next.reason === 'reps'
-                ? 'Bugün {0} kg × {1}: geçen seferden bir tekrar fazla.'
-                : 'Aynı kiloda kal: {0} kg × {1}. Önce tekrarları tamamla.',
-            [next.kg.toLocaleString(locale()), next.reps],
-          )}
+            {tx(
+              next.reason === 'up'
+                ? 'Kiloyu artır: bugün {0}. Geçen sefer bütün tekrarlar tamamdı.'
+                : next.reason === 'reps'
+                  ? 'Bugün her sette {0} dene.'
+                  : 'Aynı yerde kal: {0}. Önce hedefi tamamla.',
+              [setText(e.exerciseId, next.kg, next.reps)],
+            )}
           </Text>
         </Row>
       )}
       <Row style={styles.headRow}>
         <Text style={[styles.head, { width: 26 }]}>Set</Text>
         <Text style={[styles.head, { flex: 1 }]}>Önceki</Text>
-        <Text style={[styles.head, { width: 70, textAlign: 'center' }]}>kg</Text>
-        <Text style={[styles.head, { width: 60, textAlign: 'center' }]}>Tekrar</Text>
+        {kind !== 'time' && <Text style={[styles.head, { width: 70, textAlign: 'center' }]}>{kind === 'body' ? '+ kg' : 'kg'}</Text>}
+        <Text style={[styles.head, { width: 60, textAlign: 'center' }]}>{kind === 'time' ? 'Saniye' : 'Tekrar'}</Text>
         <View style={{ width: 38 }} />
       </Row>
       {e.sets.map((s, si) => {
-        const p = prev?.[si];
+        const p = prevFor[si];
         return (
           <Row key={si} style={[styles.setRow, s.done && { backgroundColor: colors.successSoft }, missing === si && { borderWidth: 1, borderColor: colors.danger }]}>
             <PressScale onPress={() => setEdit(si)} style={[styles.setBadge, s.done && { backgroundColor: colors.success + '33' }]}>
               <Text raw style={[styles.setIndex, s.type && { color: s.type === 'warmup' ? colors.textMuted : colors.accentBright }]}>{marks[si]}</Text>
               {s.rpe != null && <Text raw style={{ fontFamily: fonts.mono, fontSize: 9.5, color: colors.textMuted }}>@{s.rpe}</Text>}
             </PressScale>
-            {s.done && rec && s.kg != null && s.kg > rec.kg && isWorking(s) ? (
+            {s.done && isRecordSet(s, rec) ? (
               <Text style={[styles.prev, { fontFamily: fonts.bodyBold, color: colors.accentBright }]}>Yeni rekor</Text>
             ) : (
-              <Text style={styles.prev}>{p ? `${p.kg}×${p.reps}` : '—'}</Text>
+              <Text style={styles.prev}>{!p ? '—' : kind === 'load' || p.kg ? `${num(p.kg ?? 0)}×${p.reps}` : kind === 'time' ? tx('{0} sn', [p.reps]) : `${p.reps}`}</Text>
             )}
-            <NumberCell
-              value={s.kg}
-              placeholder={p?.kg != null ? String(p.kg) : 'kg'}
-              decimal
-              width={70}
-              onChange={(v) => w.updateSet(index, si, { kg: v })}
-            />
+            {kind !== 'time' && (
+              <NumberCell
+                value={kind === 'body' && !s.kg ? null : s.kg}
+                placeholder={p?.kg ? num(p.kg) : kind === 'body' ? '0' : 'kg'}
+                decimal
+                width={70}
+                label="kg"
+                // Değeri silinen set işaretli kalmaz; yoksa bitirirken sessizce kaybolurdu.
+                onChange={(v) => w.updateSet(index, si, { kg: v ?? (kind === 'body' ? 0 : null), ...(v == null && kind === 'load' ? { done: false } : {}) })}
+              />
+            )}
             <NumberCell
               value={s.reps}
               placeholder={p?.reps != null ? String(p.reps) : (e.target?.reps.split('-')[0] ?? '—')}
               width={60}
-              onChange={(v) => w.updateSet(index, si, { reps: v })}
+              label={kind === 'time' ? 'Saniye' : 'Tekrar'}
+              onChange={(v) => w.updateSet(index, si, { reps: v, ...(v == null ? { done: false } : {}) })}
             />
             <CheckButton done={s.done} onPress={() => toggle(si, s)} />
           </Row>
         );
       })}
-      {missing != null && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger, textAlign: 'center' }}>Önce kilo ve tekrarı yaz, sonra ✓'ye bas.</Text>}
+      {missing != null && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger, textAlign: 'center' }}>{kind === 'load' ? "Önce kilo ve tekrarı yaz, sonra ✓'ye bas." : kind === 'time' ? "Önce süreyi yaz, sonra ✓'ye bas." : "Önce tekrarı yaz, sonra ✓'ye bas."}</Text>}
       <Row style={{ justifyContent: 'space-around' }}>
         <PressScale onPress={() => w.addSet(index)} style={styles.addSet}>
           <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={14} color={colors.textMuted} />
           <Text style={[styles.head, { color: colors.textMuted, fontSize: 13 }]}>Set ekle</Text>
         </PressScale>
-        {index < count - 1 && (
-          <PressScale onPress={() => w.toggleSuperset(index)} style={styles.addSet}>
-            <Icon name={{ ios: 'link', android: 'link', web: 'link' }} size={14} color={e.superset ? colors.accentBright : colors.textMuted} />
-            <Text style={[styles.head, { color: e.superset ? colors.accentBright : colors.textMuted, fontSize: 13 }]}>
-              {e.superset ? 'Süperseti kaldır' : 'Süperset'}
-            </Text>
+        {kind === 'load' && (
+          <PressScale onPress={() => w.addWarmup(index)} style={styles.addSet}>
+            <Icon name={{ ios: 'flame', android: 'local_fire_department', web: 'local_fire_department' }} size={14} color={colors.textMuted} />
+            <Text style={[styles.head, { color: colors.textMuted, fontSize: 13 }]}>Isınma ekle</Text>
           </PressScale>
         )}
         {ex?.equipment === 'Barbell' && (
@@ -339,6 +359,47 @@ function ExerciseCard({ index }: { index: number }) {
           setEdit(null);
         }}
       />
+      <Sheet visible={menu} onClose={() => setMenu(false)} title={ex?.trName ?? e.exerciseId}>
+        <View>
+          <MenuRow
+            icon={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' }}
+            label="Başka hareketle değiştir"
+            onPress={() => (setMenu(false), router.push({ pathname: '/library', params: { swap: String(index) } }))}
+          />
+          {index > 0 && (
+            <MenuRow icon={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} label="Yukarı taşı" onPress={() => (setMenu(false), w.moveExercise(index, -1))} />
+          )}
+          {index < count - 1 && (
+            <MenuRow icon={{ ios: 'arrow.down', android: 'arrow_downward', web: 'arrow_downward' }} label="Aşağı taşı" onPress={() => (setMenu(false), w.moveExercise(index, 1))} />
+          )}
+          {index < count - 1 && (
+            <MenuRow
+              icon={{ ios: 'link', android: 'link', web: 'link' }}
+              label={e.superset ? 'Süperseti kaldır' : 'Sonraki hareketle süperset yap'}
+              onPress={() => (setMenu(false), w.toggleSuperset(index))}
+            />
+          )}
+          <MenuRow
+            icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
+            label="Hareketi kaldır"
+            danger
+            onPress={() => {
+              setMenu(false);
+              if (setsDone > 0) setConfirmRemove(true);
+              else w.removeExercise(index);
+            }}
+          />
+        </View>
+        <Label>Bu harekette dinlenme</Label>
+        <Row gap={spacing.sm}>
+          {[undefined, 60, 90, 120, 180].map((sec) => (
+            <Chip key={String(sec)} fill label={sec == null ? 'Genel' : restLabel(sec)} active={pref?.rest === sec} onPress={() => w.setPref(e.exerciseId, { rest: sec })} />
+          ))}
+        </Row>
+        <Label>Not (her antrenmanda görünür)</Label>
+        <Input value={pref?.note ?? ''} onChangeText={(note) => w.setPref(e.exerciseId, { note })} placeholder="Ör. koltuk 4, dar tutuş" maxLength={120} />
+        <Button title="Tamam" onPress={() => setMenu(false)} />
+      </Sheet>
       <PlateSheet visible={plates} onClose={() => setPlates(false)} start={e.sets.find((s) => !s.done && isWorking(s))?.kg ?? next?.kg ?? 60} />
       <Sheet visible={confirmRemove} onClose={() => setConfirmRemove(false)} title="Hareketi kaldır">
         <Body muted raw>{ex?.trName ?? e.exerciseId}</Body>
@@ -352,6 +413,21 @@ function ExerciseCard({ index }: { index: number }) {
         <Button title="Vazgeç" variant="ghost" onPress={() => setConfirmRemove(false)} />
       </Sheet>
     </Card>
+  );
+}
+
+const restLabel = (s: number) => (s < 120 ? tx('{0} sn', [s]) : tx('{0} dk', [s / 60]));
+
+function MenuRow({ icon, label, onPress, danger }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
+  const colors = useColors();
+  const color = danger ? colors.danger : colors.text;
+  return (
+    <PressScale onPress={onPress} style={{ minHeight: 48, justifyContent: 'center' }}>
+      <Row gap={spacing.md}>
+        <Icon name={icon} size={18} color={danger ? colors.danger : colors.accentBright} />
+        <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color }}>{label}</Text>
+      </Row>
+    </PressScale>
   );
 }
 
@@ -487,75 +563,29 @@ function CheckButton({ done, onPress }: { done: boolean; onPress: () => void }) 
   );
 }
 
-function NumberCell({
-  value,
-  placeholder,
-  onChange,
-  width,
-  decimal,
-}: {
-  value: number | null;
-  placeholder: string;
-  onChange: (v: number | null) => void;
-  width: number;
-  decimal?: boolean;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  const [text, setText] = useState(value == null ? '' : String(value));
-  useEffect(() => setText(value == null ? '' : String(value)), [value]);
-  return (
-    <TextInput
-      value={text}
-      maxFontSizeMultiplier={MAX_FONT_SCALE}
-      placeholder={placeholder}
-      placeholderTextColor={colors.textDim}
-      keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
-      selectTextOnFocus
-      onChangeText={(t) => {
-        setText(t);
-        const n = parseFloat(t.replace(',', '.'));
-        onChange(Number.isFinite(n) ? n : null);
-      }}
-      style={[styles.cell, { width }]}
-    />
-  );
-}
-
 // Dinlenme sayacı: set işaretlenince tam ekran geri sayım açılır (küçültülünce altta çubuk olur).
 // Son 3 saniyede hafif titreşir, bitince titreşim ve ses gelir.
 function RestBar() {
   const colors = useColors();
   const styles = useStyles();
-  const { rest, stopRest, startRest, restSeconds, setRestSeconds } = useWorkouts();
+  const { rest, stopRest, startRest, restSeconds, setRestSeconds, active } = useWorkouts();
   const now = useNow(250);
   const left = rest ? Math.max(0, (rest.endsAt - now) / 1000) : 0;
   const secs = Math.ceil(left);
-  const [minimized, setMinimized] = useState(false);
-  const beep = useAudioPlayer(require('@/assets/sounds/rest-done.wav'));
+  // Küçültme tercihi hatırlanır: çubuğu seçen üyenin önüne her sette tam ekran çıkmaz.
+  const [minimized, setMinimized] = useStored('device:rest-minimized', false);
   const resting = rest != null;
-
-  // Yeni dinlenme başlayınca tekrar tam ekran açılır.
-  useEffect(() => {
-    if (resting) setMinimized(false);
-  }, [resting]);
+  // Sıradaki set: önce dinlenilen hareketin kalan seti, bittiyse listedeki ilk kalan set.
+  const pending = (active?.exercises ?? []).filter((e) => e.sets.some((s) => !s.done));
+  const upcoming = pending.find((e) => exerciseById(e.exerciseId)?.trName === rest?.exercise) ?? pending[0];
+  const upSet = upcoming?.sets.find((s) => !s.done);
+  const upText = upcoming && upSet
+    ? [exerciseById(upcoming.exerciseId)?.trName ?? '', upSet.kg != null && upSet.reps != null ? setText(upcoming.exerciseId, upSet.kg, upSet.reps) : null].filter(Boolean).join(' · ')
+    : null;
 
   useEffect(() => {
     if (rest && secs > 0 && secs <= 3 && Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [rest, secs]);
-
-  useEffect(() => {
-    if (rest && left <= 0) {
-      // Ekran kapalıyken çoktan bitmiş dinlenme (ekrana geri dönünce) sessizce kapanır; bildirimi zaten geldi.
-      const stale = now - rest.endsAt > 3000;
-      if (!stale) {
-        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        beep.seekTo(0);
-        beep.play();
-      }
-      stopRest();
-    }
-  }, [rest, left, now, stopRest, beep]);
 
   return (
     <View style={[styles.restBar, { backgroundColor: colors.background }]}>
@@ -566,7 +596,6 @@ function RestBar() {
               <Emoji char="💧" size={22} />
               <Text style={styles.restTitle}>DİNLEN</Text>
             </Row>
-            {rest?.exercise ? <Text raw style={styles.restSub}>{rest.exercise}</Text> : null}
             <Ring
               value={rest ? left / rest.total : 0}
               size={260}
@@ -576,6 +605,12 @@ function RestBar() {
               <Text style={[styles.restBig, { color: secs <= 3 ? colors.fat : colors.text }]}>{fmt(secs)}</Text>
               <Text raw style={styles.restTotal}>{`/ ${fmt(rest?.total ?? 0)}`}</Text>
             </Ring>
+            {upText ? (
+              <View style={{ alignItems: 'center', gap: 4 }}>
+                <Text style={styles.restNext}>Sıradaki set</Text>
+                <Text raw style={styles.restSub}>{upText}</Text>
+              </View>
+            ) : null}
           </View>
           <Row gap={spacing.sm}>
             <View style={{ flex: 1 }}>
@@ -594,8 +629,12 @@ function RestBar() {
       {rest ? (
         <>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Label>Dinlen</Label>
-            <Text style={styles.restClock}>{fmt(Math.ceil(left))}</Text>
+            <PressScale onPress={() => setMinimized(false)} accessibilityLabel="Sayacı büyüt">
+              <Row gap={6}>
+                <Text style={styles.restClock}>{fmt(Math.ceil(left))}</Text>
+                <Icon name={{ ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }} size={18} color={colors.textMuted} />
+              </Row>
+            </PressScale>
             <Row gap={spacing.sm}>
               <Chip label="-15" onPress={() => startRest(Math.max(5, Math.round(left) - 15))} />
               <Chip label="+15" onPress={() => startRest(Math.round(left) + 15)} />
@@ -603,13 +642,14 @@ function RestBar() {
             </Row>
           </Row>
           <ProgressBar value={left / rest.total} color={secs <= 3 ? colors.fat : colors.accent} height={6} />
+          {upText ? <Text raw numberOfLines={1} style={styles.restHint}>{tx('Sıradaki: {0}', [upText])}</Text> : null}
         </>
       ) : (
         <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', rowGap: spacing.sm }}>
           <Label>Dinlenme süresi</Label>
           <Row gap={spacing.xs}>
             {[60, 90, 120, 180].map((s) => (
-              <Chip key={s} label={s < 120 ? tx('{0} sn', [s]) : tx('{0} dk', [s / 60])} active={restSeconds === s} onPress={() => setRestSeconds(s)} />
+              <Chip key={s} label={restLabel(s)} active={restSeconds === s} onPress={() => setRestSeconds(s)} />
             ))}
           </Row>
         </Row>
@@ -663,18 +703,6 @@ const useStyles = makeStyles((colors) => ({
   setRow: { gap: spacing.sm, paddingHorizontal: 8, paddingVertical: 8, borderRadius: radius.sm },
   setIndex: { fontFamily: fonts.mono, fontSize: 14, color: colors.text },
   prev: { flex: 1, fontFamily: fonts.mono, fontSize: 13, color: colors.textDim },
-  cell: {
-    height: 38,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    textAlign: 'center',
-    fontFamily: fonts.mono,
-    fontSize: 15,
-    color: colors.text,
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
-  },
   check: {
     width: 38,
     height: 38,
@@ -703,5 +731,7 @@ const useStyles = makeStyles((colors) => ({
   restBig: { fontFamily: fonts.display, fontSize: 72, lineHeight: 94 },
   restTotal: { fontFamily: fonts.mono, fontSize: 13, color: colors.textDim },
   restTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 30, color: colors.text },
-  restSub: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted, marginTop: -8 },
+  restSub: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text, textAlign: 'center' },
+  restNext: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  restHint: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
 }));

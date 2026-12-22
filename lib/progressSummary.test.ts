@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { activityGrid, goalProgress, recentRecords, weekStart, weekSummary } from './progressSummary.ts';
+import { activityGrid, goalProgress, recentRecords, weekStart, weekSummary, paceInsight, proteinInsight, strengthInsight, weeklyCounts } from './progressSummary.ts';
 
 test('goalProgress: verilen yol, kalan kg ve tahmini hafta', () => {
   const g = goalProgress(85, 80, 75, -0.5);
@@ -54,4 +54,32 @@ test('recentRecords: en yeni önce, boşlar atlanır', () => {
     c: { kg: 0, reps: 0, e1rm: 0, at: '2026-12-10' },
   });
   assert.deepEqual(r.map((x) => x.exerciseId), ['b', 'a']);
+});
+
+test('haftalık sayılar Pazartesi başlar, bu hafta sonda', () => {
+  const now = new Date(2026, 11, 22, 12); // Salı
+  const at = (m: number, d: number) => new Date(2026, m, d, 18).toISOString();
+  assert.deepEqual(weeklyCounts([at(11, 21), at(11, 20), at(11, 14), at(11, 13)], 3, now), [1, 2, 1]);
+});
+
+test('tempo: biten 4 hafta, önceki 4 haftayla', () => {
+  const now = new Date(2026, 11, 22, 12);
+  const back = (days: number) => new Date(2026, 11, 22 - days, 18).toISOString();
+  assert.equal(paceInsight([back(0)], now), null);
+  const recent = [3, 5, 10, 12, 17, 19, 24, 26].map(back);
+  assert.deepEqual(paceInsight(recent, now), { perWeek: 2, before: null });
+  assert.deepEqual(paceInsight([...recent, back(31), back(38), back(45), back(52)], now), { perWeek: 2, before: 1 });
+});
+
+test('güç: en çok artan hareket, 3 kayıttan azı sayılmaz', () => {
+  const now = new Date('2026-12-22T12:00:00Z');
+  const p = (exerciseId: string, day: string, e1rm: number) => ({ exerciseId, at: `2026-${day}T18:00:00Z`, e1rm });
+  const pts = [p('bench', '12-01', 100), p('bench', '12-08', 102), p('bench', '12-15', 105), p('squat', '12-02', 140), p('squat', '12-16', 160), p('row', '12-01', 90), p('row', '12-08', 88), p('row', '12-15', 85)];
+  assert.deepEqual(strengthInsight(pts, now), { exerciseId: 'bench', from: 100, to: 105, weeks: 2 });
+  assert.equal(strengthInsight(pts.slice(5), now), null);
+});
+
+test('protein: tutan gün ve ortalama eksik', () => {
+  assert.deepEqual(proteinInsight([0, 150, 130, 160], 160), { hit: 1, logged: 3, gap: 13 });
+  assert.equal(proteinInsight([0, 0], 160), null);
 });

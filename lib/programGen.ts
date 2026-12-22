@@ -2,6 +2,7 @@
 // program üretir. Koçun o gün sayısı için şablonu varsa onu temel alır, yoksa sıfırdan kurar.
 import { exerciseById, isHidden, MUSCLES, type Equipment, type MuscleGroup } from './exercises';
 import { WEEKDAYS, type Program, type ProgramDay, type ProgramExercise } from './program';
+import { setKind, targetReps } from './workoutMath';
 
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Place = 'gym' | 'home';
@@ -114,7 +115,8 @@ function addSlot(exercises: ProgramExercise[], slot: Slot, intake: Intake, alt: 
   const compound = COMPOUND.has(slot);
   const base = intake.level === 'beginner' ? 2 : 3;
   const sets = intake.level === 'advanced' && compound ? base + 1 : base;
-  exercises.push({ exerciseId: id, sets, reps: compound ? REPS[band].compound : REPS[band].iso });
+  const reps = compound ? REPS[band].compound : REPS[band].iso;
+  exercises.push({ exerciseId: id, sets, reps: targetReps(setKind(exerciseById(id)), reps) });
   return true;
 }
 

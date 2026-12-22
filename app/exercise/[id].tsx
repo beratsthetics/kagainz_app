@@ -8,7 +8,7 @@ import { BodyMap } from '@/components/BodyMap';
 import { ExerciseMediaView } from '@/components/ExerciseMediaView';
 import { LineChart } from '@/components/Charts';
 import { MovementAnim } from '@/components/MovementAnim';
-import { Body, Button, Card, EmptyState, Input, Label, LockedCard, Mono, Reveal, Row, Screen, Sheet, Stat, Tag, Title } from '@/components/ui';
+import { Body, Button, Card, EmptyState, Input, Label, LockedCard, Mono, PressScale, Reveal, Row, Screen, Sheet, Stat, Tag, Title } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { deleteExerciseMedia, pickExerciseMedia, saveExerciseMedia, useExerciseMedia, type ExerciseMedia as ExerciseMediaRow } from '@/lib/exerciseMedia';
@@ -16,7 +16,8 @@ import { removeExercise, renameExercise, restoreExercise, useExercises } from '@
 import { exerciseById, isCustom, isHidden, isUnlocked, MUSCLES } from '@/lib/exercises';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
-import { e1rm, useWorkouts } from '@/lib/workouts';
+import { e1rm, isWorking, setKind, useWorkouts } from '@/lib/workouts';
+import { setText } from '@/lib/setFormat';
 import { locale, tx } from '@/lib/i18n';
 
 export default function ExerciseScreen() {
@@ -42,12 +43,15 @@ export default function ExerciseScreen() {
 
   const open = isUnlocked(ex, hasFeature(tier, 'full_library'));
   const rec = records[ex.id];
-  // Her antrenmandaki en iyi tahmini 1RM.
+  const kind = setKind(ex);
+  // Son yapılışlar, en yenisi üstte.
+  const recent = [...history].reverse().filter((s) => s.exercises.some((x) => x.exerciseId === ex.id)).slice(0, 3);
+  // Her antrenmandaki en iyi tahmini 1RM; vücut ağırlığı ve süreli harekette en çok tekrar / saniye.
   const points = history
     .map((s) => {
       const e = s.exercises.find((x) => x.exerciseId === ex.id);
       if (!e) return null;
-      const best = Math.max(0, ...e.sets.filter((x) => x.done).map((x) => e1rm(x.kg ?? 0, x.reps ?? 0)));
+      const best = Math.max(0, ...e.sets.filter((x) => x.done && isWorking(x)).map((x) => (kind === 'load' ? e1rm(x.kg ?? 0, x.reps ?? 0) : (x.reps ?? 0))));
       return best > 0 ? { date: new Date(s.startedAt), v: best } : null;
     })
     .filter((x): x is { date: Date; v: number } => x != null)
@@ -90,7 +94,7 @@ export default function ExerciseScreen() {
               {view ? (
                 animWidth > 0 && <ExerciseMediaView url={view.source} kind={view.kind} size={animWidth - 2} height={Math.round(animWidth * 0.8)} />
               ) : (
-                <MovementAnim pattern={ex.pattern} size={300} />
+                <MovementAnim pattern={ex.pattern} exerciseId={ex.id} size={300} />
               )}
             </View>
             {hasVideo && !view && tier === 'free' && !isCoach && (
@@ -143,17 +147,31 @@ export default function ExerciseScreen() {
               {rec ? (
                 <>
                   <Row gap={spacing.sm}>
-                    <Stat label="En ağır" value={tx('{0} kg × {1}', [rec.kg, rec.reps])} />
-                    <Stat label="Tahmini 1RM" value={tx('{0} kg', [Math.round(rec.e1rm)])} color={colors.accentBright} />
+                    <Stat label={kind === 'load' ? 'En ağır' : 'En iyi'} value={setText(ex.id, rec.kg, rec.reps)} />
+                    {rec.e1rm > 0 && <Stat label="Tahmini 1RM" value={tx('{0} kg', [Math.round(rec.e1rm)])} color={colors.accentBright} />}
                   </Row>
                   {points.length > 1 && (
                     <LineChart
                       values={points.map((p) => p.v)}
                       labels={points.map((p) => p.date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }))}
-                      unit="kg 1RM"
+                      unit={kind === 'load' ? 'kg 1RM' : kind === 'time' ? tx('sn') : tx('tekrar')}
                       color={colors.fat}
                     />
                   )}
+                  {recent.map((s) => (
+                    <PressScale key={s.id} onPress={() => router.push({ pathname: '/workout/summary', params: { id: s.id, from: 'history' } })}>
+                      <Row gap={spacing.md} style={styles.recent}>
+                        <Text raw style={styles.recentDate}>{new Date(s.startedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</Text>
+                        <Text raw style={styles.recentSets}>
+                          {s.exercises
+                            .filter((x) => x.exerciseId === ex.id)
+                            .flatMap((x) => x.sets.filter((y) => y.done && isWorking(y)))
+                            .map((y) => setText(ex.id, y.kg ?? 0, y.reps ?? 0))
+                            .join('  ·  ')}
+                        </Text>
+                      </Row>
+                    </PressScale>
+                  ))}
                 </>
               ) : (
                 <Body muted style={{ fontSize: 14 }}>
@@ -171,7 +189,7 @@ export default function ExerciseScreen() {
                   }}
                 />
               )}
-              {!rec && <Body muted style={{ fontSize: 12 }}>1RM: Epley formülüyle tahmin edilir.</Body>}
+              {kind === 'load' && !rec && <Body muted style={{ fontSize: 12 }}>1RM: Epley formülüyle tahmin edilir.</Body>}
             </Card>
           </Reveal>
           {similar.length > 0 && (
@@ -331,6 +349,9 @@ function CoachMediaControls({ exerciseId, media }: { exerciseId: string; media: 
 }
 
 const useStyles = makeStyles((colors) => ({
+  recent: { paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, alignItems: 'flex-start' },
+  recentDate: { width: 52, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
+  recentSets: { flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.text },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright, marginTop: spacing.sm, textAlign: 'center' },
   coach: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, gap: spacing.sm },
   coachLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },

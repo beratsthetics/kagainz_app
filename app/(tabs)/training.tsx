@@ -8,6 +8,7 @@ import { Group, LinkRow } from '@/components/LinkList';
 
 import { BodyMap } from '@/components/BodyMap';
 import { LibraryPreview } from '@/components/LibraryPreview';
+import { SessionRow } from '@/components/SessionRow';
 import { StarterProgram } from '@/components/StarterProgram';
 import {
   Body,
@@ -34,10 +35,11 @@ import { exerciseById, MUSCLES, type Muscle } from '@/lib/exercises';
 import { estimateMinutes, todaysDayIndex } from '@/lib/program';
 import { needsRefresh, type Intake } from '@/lib/programGen';
 import { daysAgo, useStored } from '@/lib/store';
+import { setText } from '@/lib/setFormat';
 import { makeStyles, useColors } from '@/lib/theme';
 import { hasFeature, LIMITS } from '@/lib/tiers';
 import { doneSets, useWorkouts } from '@/lib/workouts';
-import { locale, tx } from '@/lib/i18n';
+import { tx } from '@/lib/i18n';
 
 export default function TrainingScreen() {
   const colors = useColors();
@@ -61,7 +63,7 @@ export default function TrainingScreen() {
   const hidden = history.length - visible.length;
   const prs = Object.entries(records)
     .sort((a, b) => b[1].at.localeCompare(a[1].at))
-    .slice(0, 5);
+    .slice(0, 3);
 
   function begin(fn: () => void) {
     // Antrenman kaydı hesaba bağlı: giriş yapmamış kişi önce kayıt olur.
@@ -189,8 +191,8 @@ export default function TrainingScreen() {
                         <View style={{ flex: 1 }}>
                           <Text style={styles.name}>{ex?.trName ?? e.exerciseId}</Text>
                           <Text style={styles.muscle}>
-                            {ex?.primary.map((m) => MUSCLES[m].name).join(', ')}
-                            {rec ? tx('  ·  En iyi {0} kg', [rec.kg]) : ''}
+                            {(rec ? ex?.primary.slice(0, 1) : ex?.primary)?.map((m) => MUSCLES[m].name).join(', ')}
+                            {rec ? ` · ${tx('En iyi {0}', [setText(e.exerciseId, rec.kg, rec.reps)])}` : ''}
                           </Text>
                         </View>
                         <Mono style={{ color: colors.textMuted }}>
@@ -238,10 +240,6 @@ export default function TrainingScreen() {
         />
       </Reveal>
 
-      <Reveal index={5}>
-        <LibraryPreview />
-      </Reveal>
-
       {/* Haftalık hacim: kas başına set */}
       <Reveal index={5}>
         <Card>
@@ -280,8 +278,8 @@ export default function TrainingScreen() {
                 <Row style={styles.prRow}>
                   <Text style={{ fontSize: 18 }}>🏆</Text>
                   <Text style={[styles.name, { flex: 1 }]}>{exerciseById(id)?.trName}</Text>
-                  <Mono>{tx('{0} kg × {1}', [r.kg, r.reps])}</Mono>
-                  <Mono style={{ color: colors.textMuted }}>{tx('1RM ~{0}', [Math.round(r.e1rm)])}</Mono>
+                  <Mono>{setText(id, r.kg, r.reps)}</Mono>
+                  {r.e1rm > 0 && <Mono style={{ color: colors.textMuted }}>{tx('1RM ~{0}', [Math.round(r.e1rm)])}</Mono>}
                 </Row>
               </PressScale>
             ))}
@@ -290,27 +288,17 @@ export default function TrainingScreen() {
       )}
 
       <Reveal index={7}>
-        <SectionHeader title="Geçmiş" />
+        <SectionHeader title="Geçmiş" action={visible.length > 4 ? tx('Tümü ({0})', [visible.length]) : undefined} onAction={() => router.push('/workout/history')} />
         {visible.length === 0 ? (
           <Body muted style={{ fontSize: 14 }}>
             İlk antrenmanını bitirdiğinde burada görünecek.
           </Body>
         ) : (
-          <View style={{ gap: spacing.sm }}>
-            {visible.slice(0, 10).map((s) => (
-              <PressScale key={s.id} onPress={() => router.push({ pathname: '/workout/summary', params: { id: s.id } })}>
-              <Card style={{ gap: 4 }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Text style={styles.name}>{s.title}</Text>
-                  <Mono style={{ color: colors.textMuted }}>
-                    {new Date(s.startedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
-                  </Mono>
-                </Row>
-                <Mono style={{ color: colors.textMuted, fontSize: 12 }}>{tx('{0} hareket · {1} set · {2} kg {3}', [s.exercises.length, doneSets(s), Math.round(s.volume ?? 0).toLocaleString(locale()), s.prs?.length ? ` · ${s.prs.length} rekor` : ''])}</Mono>
-              </Card>
-              </PressScale>
+          <Card style={{ gap: 0, paddingVertical: spacing.xs }}>
+            {visible.slice(0, 4).map((s, i, a) => (
+              <SessionRow key={s.id} s={s} last={i === a.length - 1} />
             ))}
-          </View>
+          </Card>
         )}
         {hidden > 0 && (
           <PressScale onPress={() => router.push('/plans')} style={styles.more}>
@@ -318,6 +306,10 @@ export default function TrainingScreen() {
             <Text style={[styles.link, { color: colors.textMuted }]}>{tx('{0} eski antrenman Pro ile görünür', [hidden])}</Text>
           </PressScale>
         )}
+      </Reveal>
+
+      <Reveal index={7}>
+        <LibraryPreview />
       </Reveal>
 
       {/* Koçun değerlendirdiği fotoğraflar (check-in Plus ve Max, form check Max) tek yerde. */}
