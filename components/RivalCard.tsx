@@ -1,5 +1,6 @@
 // Ligde senden hemen önceki ve sonraki kişi: kimi geçeceğin ve kimin seni kovaladığı.
-// Satıra dokununca profil açılır, "Düello" doğrudan davet gönderir (0040).
+// Satıra dokununca profil açılır. Sunucu düello davetini yalnızca takip ilişkisi varsa kabul eder (0040),
+// bu yüzden takipleşmediğin rakipte önce "Takip et", sonra "Düello" görünür.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -9,8 +10,10 @@ import { Text } from '@/components/T';
 import { Avatar, Card, Label, PressScale, Row } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { inviteDuel, type LeagueRow } from '@/lib/competition';
+import { useAuth } from '@/lib/auth';
 import { tx } from '@/lib/i18n';
 import { rivalsOf } from '@/lib/league';
+import { setFollowing, useFollowList } from '@/lib/social';
 import { makeStyles, useColors } from '@/lib/theme';
 
 // Arkandaki bu farkın altındaysa "seni kovalıyor" uyarısı çıkar.
@@ -19,11 +22,28 @@ const CHASE = 20;
 export function RivalCard({ rows }: { rows: LeagueRow[] }) {
   const styles = useStyles();
   const colors = useColors();
+  const { session } = useAuth();
+  const me = session?.user.id;
+  const following = useFollowList(me, 'following').rows;
+  const followers = useFollowList(me, 'followers').rows;
+  const [followed, setFollowed] = useState<Set<string>>(new Set());
   const r = rivalsOf(rows);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   if (!r || (!r.ahead && !r.behind)) return null;
+
+  const linked = (id: string) => followed.has(id) || [...(following ?? []), ...(followers ?? [])].some((u) => u.id === id);
+
+  async function follow(id: string) {
+    if (!me) return;
+    setBusy(id);
+    setErr(null);
+    const e = await setFollowing(me, id, true);
+    setBusy(null);
+    if (e) return setErr(e);
+    setFollowed((prev) => new Set(prev).add(id));
+  }
 
   async function duel(id: string) {
     setBusy(id);
@@ -57,15 +77,17 @@ export function RivalCard({ rows }: { rows: LeagueRow[] }) {
           </PressScale>
         </View>
         {duelable &&
+          following != null &&
+          followers != null &&
           (sent.has(row.user_id) ? (
             <Text style={styles.sent}>{tx('Davet gitti')}</Text>
           ) : (
             <PressScale
               disabled={busy != null}
-              onPress={() => duel(row.user_id)}
-              accessibilityLabel={tx('Düelloya çağır')}>
+              onPress={() => (linked(row.user_id) ? duel(row.user_id) : follow(row.user_id))}
+              accessibilityLabel={linked(row.user_id) ? tx('Düelloya çağır') : tx('Takip et')}>
               <View style={styles.pill}>
-                <Text style={styles.pillText}>{busy === row.user_id ? '…' : tx('Düello')}</Text>
+                <Text style={styles.pillText}>{busy === row.user_id ? '…' : linked(row.user_id) ? tx('Düello') : tx('Takip et')}</Text>
               </View>
             </PressScale>
           ))}
