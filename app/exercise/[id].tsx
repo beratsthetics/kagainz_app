@@ -155,7 +155,7 @@ export default function ExerciseScreen() {
                       values={points.map((p) => p.v)}
                       labels={points.map((p) => p.date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }))}
                       unit={kind === 'load' ? 'kg 1RM' : kind === 'time' ? tx('sn') : tx('tekrar')}
-                      color={colors.fat}
+                      color={colors.gold}
                     />
                   )}
                   {recent.map((s) => (

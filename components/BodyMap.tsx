@@ -85,7 +85,7 @@ export function BodyMap({
       [...rank].map(([slug, v]) => [
         slug,
         // Az çalışan kas mavi, çok çalışan kas turuncu.
-        heat ? (v > 0.66 ? c.fat : v > 0.33 ? c.accentBright : c.accent) : v === 2 ? c.accentBright : `${c.accent}AA`,
+        heat ? (v > 0.66 ? c.gold : v > 0.33 ? c.accentBright : c.accent) : v === 2 ? c.accentBright : `${c.accent}AA`,
       ]),
     );
   }
@@ -108,7 +108,7 @@ export function BodyMap({
   const legend = [
     { text: 'Az', color: c.accent },
     { text: 'Orta', color: c.accentBright },
-    { text: 'Çok', color: c.fat },
+    { text: 'Çok', color: c.gold },
   ];
 
   return (

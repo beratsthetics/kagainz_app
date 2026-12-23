@@ -795,9 +795,9 @@ export default function ChatRoomScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
           {pinned && (
             <PressScale onPress={() => scrollTo(pinned.id)} style={styles.pinned}>
-              <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={15} color={colors.fat} />
+              <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={15} color={colors.gold} />
               <View style={{ flex: 1 }}>
-                <Label style={{ color: colors.fat }}>Sabitlenmiş</Label>
+                <Label style={{ color: colors.gold }}>Sabitlenmiş</Label>
                 <Text numberOfLines={1} style={styles.pinnedText}>
                   {pinned.body}
                 </Text>
@@ -1231,7 +1231,7 @@ export default function ChatRoomScreen() {
               key={k.kind}
               icon={k.icon}
               label={k.label}
-              tint={k.kind === 'meal' ? colors.carb : k.kind === 'workout' ? colors.accentBright : colors.fat}
+              tint={k.kind === 'meal' ? colors.carb : k.kind === 'workout' ? colors.accentBright : colors.gold}
               onPress={() => {
                 setKind(k.kind);
                 setAddOpen(false);
@@ -1480,7 +1480,7 @@ const MessageBubble = memo(function MessageBubble({
               {name}
             </Text>
             {coach && (
-              <Tag color={colors.primaryText} bg={colors.fat}>
+              <Tag color={colors.primaryText} bg={colors.gold}>
                 Koç
               </Tag>
             )}
@@ -1497,7 +1497,7 @@ const MessageBubble = memo(function MessageBubble({
         )}
         {(message.hidden || message.pinned || kindTag) && (
           <Row gap={6}>
-            {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={colors.fat} />}
+            {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={colors.gold} />}
             {kindTag && (
               <Tag color={colors.accentBright} bg={colors.accentSoft}>
                 {meta.label}
@@ -1851,7 +1851,7 @@ const useStyles = makeStyles((colors) => ({
   workoutBest: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   workoutMore: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, paddingBottom: 8 },
   workoutPr: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
-  workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.fat },
+  workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.gold },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors.surfaceHigh },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   reaction: {

@@ -127,7 +127,7 @@ export default function CoachPanel() {
 
       <Reveal index={1}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-          <Kpi tab="forms" active={tab} onPress={setTab} icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} label="Bekleyen form" value={pending.length} color={colors.fat} />
+          <Kpi tab="forms" active={tab} onPress={setTab} icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} label="Bekleyen form" value={pending.length} color={colors.gold} />
           <Kpi tab="checkins" active={tab} onPress={setTab} icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} label="Bekleyen check-in" value={waitingCheckins} color={colors.success} />
           <Kpi tab="reports" active={tab} onPress={setTab} icon={{ ios: 'exclamationmark.shield.fill', android: 'report', web: 'report' }} label="Açık şikayet" value={reports?.length ?? 0} color={colors.danger} />
           <Kpi
@@ -199,7 +199,7 @@ export default function CoachPanel() {
                     </Mono>
                   </View>
                   {f.status === 'pending' ? (
-                    <Tag color={colors.fat} bg={colors.surfaceHigh}>
+                    <Tag color={colors.gold} bg={colors.surfaceHigh}>
                       Bekliyor
                     </Tag>
                   ) : (
@@ -233,7 +233,7 @@ export default function CoachPanel() {
                       Bitti
                     </Tag>
                   ) : (
-                    <Tag color={colors.fat} bg={colors.surfaceHigh}>
+                    <Tag color={colors.gold} bg={colors.surfaceHigh}>
                       Bekliyor
                     </Tag>
                   )}
@@ -287,7 +287,7 @@ export default function CoachPanel() {
                     <Avatar name={m.username} path={m.avatar_url} size={32} />
                     <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{m.username}</Text>
                     {m.role === 'coach' && (
-                      <Tag color={colors.primaryText} bg={colors.fat}>
+                      <Tag color={colors.primaryText} bg={colors.gold}>
                         Koç
                       </Tag>
                     )}

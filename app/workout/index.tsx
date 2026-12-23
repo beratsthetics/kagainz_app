@@ -600,9 +600,9 @@ function RestBar() {
               value={rest ? left / rest.total : 0}
               size={260}
               stroke={18}
-              color={colors.fat}
+              color={colors.gold}
               gradient={secs <= 3 ? undefined : [colors.accent, colors.water]}>
-              <Text style={[styles.restBig, { color: secs <= 3 ? colors.fat : colors.text }]}>{fmt(secs)}</Text>
+              <Text style={[styles.restBig, { color: secs <= 3 ? colors.gold : colors.text }]}>{fmt(secs)}</Text>
               <Text raw style={styles.restTotal}>{`/ ${fmt(rest?.total ?? 0)}`}</Text>
             </Ring>
             {upText ? (
@@ -641,7 +641,7 @@ function RestBar() {
               <Chip label="Geç" onPress={stopRest} />
             </Row>
           </Row>
-          <ProgressBar value={left / rest.total} color={secs <= 3 ? colors.fat : colors.accent} height={6} />
+          <ProgressBar value={left / rest.total} color={secs <= 3 ? colors.gold : colors.accent} height={6} />
           {upText ? <Text raw numberOfLines={1} style={styles.restHint}>{tx('Sıradaki: {0}', [upText])}</Text> : null}
         </>
       ) : (

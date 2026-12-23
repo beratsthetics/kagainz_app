@@ -181,7 +181,7 @@ function Detail({
                 Yorumlandı
               </Tag>
             ) : (
-              <Tag color={colors.fat} bg={colors.surfaceHigh}>
+              <Tag color={colors.gold} bg={colors.surfaceHigh}>
                 Koç bekleniyor
               </Tag>
             )}
@@ -217,7 +217,7 @@ function Detail({
                     <Row gap={8}>
                       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>@{c.profiles?.username ?? ''}</Text>
                       {c.profiles?.role === 'coach' && (
-                        <Tag color={colors.primaryText} bg={colors.fat}>
+                        <Tag color={colors.primaryText} bg={colors.gold}>
                           Koç
                         </Tag>
                       )}

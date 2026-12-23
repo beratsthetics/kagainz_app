@@ -44,7 +44,7 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
       emoji: '🍽',
       label: 'Öğün',
       sub: tx('{0} öğünü', [tx(MEALS[mealForNow()].label)]),
-      color: colors.fat,
+      color: colors.gold,
       onPress: () => go({ pathname: '/macros', params: { meal: mealForNow() } }),
     },
     {

@@ -193,7 +193,7 @@ export default function FormCheckList() {
                       Yorumlandı
                     </Tag>
                   ) : (
-                    <Tag color={colors.fat} bg={colors.surfaceHigh}>
+                    <Tag color={colors.gold} bg={colors.surfaceHigh}>
                       Bekliyor
                     </Tag>
                   )}

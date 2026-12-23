@@ -48,7 +48,7 @@ const PALETTE = {
   light: { bg: '#FFFFFF', text: '#000000', muted: 'rgba(0,0,0,0.55)', line: 'rgba(0,0,0,0.14)', track: 'rgba(0,0,0,0.08)', logo: '#000000', band: 0.14 },
 };
 type P = (typeof PALETTE)['dark'];
-const MACRO = { protein: '#60A5FA', carb: '#4ADE80', fat: '#FBBF24' };
+const MACRO = { protein: '#FB923C', carb: '#A3E635', fat: '#D8C3A5' };
 
 const num = (n: number) => Math.round(n).toLocaleString(locale());
 const upper = (s: string) => s.toLocaleUpperCase(locale());
