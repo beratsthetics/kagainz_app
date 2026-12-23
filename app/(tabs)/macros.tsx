@@ -1,15 +1,14 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
 import { InboxBell } from '@/components/InboxBell';
 
-import { MacroLine, WaterTracker } from '@/components/bits';
+import { MacroLine } from '@/components/bits';
 import { DayStrip } from '@/components/nutrition/DayStrip';
 import { EntrySheet } from '@/components/nutrition/EntrySheet';
 import { GuestNutrition } from '@/components/nutrition/GuestNutrition';
 import { MealsCard } from '@/components/nutrition/MealsCard';
-import { WeekNutrition } from '@/components/WeekNutrition';
 import { Summary } from '@/components/nutrition/Summary';
 import { useWeekLog } from '@/components/nutrition/useWeekLog';
 import { FoodSheet } from '@/components/FoodSheet';
@@ -61,16 +60,9 @@ function MacroCalculator() {
   const { tier } = useAuth();
   const [text, setText] = useState('');
   const [composerFocused, setComposerFocused] = useState(false);
-  // Ana sayfadaki "Sıradaki" kartı hangi öğün için açtıysa o seçili gelir.
-  const params = useLocalSearchParams<{ meal?: MealSlot }>();
-  const [meal, setMeal] = useState<MealSlot>(params.meal ?? mealForNow());
+  const [meal, setMeal] = useState<MealSlot>(mealForNow());
   // Seçili gün; null = bugün (gece yarısı geçince de bugünde kalır).
   const [picked_day, setPickedDay] = useState<string | null>(null);
-  useEffect(() => {
-    if (!params.meal) return;
-    setMeal(params.meal);
-    setPickedDay(null);
-  }, [params.meal]);
   const [shelf, setShelf] = useState<'ideas' | 'recent' | 'favorites' | 'meals'>('ideas');
   const [saving, setSaving] = useState<MealSlot | null>(null);
   const [picked, setPicked] = useState<FoodResult | null>(null);
@@ -324,7 +316,6 @@ function MacroCalculator() {
         onOpen={setEditing}
         onSave={setSaving}
       />
-      <WeekNutrition />
       <EntrySheet
         entry={editing}
         favorite={!!editing && isFavorite(editing.text)}
@@ -354,12 +345,6 @@ function MacroCalculator() {
           setShelf('meals');
         }}
       />
-
-      {!past && (
-        <Card>
-          <WaterTracker />
-        </Card>
-      )}
 
       <Reveal index={3}>
         <PressScale onPress={() => router.push('/meal-plan')}>

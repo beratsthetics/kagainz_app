@@ -5,9 +5,9 @@ import { Text } from '@/components/T';
 
 import { StreakPill } from '@/components/bits';
 import { FirstSteps } from '@/components/FirstSteps';
+import { GuestInvite } from '@/components/GuestInvite';
 import { PrizeBanner } from '@/components/PrizeBanner';
 import { HabitsCard } from '@/components/HabitsCard';
-import { NextUp } from '@/components/NextUp';
 import { InboxBell } from '@/components/InboxBell';
 import { ThisWeek } from '@/components/ThisWeek';
 import { TodayHero } from '@/components/TodayHero';
@@ -76,7 +76,7 @@ export default function TodayScreen() {
 
       <Reveal index={3} style={styles.group}>
         <ThisWeek />
-        <NextUp />
+        <GuestInvite />
       </Reveal>
 
       <HabitsCard />

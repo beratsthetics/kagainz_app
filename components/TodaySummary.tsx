@@ -115,6 +115,12 @@ export function TodaySummary() {
             <Text style={styles.scanText}>Barkod</Text>
           </PressScale>
         </Row>
+        {/* Antrenman bittiyse paylaşma düğmesi zaten üstteki kartta. */}
+        {session && kcal.left === 0 && !trainedToday && (
+          <PressScale onPress={() => router.push({ pathname: '/share', params: { kind: 'day' } })} style={styles.share}>
+            <Text style={styles.shareText}>Günü hikâyede paylaş</Text>
+          </PressScale>
+        )}
         <AddFoodSheet visible={foodOpen} onClose={() => setFoodOpen(false)} />
       </Card>
 
@@ -286,6 +292,8 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceAlt,
   },
+  share: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md },
+  shareText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.accentBright },
   scanText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   tile: {
     flexGrow: 1,
