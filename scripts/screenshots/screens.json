@@ -183,5 +183,9 @@
   {
     "name": "duello-kaybettin",
     "path": "/duel?previewDuel=lost"
+  },
+  {
+    "name": "koc-uye-paket",
+    "path": "/coach/member/u-2?previewRole=coach"
   }
 ]
