@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/T';
 import { Card, Icon, PressScale, Row } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { fonts, readable, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useLeague } from '@/lib/competition';
 import { tx } from '@/lib/i18n';
@@ -29,7 +29,7 @@ export function LeagueStrip() {
       <Card style={{ paddingVertical: spacing.sm }}>
         <Row gap={spacing.md}>
           <View style={[styles.icon, { backgroundColor: `${color}24` }]}>
-            <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={20} color={color} />
+            <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={20} color={readable(color, colors)} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.title}>{r ? tx('{0} ligi', [tx(DIVISIONS[r.me.division])]) : tx('Haftalık lig')}</Text>

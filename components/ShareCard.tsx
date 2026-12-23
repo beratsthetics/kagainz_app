@@ -7,7 +7,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { BodyMap } from '@/components/BodyMap';
 import { LOGO_BLUE, LogoMark } from '@/components/Logo';
 import { Text } from '@/components/T';
-import { fonts } from '@/constants/theme';
+import { fonts, palettes, readable } from '@/constants/theme';
 import { locale, tx } from '@/lib/i18n';
 import { DIVISION_COLORS, DIVISIONS } from '@/lib/league';
 import { avatarUrl } from '@/lib/media';
@@ -107,8 +107,9 @@ export function ShareCard({
           </Text>
           {owner ? (
             <Text raw style={[styles.ticketSub, { color: p.bg }]} numberOfLines={1}>
-              <Text raw style={{ color: owner.levelColor, opacity: 1, fontFamily: fonts.bodyBold }}>{tx('Lv {0}', [owner.level])}</Text>
-              {` · ${tx(owner.levelName)} · ${duelCode ? tx('Benimle 7 gün düello') : tx('Benimle yarış')}`}
+              {/* Çağrı sağdaki kodun başlığında; burada kesilmeden yalnız seviye yazar. */}
+              <Text raw style={{ color: readable(owner.levelColor, variant === 'light' ? palettes.dark : palettes.light), opacity: 1, fontFamily: fonts.bodyBold }}>{tx('Lv {0}', [owner.level])}</Text>
+              {` · ${tx(owner.levelName)}`}
             </Text>
           ) : (
             <Text style={[styles.ticketSub, { color: p.bg }]}>{tx("Kagainz'i indir")} · {SOCIAL_HANDLE}</Text>
@@ -116,7 +117,7 @@ export function ShareCard({
         </View>
         {(duelCode || data.username) && (
           <View style={[styles.code, { borderLeftColor: p.bg }]}>
-            <Text style={[styles.codeLabel, { color: p.bg }]}>{duelCode ? tx('Düello kodu') : tx('Davet kodu')}</Text>
+            <Text style={[styles.codeLabel, { color: p.bg }]}>{duelCode ? tx('Düello kodu') : owner ? tx('Benimle yarış') : tx('Davet kodu')}</Text>
             <Text style={[styles.codeValue, { color: p.bg }]} numberOfLines={1} adjustsFontSizeToFit>
               {duelCode ? duelCode.toUpperCase() : upper(data.username ?? '')}
             </Text>
@@ -215,7 +216,8 @@ type BodyProps<K extends CardData['kind']> = { data: Extract<CardData, { kind: K
 function DayBody({ data, p }: BodyProps<'day'>) {
   return (
     <>
-      <Headline p={p}>{tx('Günümü kapattım')}</Headline>
+      {/* Lig puanındaki beslenme günüyle aynı eşik: hedefin en az %80'i. */}
+      <Headline p={p}>{data.totals.kcal >= data.goals.kcal * 0.8 ? tx('Günümü kapattım') : tx('Bugünüm')}</Headline>
       <Big value={num(data.totals.kcal)} unit={tx('/ {0} kcal', [num(data.goals.kcal)])} p={p} />
       <View style={{ gap: 12 }}>
         <Bar label="Protein" value={data.totals.protein} goal={data.goals.protein} color={MACRO.protein} p={p} />
@@ -295,7 +297,7 @@ function WeekBody({ data, p, accent }: BodyProps<'week'>) {
         items={[
           { label: 'Ort. kalori', value: w.avgKcal ? num(w.avgKcal) : '–' },
           { label: 'Hacim', value: w.volume ? (w.volume >= 10000 ? tx('{0} t', [(Math.round(w.volume / 100) / 10).toLocaleString(locale())]) : tx('{0} kg', [num(w.volume)])) : '–' },
-          { label: 'Kilo', value: delta == null ? '–' : tx('{0}{1} kg', [delta > 0 ? '+' : '', delta.toLocaleString(locale())]) },
+          { label: 'Kilo', value: delta == null ? '–' : tx('{0}{1} kg', [delta > 0 ? '+' : delta < 0 ? '−' : '', Math.abs(delta).toLocaleString(locale())]) },
         ]}
       />
     </>
@@ -410,7 +412,7 @@ const styles = StyleSheet.create({
   brandSite: { fontFamily: fonts.display, fontSize: 13, lineHeight: 18, letterSpacing: 1 },
   streakDay: { flex: 1, height: 22, borderRadius: 4 },
   ticketTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
-  ticketSub: { fontFamily: fonts.body, fontSize: 11.5, opacity: 0.7, marginTop: 2 },
+  ticketSub: { fontFamily: fonts.body, fontSize: 11, opacity: 0.7, marginTop: 2 },
   code: { borderLeftWidth: 1, borderStyle: 'dashed', paddingHorizontal: 12, alignItems: 'center', maxWidth: 130 },
   codeLabel: { fontFamily: fonts.body, fontSize: 10, opacity: 0.7 },
   codeValue: { fontFamily: fonts.display, fontSize: 20, lineHeight: 28 },

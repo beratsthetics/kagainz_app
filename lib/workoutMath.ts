@@ -124,6 +124,10 @@ function repRange(target?: string): [number, number] | null {
 }
 
 const STEP_KG: Partial<Record<Equipment, number>> = { Barbell: 2.5, Smith: 2.5, Dumbbell: 2.5, Makine: 5, Kablo: 5 };
+// Dambıllar 10 kg'a kadar 1'er artar. Yine de en küçük adım kilonun %15'inden büyükse (10 kg'da 2,5 kg) tekrar
+// aralığın 3 üstüne çıkmadan kilo önerilmez; küçük kaslarda bir anda dörtte bir ağır kiloya geçilmesin.
+const BIG_STEP = 0.15;
+const EXTRA_REPS = 3;
 
 // Çift ilerleme: geçen sefer en ağır kiloda her çalışma seti aralığın üstüne ulaştıysa kilo artar ve tekrar
 // aralığın altına iner; hepsi en az alt sınırdaysa bir tekrar eklenir; değilse aynı kiloda kalınır.
@@ -134,9 +138,10 @@ export function suggestNext(prev: SetLog[] | null, target?: string, equipment?: 
   const [lo, hi] = range;
   const top = Math.max(...working.map((s) => s.kg!));
   const reps = working.filter((s) => s.kg === top).map((s) => s.reps!);
-  const step = equipment ? STEP_KG[equipment] : undefined;
-  if (reps.every((r) => r >= hi)) return step ? { kg: top + step, reps: lo, reason: 'up' } : { kg: top, reps: Math.max(hi, ...reps) + repStep, reason: 'reps' };
-  if (reps.every((r) => r >= lo)) return { kg: top, reps: Math.min(hi, Math.min(...reps) + repStep), reason: 'reps' };
+  const step = equipment === 'Dumbbell' && top < 10 ? 1 : equipment ? STEP_KG[equipment] : undefined;
+  const ready = step && step > top * BIG_STEP ? hi + EXTRA_REPS : hi;
+  if (reps.every((r) => r >= ready)) return step ? { kg: top + step, reps: lo, reason: 'up' } : { kg: top, reps: Math.max(hi, ...reps) + repStep, reason: 'reps' };
+  if (reps.every((r) => r >= lo)) return { kg: top, reps: Math.min(ready, Math.min(...reps) + repStep), reason: 'reps' };
   return { kg: top, reps: lo, reason: 'same' };
 }
 

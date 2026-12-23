@@ -139,13 +139,12 @@ export default function CoachPanel() {
             value={members?.length ?? 0}
             sub={tx('{0} ücretli', [paid])}
             color="#2DD4BF"
-            wide
           />
         </View>
       </Reveal>
 
       <Reveal index={2}>
-        <Row gap={spacing.md}>
+        <Row gap={spacing.md} style={{ alignItems: 'stretch' }}>
           <Shortcut
             icon={{ ios: 'list.bullet.rectangle.fill', android: 'view_list', web: 'view_list' }}
             title="Şablonlar"
@@ -314,7 +313,6 @@ function Kpi({
   value,
   sub,
   color,
-  wide,
 }: {
   tab: Tab;
   active: Tab;
@@ -324,12 +322,11 @@ function Kpi({
   value: number;
   sub?: string;
   color: string;
-  wide?: boolean;
 }) {
   const colors = useColors();
   const on = tab === active;
   return (
-    <View style={{ width: wide ? '100%' : '46%', flexGrow: 1 }}>
+    <View style={{ flexBasis: '46%', flexGrow: 1 }}>
       <PressScale onPress={() => onPress(tab)}>
       <Card style={[{ gap: spacing.sm, padding: spacing.md }, on && { borderColor: color, backgroundColor: `${color}12` }]}>
         <Row style={{ justifyContent: 'space-between' }}>
@@ -351,7 +348,7 @@ function Shortcut({ icon, title, sub, onPress }: { icon: IconName; title: string
   const colors = useColors();
   return (
     <PressScale flex onPress={onPress}>
-      <Card style={{ gap: spacing.sm, padding: spacing.md }}>
+      <Card style={{ flexGrow: 1, gap: spacing.sm, padding: spacing.md }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconBox name={icon} color={colors.accentBright} bg={colors.accentSoft} size={38} />
           <Icon name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }} size={14} color={colors.textDim} />

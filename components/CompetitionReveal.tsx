@@ -77,7 +77,7 @@ export function CompetitionReveal({
 }
 
 const styles = StyleSheet.create({
-  back: { backgroundColor: 'rgba(5,6,8,0.96)', alignItems: 'center', justifyContent: 'center' },
+  back: { backgroundColor: '#050608', alignItems: 'center', justifyContent: 'center' },
   body: { width: '100%', maxWidth: 420, alignItems: 'center', paddingHorizontal: spacing.lg, gap: 6 },
   medalBox: { width: 220, height: 220, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   glow: { position: 'absolute', width: 220, height: 220, borderRadius: 110 },

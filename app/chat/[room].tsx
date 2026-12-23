@@ -35,7 +35,7 @@ import {
 import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { fonts, radius, readable, spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
 import {
   applyMention,
@@ -148,6 +148,10 @@ export default function ChatRoomScreen() {
   const channel = channelById(room);
   const writable = !channel || canWriteChannel(channel, tier, staff);
   const [messages, setMessages] = useState<Message[]>([]);
+  const profiles = useRef(new Map<string, NonNullable<Message['profiles']>>());
+  useEffect(() => {
+    for (const m of messages) if (m.profiles) profiles.current.set(m.user_id, m.profiles);
+  }, [messages]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [hiddenForMe, setHiddenForMe] = useState<number[]>([]);
@@ -333,7 +337,9 @@ export default function ChatRoomScreen() {
     const channel = supabase
       .channel(`room:${room}`, { config: { presence: { key: me ?? 'guest' } } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${room}` }, async (p) => {
-        const m = await fetchOne(p.new.id as number);
+        // Yazarı ekranda olan kişiyse profili yeniden istenmez: kalabalık kanalda her mesaj her telefondan bir sorguydu.
+        const known = profiles.current.get(p.new.user_id as string);
+        const m = known ? ({ ...p.new, profiles: known } as Message) : await fetchOne(p.new.id as number);
         if (!m) return;
         upsert(m);
         setTyping((t) => {
@@ -764,11 +770,11 @@ export default function ChatRoomScreen() {
           ),
           headerRight: () => (
             <Row gap={spacing.md}>
-              <PressScale onPress={() => setSearchOpen(true)}>
+              <PressScale accessibilityLabel="Mesajlarda ara" onPress={() => setSearchOpen(true)}>
                 <Icon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={20} color={colors.text} />
               </PressScale>
               {me && (
-                <PressScale onPress={() => setMenuOpen(true)}>
+                <PressScale accessibilityLabel="Bildirim ayarı" onPress={() => setMenuOpen(true)}>
                   <Icon
                     name={
                       notify === 'none'
@@ -1480,8 +1486,8 @@ const MessageBubble = memo(function MessageBubble({
             )}
             {!coach && division != null && (
               <Row gap={3}>
-                <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={12} color={DIVISION_COLORS[division]} />
-                <Text style={[styles.league, { color: DIVISION_COLORS[division] }]}>{tx(DIVISIONS[division])}</Text>
+                <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={12} color={readable(DIVISION_COLORS[division], colors)} />
+                <Text style={[styles.league, { color: readable(DIVISION_COLORS[division], colors) }]}>{tx(DIVISIONS[division])}</Text>
               </Row>
             )}
             <Text style={styles.time}>{time}</Text>
@@ -1834,7 +1840,7 @@ const useStyles = makeStyles((colors) => ({
   workout: { gap: 10, minWidth: 236, paddingTop: 2 },
   workoutIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
-  workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
+  workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   workoutStat: { flex: 1, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, gap: 2 },
   workoutStatValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   workoutStatLabel: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },

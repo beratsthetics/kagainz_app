@@ -51,23 +51,23 @@ const light: Palette = {
   overlay: 'rgba(244,244,246,0.96)',
   text: '#0B0C0E',
   textMuted: '#5E6069',
-  textDim: '#6B6D77',
-  silver: '#6B6D76',
+  textDim: '#656771',
+  silver: '#656770',
   primary: '#0B0C0E',
   primaryText: '#FFFFFF',
   accent: '#2563EB',
   accentBright: '#2563EB',
   accentSoft: 'rgba(37,99,235,0.10)',
   glow: 'rgba(37,99,235,0.14)',
-  success: '#16A34A',
-  successSoft: 'rgba(22,163,74,0.12)',
-  danger: '#DC2626',
+  success: '#137A39',
+  successSoft: 'rgba(19,122,57,0.12)',
+  danger: '#C81E1E',
   dangerSoft: 'rgba(220,38,38,0.10)',
   protein: '#2563EB',
-  carb: '#16A34A',
-  fat: '#D97706',
-  water: '#0284C7',
-  gold: '#D97706',
+  carb: '#137A39',
+  fat: '#A84C07',
+  water: '#0369A1',
+  gold: '#A84C07',
   sheen: 'rgba(255,255,255,0)',
   accentStrong: '#2563EB',
   onAccent: '#FFFFFF',
@@ -76,6 +76,31 @@ const light: Palette = {
 
 export type ThemeMode = 'dark' | 'light';
 export const palettes: Record<ThemeMode, Palette> = { dark, light };
+
+// Lig, seviye ve kanal renkleri koyu zemine göre seçildi; açık temada yazı ve ikon olarak okunmuyordu
+// (Elmas 1,9:1). Yazı ve ikonda readable(renk, colors) kullanılır; dolgu, çubuk ve halkada asıl renk kalır.
+const LIGHT_INK: Record<string, string> = {
+  '#C27C4E': '#8A4F27',
+  '#A9B1BC': '#56606D',
+  '#E2B33C': '#7D5700',
+  '#5CC8F2': '#0A6484',
+  '#8E8F98': '#5C5E67',
+  '#D9822B': '#8F5010',
+  '#14B8A6': '#0B6B61',
+  '#E0A100': '#7D5700',
+  '#F25555': '#B91C1C',
+  '#DC2626': '#B91C1C',
+  '#F97316': '#A83A0A',
+  '#F59E0B': '#8A4B06',
+  '#FBBF24': '#8A4B06',
+  '#FB923C': '#A83A0A',
+  '#60A5FA': '#1D56D0',
+  '#4ADE80': '#116A33',
+  '#22D3EE': '#0B6478',
+  '#5EEAD4': '#0B6B61',
+  '#FDE68A': '#7D5700',
+};
+export const readable = (color: string, colors: Palette) => (colors === light ? (LIGHT_INK[color] ?? color) : color);
 
 export const tierColors: Record<Tier, [string, string]> = {
   free: ['#8E8F98', '#5C5D66'],

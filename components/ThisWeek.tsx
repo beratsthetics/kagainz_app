@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/T';
 import { Card, Icon, PressScale, Row } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { fonts, readable, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useDuels, useLeague } from '@/lib/competition';
 import { tx } from '@/lib/i18n';
@@ -82,7 +82,7 @@ export function ThisWeek() {
       const diff = d.my_points - d.their_points;
       lines.push({
         key: 'duel',
-        badge: `${diff > 0 ? '+' : ''}${diff}`,
+        badge: `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)}`,
         color: diff > 0 ? colors.success : diff < 0 ? colors.danger : colors.textMuted,
         title: d.them_username ? tx('Düello: @{0}', [d.them_username]) : tx('Düello'),
         sub: `${d.my_points} – ${d.their_points} · ${diff > 0 ? tx('öndesin') : diff < 0 ? tx('geridesin') : tx('berabere')}`,
@@ -130,7 +130,7 @@ export function ThisWeek() {
         <PressScale key={l.key} onPress={() => router.push(l.href)} accessibilityLabel={`${l.title}. ${l.sub}`}>
           <Row gap={spacing.sm} style={[styles.line, i < lines.length - 1 && styles.rule]}>
             <View style={[styles.badge, { backgroundColor: `${l.color}24` }]}>
-              <Text raw numberOfLines={1} adjustsFontSizeToFit style={[styles.badgeText, { color: l.color }]}>
+              <Text raw numberOfLines={1} adjustsFontSizeToFit style={[styles.badgeText, { color: readable(l.color, colors) }]}>
                 {l.badge}
               </Text>
             </View>

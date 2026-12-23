@@ -46,18 +46,18 @@ export default function SeasonScreen() {
       <CompetitionTabs value="season" />
       <Reveal index={0}>
         <GradientCard vivid colors={['#F5B301', '#E8590C']}>
-          <Label style={{ color: '#fff' }}>{tx('{0} sezonu', [now.toLocaleDateString(locale(), { month: 'long' })]).toLocaleUpperCase(locale())}</Label>
+          <Label style={{ color: colors.text }}>{tx('{0} sezonu', [now.toLocaleDateString(locale(), { month: 'long' })]).toLocaleUpperCase(locale())}</Label>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <View>
-              <Text raw style={{ fontFamily: fonts.display, fontSize: 44, color: '#fff' }}>{me ? `#${me.rank}` : '—'}</Text>
-              <Text style={{ fontFamily: fonts.body, fontSize: 14, color: '#fff' }}>{me ? tx('{0} sezon puanı', [me.points]) : tx('Bu ay henüz puanın yok')}</Text>
+              <Text raw style={{ fontFamily: fonts.display, fontSize: 44, color: colors.text }}>{me ? `#${me.rank}` : '—'}</Text>
+              <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.text }}>{me ? tx('{0} sezon puanı', [me.points]) : tx('Bu ay henüz puanın yok')}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text raw style={{ fontFamily: fonts.display, fontSize: 44, color: '#fff' }}>{daysLeft}</Text>
-              <Text style={{ fontFamily: fonts.body, fontSize: 13, color: '#fff' }}>gün kaldı</Text>
+              <Text raw style={{ fontFamily: fonts.display, fontSize: 44, color: colors.text }}>{daysLeft}</Text>
+              <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.text }}>gün kaldı</Text>
             </View>
           </Row>
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: '#fff' }}>
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text }}>
             {me?.rank === 1 ? tx('Zirvedesin. Ay sonuna kadar yerini koru.') : podiumGap != null ? tx('Podyuma {0} puan var.', [podiumGap]) : gap != null ? tx('Zirveye {0} puan var.', [gap]) : tx('İlk puanınla sıralamaya girersin.')}
           </Text>
         </GradientCard>
@@ -87,7 +87,6 @@ export default function SeasonScreen() {
               );
             })}
           </Row>
-          {prizes != null && prizes.length === 0 && <Body muted style={{ fontSize: 13 }}>Bu ayın ödülleri yakında açıklanacak.</Body>}
           <Body muted style={{ fontSize: 12 }}>4-10. sıra finalist madalyası alır. Sezon puanı, ay boyunca ligde kazandığın puandır.</Body>
         </Card>
       </Reveal>

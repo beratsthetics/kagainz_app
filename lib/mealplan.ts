@@ -60,7 +60,9 @@ function label(f: Food, grams: number) {
 function roundGrams(f: Food, g: number) {
   if (f.unitGrams && f.unitName === 'adet' && f.unitGrams <= 130) return Math.max(1, Math.round(g / f.unitGrams)) * f.unitGrams;
   if (f.unitName === 'ölçek' && f.unitGrams) return Math.max(1, Math.round(g / f.unitGrams)) * f.unitGrams;
-  return Math.max(0, Math.round(g / 5) * 5);
+  // Tartıda okunur sayılar: 335 g değil 340 g; yağ gibi az miktarlarda 5 g adım.
+  const step = g >= 50 ? 10 : 5;
+  return Math.max(0, Math.round(g / step) * step);
 }
 
 export function macrosOf(items: { key: string; grams: number }[]): Macros {

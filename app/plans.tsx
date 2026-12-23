@@ -190,7 +190,7 @@ export default function PlansScreen() {
         </Row>
       }>
       <Reveal index={0}>
-        <Hero lines={paywall ? ['Planın', 'hazır'] : ['Seviyeni', 'seç']} size={40} />
+        <Hero lines={paywall ? ['Planın', 'hazır'] : ['Paketini', 'seç']} size={40} />
       </Reveal>
       <Body muted>
         {anyTrial

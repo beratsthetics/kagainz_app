@@ -298,7 +298,7 @@ export async function acceptDuel(code: string): Promise<string | null> {
 export const duelLink = (code: string) => `kagainz://duel/${code}`;
 
 export async function shareDuel(code: string) {
-  await Share.share({ message: tx('Kagainz\'de seni 7 günlük düelloya çağırıyorum. En çok puanı alan kazanır 💪\n{0}', [duelLink(code)]) }).catch(() => {});
+  await Share.share({ message: tx('Kagainz\'de seni 7 günlük düelloya çağırıyorum. En çok puanı alan kazanır 💪\nDüello kodu: {0}\nUygulamada Rekabet > Düello ekranına yaz ya da linke dokun: {1}\nUygulama: kagainz.com', [code.toUpperCase(), duelLink(code)]) }).catch(() => {});
 }
 
 // ───────────────────────── Aylık sezon ve ödül (0034_engagement.sql) ─────────────────────────

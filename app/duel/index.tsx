@@ -95,6 +95,7 @@ export default function DuelScreen() {
       )}
       <DuelInvites duels={duels} />
       {notice && <Text style={styles.notice}>{notice}</Text>}
+      {live.length > 0 && <Section title="Devam eden" items={live} now={now} />}
       <Card>
         <Label>Nasıl çalışır?</Label>
         <Body style={{ fontSize: 14 }}>Linki bir arkadaşına gönder. Kabul ettiği andan itibaren 7 gün boyunca en çok lig puanı alan kazanır.</Body>
@@ -130,7 +131,6 @@ export default function DuelScreen() {
         <EmptyState icon={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} title="Henüz düellon yok" body="İlk düellonu başlat, arkadaşını çağır." />
       ) : (
         <>
-          {live.length > 0 && <Section title="Devam eden" items={live} now={now} />}
           {open.length > 0 && <Section title="Kabul bekleyen" items={open} now={now} />}
           {past.length > 0 && <Section title="Bitenler" items={past} now={now} onRematch={rematch} rematching={rematching} />}
         </>

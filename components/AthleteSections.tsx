@@ -46,7 +46,10 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
   return (
     <>
       <Reveal index={3} style={{ gap: spacing.sm }}>
-        <SectionHeader title="Kişisel rekorlar" />
+        <View style={{ gap: 2 }}>
+          <SectionHeader title="Kişisel rekorlar" />
+          {bests.length > 0 && <Body muted style={{ fontSize: 12 }}>Tek tekrarda kaldırılabilecek tahmini kilo (1RM)</Body>}
+        </View>
         {bests.length ? (
           <Row gap={spacing.sm}>
             {bests.map((b) => {
@@ -63,8 +66,8 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
                     </Text>
                     <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted }}>kg</Text>
                   </Row>
-                  <Text style={{ fontFamily: fonts.body, fontSize: 11, color: fresh ? colors.success : colors.textDim }}>
-                    {fresh ? 'Bu ay yenilendi' : 'Tahmini 1RM'}
+                  <Text raw style={{ fontFamily: fonts.body, fontSize: 11, color: fresh ? colors.success : colors.textDim }}>
+                    {fresh ? tx('Bu ay yenilendi') : new Date(b.updated_at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}
                   </Text>
                 </Card>
               );

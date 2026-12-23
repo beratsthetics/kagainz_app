@@ -167,7 +167,7 @@ export function TodayHero() {
 const useStyles = makeStyles((colors) => ({
   eyebrow: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   side: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  title: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: colors.text },
+  title: { fontFamily: fonts.display, fontSize: 36, lineHeight: 52, marginVertical: -5, color: colors.text },
   hint: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted },
   hintValue: { fontFamily: fonts.bodyBold, color: colors.text },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },

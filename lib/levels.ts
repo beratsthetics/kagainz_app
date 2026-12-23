@@ -36,7 +36,7 @@ export const LEVEL_BANDS: LevelBand[] = [
   {
     from: 30,
     name: 'Kagainz',
-    color: '#EF4444',
+    color: '#F25555',
     glow: true,
     display: true,
     mark: '♛',

@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Text } from '@/components/T';
-import { fonts, radius as radii, tierColors } from '@/constants/theme';
+import { fonts, radius as radii, readable, tierColors } from '@/constants/theme';
 import type { Badge } from '@/lib/progress';
 import { tx } from '@/lib/i18n';
 import { bandOf, LEVEL_BANDS, levelOf, type LevelBand } from '@/lib/levels';
@@ -161,11 +161,11 @@ export function LevelMedals({ xp, size = 46 }: { xp: number | null | undefined; 
         return (
           <View key={band.from} style={styles.levelCell}>
             <Medal ring={bandRing(band)} fx={bandFx(band)} size={size} dim={!reached} delay={i * 400}>
-              <Text raw style={{ fontFamily: fonts.display, fontSize: size * 0.36, color: reached ? band.color : colors.textDim }}>
+              <Text raw style={{ fontFamily: fonts.display, fontSize: size * 0.36, color: reached ? readable(band.color, colors) : colors.textDim }}>
                 {band.mark ?? band.from}
               </Text>
             </Medal>
-            <Text numberOfLines={1} style={[styles.levelName, { color: reached ? band.color : colors.textDim }]}>
+            <Text numberOfLines={1} style={[styles.levelName, { color: reached ? readable(band.color, colors) : colors.textDim }]}>
               {tx(band.name)}
             </Text>
             <Text raw style={[styles.levelFrom, { color: colors.textMuted }]}>

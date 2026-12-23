@@ -225,7 +225,7 @@ export default function SummaryScreen() {
             </>
           ) : (
             <>
-              <Body muted style={{ fontSize: 13.5 }}>
+              <Body muted style={{ fontSize: 14 }}>
                 {join?.hint}
               </Body>
               <Button title={join?.title ?? ''} variant="outline" onPress={() => join && router.push(join.href)} />

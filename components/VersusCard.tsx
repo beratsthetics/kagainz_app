@@ -18,6 +18,7 @@ const LABELS: Record<string, string> = { week: 'Haftalık puan', workouts: 'Antr
 
 export function VersusCard({ me, username, theirs }: { me: string; username: string; theirs: AthleteStats | null | undefined }) {
   const styles = useStyles();
+  const colors = useColors();
   const { stats: mine } = useAthleteStats(me);
   const { duels } = useDuels();
   const rows = versusRows(mine, theirs);
@@ -33,8 +34,14 @@ export function VersusCard({ me, username, theirs }: { me: string; username: str
     <Reveal index={2}>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Label>Sen</Label>
-          <Text raw numberOfLines={1} style={styles.them}>{`@${username}`}</Text>
+          <Row gap={6}>
+            <View style={[styles.dot, { backgroundColor: colors.accent }]} />
+            <Label>Sen</Label>
+          </Row>
+          <Row gap={6} style={{ flexShrink: 1 }}>
+            <View style={[styles.dot, { backgroundColor: colors.silver }]} />
+            <Text raw numberOfLines={1} style={styles.them}>{`@${username}`}</Text>
+          </Row>
         </Row>
         {rows.map((r) => (
           <Line key={r.key} row={r} />
@@ -79,7 +86,7 @@ function Line({ row }: { row: VersusRow }) {
       </Row>
       <Row gap={3}>
         <View style={[styles.bar, { flex: empty ? 1 : row.mine, backgroundColor: empty ? colors.surfaceHigh : colors.accent }]} />
-        <View style={[styles.bar, { flex: empty ? 1 : row.theirs, backgroundColor: colors.surfaceHigh }]} />
+        <View style={[styles.bar, { flex: empty ? 1 : row.theirs, backgroundColor: empty ? colors.surfaceHigh : colors.silver }]} />
       </Row>
     </View>
   );
@@ -91,6 +98,7 @@ const useStyles = makeStyles((colors) => ({
   label: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   record: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text },
   bar: { height: 6, borderRadius: 3 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   duel: { justifyContent: 'space-between' },
   divider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
 }));

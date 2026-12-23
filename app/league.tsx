@@ -13,7 +13,7 @@ import { ChaseStrip } from '@/components/ChaseStrip';
 import { CompetitionTabs } from '@/components/CompetitionTabs';
 import { Avatar, Body, Button, Card, EmptyState, GradientCard, Icon, Label, PressScale, ProgressBar, Row, Screen, SkeletonList } from '@/components/ui';
 import { ZoneLine } from '@/components/ZoneLine';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { fonts, radius, readable, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useCelebrate } from '@/lib/celebrate';
 import { askReview } from '@/lib/review';
@@ -65,7 +65,7 @@ export default function LeagueScreen() {
       <GradientCard vivid colors={[`${color}55`, color]}>
         <Row gap={spacing.md}>
           <View style={[styles.medal, { backgroundColor: `${color}24` }]}>
-            <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={26} color={color} />
+            <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={26} color={readable(color, colors)} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.division}>{tx('{0} ligi', [tx(DIVISIONS[division])])}</Text>
@@ -420,7 +420,7 @@ const useStyles = makeStyles((colors) => ({
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   sent: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success },
-  resultText: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
+  resultText: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

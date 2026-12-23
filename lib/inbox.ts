@@ -46,7 +46,7 @@ function start(user: string) {
   if (state.user !== user) set({ user, items: null, error: false });
   if (users++ > 0) return;
   refreshInbox();
-  const timer = setInterval(refreshInbox, 60_000);
+  const timer = setInterval(() => AppState.currentState !== 'background' && refreshInbox(), 60_000);
   const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshInbox());
   stop = () => {
     clearInterval(timer);

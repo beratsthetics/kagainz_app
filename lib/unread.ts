@@ -47,7 +47,7 @@ let stop: (() => void) | null = null;
 function startPolling() {
   if (users++ > 0) return;
   refreshUnread();
-  const timer = setInterval(refreshUnread, 60_000);
+  const timer = setInterval(() => AppState.currentState !== 'background' && refreshUnread(), 60_000);
   const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshUnread());
   stop = () => {
     clearInterval(timer);

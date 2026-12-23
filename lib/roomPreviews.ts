@@ -22,7 +22,7 @@ export function useRoomPreviews() {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 60_000);
+    const timer = setInterval(() => AppState.currentState !== 'background' && load(), 60_000);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && load());
     return () => {
       clearInterval(timer);

@@ -154,9 +154,11 @@ export function Reveal({
 }
 
 // Sitedeki "ONLINE / FITNESS" başlığı: ilk satır beyaz, sonrakiler gümüş.
-// Oswald'ın üst boşluğu yüksek: satır yüksekliği 1,3'ten azsa Android'de harflerin üstü (İ'nin noktası) kesilir.
+// Oswald'ın üst boşluğu yüksek: satır yüksekliği 1,5'ten azsa harflerin üstü (İ'nin noktası) ya da altı (Ç ve Ş'nin çengeli) kesilir.
 // Satırlar arası boşluk negatif üst boşlukla sıkı tutulur.
-export const DISPLAY_LINE = 1.3;
+export const DISPLAY_LINE = 1.5;
+// Fazla satır boşluğu düzeni itmesin diye başlıkta üstten ve alttan geri alınır.
+const DISPLAY_TRIM = 0.1;
 
 export function Hero({ lines, size = 52, bar = true }: { lines: string[]; size?: number; bar?: boolean }) {
   const colors = useColors();
@@ -180,7 +182,7 @@ export function Hero({ lines, size = 52, bar = true }: { lines: string[]; size?:
             key={l}
             style={[
               styles.title,
-              { fontSize: fit, lineHeight: fit * DISPLAY_LINE, marginTop: i ? -fit * 0.22 : 0, color: i === 0 ? colors.text : colors.silver },
+              { fontSize: fit, lineHeight: fit * DISPLAY_LINE, marginTop: -fit * (i ? 0.42 : DISPLAY_TRIM), marginBottom: i === shown.length - 1 ? -fit * DISPLAY_TRIM : 0, color: i === 0 ? colors.text : colors.silver },
             ]}>
             {upper(l)}
           </Text>
@@ -209,7 +211,7 @@ export function ScreenHeader({ eyebrow, title, right }: { eyebrow?: string; titl
       }}>
       <View style={{ flex: 1 }}>
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { fontSize: 32, lineHeight: 32 * DISPLAY_LINE }]}>
+        <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { fontSize: 32, lineHeight: 32 * DISPLAY_LINE, marginVertical: -32 * DISPLAY_TRIM }]}>
           {upper(title)}
         </Text>
       </View>
@@ -471,7 +473,7 @@ export function Stat({ label, value, color }: { label: string; value: string; co
   return (
     <View style={styles.stat}>
       {/* Renk noktası sayının yanında: etiket tam genişliği alır, "Karbonhidrat" dar kutuda kesilmez. */}
-      <Label fit>{label}</Label>
+      <Label fit style={{ fontSize: 12 }}>{label}</Label>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
         {color && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />}
         <Mono fit style={{ fontSize: 18, flexShrink: 1 }}>{value}</Mono>
@@ -1039,7 +1041,8 @@ const useStyles = makeStyles((colors) => ({
     flex: 1,
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm + 2,
   },
   progressTrack: { backgroundColor: colors.border, overflow: 'hidden' },
   chip: {

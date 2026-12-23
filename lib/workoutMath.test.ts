@@ -96,3 +96,13 @@ test('set türü ve plank hedefi', () => {
   assert.equal(targetReps('load', '10-12'), '10-12');
   assert.deepEqual(suggestNext([set(0, 45)], '30-45', 'Vücut ağırlığı', 5), { kg: 0, reps: 50, reason: 'reps' });
 });
+
+test('dambılda adım kiloya göre: hafifte 1 kg, büyük sıçramadan önce tekrar', () => {
+  const next = (kg: number, reps: number) => suggestNext([set(kg, reps), set(kg, reps)], '10-12', 'Dumbbell');
+  assert.deepEqual(next(8, 12), { kg: 9, reps: 10, reason: 'up' });
+  assert.deepEqual(next(10, 12), { kg: 10, reps: 13, reason: 'reps' });
+  assert.deepEqual(next(10, 15), { kg: 12.5, reps: 10, reason: 'up' });
+  assert.deepEqual(next(30, 12), { kg: 32.5, reps: 10, reason: 'up' });
+  // Barda 2,5 kg küçük adımdır, kural değişmez.
+  assert.deepEqual(suggestNext([set(80, 8)], '6-8', 'Barbell'), { kg: 82.5, reps: 6, reason: 'up' });
+});

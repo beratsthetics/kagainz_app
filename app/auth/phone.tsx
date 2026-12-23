@@ -90,7 +90,7 @@ export default function PhoneScreen() {
                 size={16}
                 color={colors.success}
               />
-              <Body muted style={{ fontSize: 13.5 }}>
+              <Body muted style={{ fontSize: 14 }}>
                 {t}
               </Body>
             </Row>

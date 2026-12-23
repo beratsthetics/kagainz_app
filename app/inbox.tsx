@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { DuelInvites } from '@/components/DuelInvites';
 import { Text } from '@/components/T';
 import { Card, EmptyState, ErrorState, Icon, PressScale, Row, Screen, SkeletonList, type IconName } from '@/components/ui';
-import { fonts, spacing } from '@/constants/theme';
+import { fonts, readable, spacing } from '@/constants/theme';
 import { previewTime } from '@/lib/channels';
 import { useDuels } from '@/lib/competition';
 import { tx } from '@/lib/i18n';
@@ -92,7 +92,7 @@ function InboxRow({ n, fresh, first, onPress }: { n: InboxItem; fresh: boolean; 
     <PressScale onPress={onPress} accessibilityRole="button">
       <Row gap={spacing.md} style={[styles.row, !first && styles.divider]}>
         <View style={[styles.icon, { backgroundColor: `${look.tint}24` }]}>
-          <Icon name={look.icon} size={18} color={look.tint} />
+          <Icon name={look.icon} size={18} color={readable(look.tint, colors)} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Row gap={spacing.sm}>

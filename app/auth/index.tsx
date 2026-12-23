@@ -22,7 +22,7 @@ const MIN_PASSWORD = 6;
 // Telefonla giriş SMS sağlayıcısı (Supabase > Auth > Phone) bağlanınca açılır: .env'e EXPO_PUBLIC_PHONE_LOGIN=1 ekle.
 const PHONE_LOGIN = process.env.EXPO_PUBLIC_PHONE_LOGIN === '1';
 
-// Giriş/kayıt ekranı: e-posta + şifre formu, altında Google ve telefon seçenekleri.
+// Giriş/kayıt ekranı: üstte Apple, Google ve telefon seçenekleri, altında e-posta + şifre formu.
 
 export default function EmailScreen() {
   const colors = useColors();
@@ -32,7 +32,6 @@ export default function EmailScreen() {
   const [mode, setMode] = useState<'signup' | 'signin'>(params.mode === 'signin' ? 'signin' : 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [repeat, setRepeat] = useState('');
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +40,7 @@ export default function EmailScreen() {
   const [ref, setRef] = useState(params.ref ?? '');
   const { google, busy: googleBusy } = useGoogleSignIn(setError);
   const signup = mode === 'signup';
-  const mismatch = signup && repeat.length > 0 && repeat !== password;
-  const valid = EMAIL.test(email.trim()) && password.length >= MIN_PASSWORD && (!signup || repeat === password);
+  const valid = EMAIL.test(email.trim()) && password.length >= MIN_PASSWORD;
 
   async function submit() {
     if (!valid || loading) return;
@@ -60,7 +58,6 @@ export default function EmailScreen() {
       if (!needsConfirm) await signOut();
       setLoading(false);
       setMode('signin');
-      setRepeat('');
       return setInfo(
         needsConfirm
           ? tx('Hesabın oluşturuldu. {0} adresine gelen onay linkine tıkla, sonra giriş yap.', [email.trim()])
@@ -110,7 +107,7 @@ export default function EmailScreen() {
         </Row>
         <Hero lines={signup ? ['Hesabını', 'oluştur'] : ['Giriş', 'yap']} size={48} />
         <Body muted style={{ marginTop: spacing.sm }}>
-          {signup ? 'E-posta ve şifrenle saniyeler içinde kayıt ol.' : 'E-posta ve şifrenle hesabına gir.'}
+          {signup ? 'Google ile ya da e-postanla saniyeler içinde kayıt ol.' : 'Google ile ya da e-postanla hesabına gir.'}
         </Body>
         {params.reason && params.reason in REASONS && (
           <Row gap={spacing.sm} style={styles.reason}>
@@ -122,6 +119,23 @@ export default function EmailScreen() {
 
       <Reveal index={1}>
         <Card glow style={styles.sheet}>
+          {/* Tek dokunuşla giriş önce; şifre göz ikonuyla görülür, ikinci kez yazılmaz. */}
+          <AppleSignInButton onStart={keepRef} setError={setError} />
+          <PressScale onPress={() => { keepRef(); google(); }} disabled={googleBusy} style={[styles.social, googleBusy && { opacity: 0.5 }]}>
+            <GoogleLogo size={18} />
+            <Text style={styles.socialText}>Google ile devam et</Text>
+          </PressScale>
+          {PHONE_LOGIN && (
+            <PressScale onPress={() => { keepRef(); router.push('/auth/phone'); }} style={styles.social}>
+              <Icon name={{ ios: 'phone.fill', android: 'call', web: 'call' }} size={18} />
+              <Text style={styles.socialText}>Telefon ile devam et</Text>
+            </PressScale>
+          )}
+          <Row gap={spacing.sm} style={{ marginVertical: spacing.xs }}>
+            <View style={styles.rule} />
+            <Text style={styles.or}>{tx('veya')}</Text>
+            <View style={styles.rule} />
+          </Row>
           <View style={styles.field}>
             <Label>E-posta</Label>
             <Input
@@ -147,29 +161,11 @@ export default function EmailScreen() {
               autoCorrect={false}
               autoComplete={signup ? 'new-password' : 'current-password'}
               textContentType={signup ? 'newPassword' : 'password'}
-              onSubmitEditing={() => !signup && submit()}
+              onSubmitEditing={submit}
               prefix={lock}
               suffix={eye}
             />
           </View>
-          {signup && (
-            <View style={styles.field}>
-              <Label>Şifre tekrar</Label>
-              <Input
-                value={repeat}
-                onChangeText={setRepeat}
-                placeholder="••••••"
-                secureTextEntry={!show}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="new-password"
-                textContentType="newPassword"
-                onSubmitEditing={submit}
-                prefix={lock}
-              />
-            </View>
-          )}
-          {mismatch && <Text style={styles.error}>Şifreler aynı değil.</Text>}
           {signup && (
             <View style={styles.field}>
               <Label>Davet kodu (isteğe bağlı)</Label>
@@ -185,24 +181,6 @@ export default function EmailScreen() {
           {info && <Text style={[styles.error, { color: colors.success }]}>{info}</Text>}
 
           <Button title={signup ? 'Kayıt ol' : 'Giriş yap'} arrow onPress={submit} loading={loading} disabled={!valid} />
-
-          <Row gap={spacing.sm} style={{ marginVertical: spacing.xs }}>
-            <View style={styles.rule} />
-            <Text style={styles.or}>{tx('veya')}</Text>
-            <View style={styles.rule} />
-          </Row>
-
-          <AppleSignInButton onStart={keepRef} setError={setError} />
-          <PressScale onPress={() => { keepRef(); google(); }} disabled={googleBusy} style={[styles.social, googleBusy && { opacity: 0.5 }]}>
-            <GoogleLogo size={18} />
-            <Text style={styles.socialText}>Google ile devam et</Text>
-          </PressScale>
-          {PHONE_LOGIN && (
-            <PressScale onPress={() => { keepRef(); router.push('/auth/phone'); }} style={styles.social}>
-              <Icon name={{ ios: 'phone.fill', android: 'call', web: 'call' }} size={18} />
-              <Text style={styles.socialText}>Telefon ile devam et</Text>
-            </PressScale>
-          )}
 
           <Row style={{ justifyContent: 'center', marginTop: spacing.xs }}>
             <Text style={styles.switchText}>{signup ? 'Hesabın var mı?' : 'Hesabın yok mu?'} </Text>
@@ -240,7 +218,7 @@ const useStyles = makeStyles((colors) => ({
   },
   field: { gap: 8 },
   error: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger },
-  link: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.accentBright },
+  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.accentBright },
   rule: { flex: 1, height: 1, backgroundColor: colors.border },
   or: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textDim },
   social: {

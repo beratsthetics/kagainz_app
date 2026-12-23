@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/T';
 import { Body, Button, Card, Icon, PressScale, Row, Sheet, type IconName } from '@/components/ui';
-import { fonts, radius, spacing, tierColors } from '@/constants/theme';
+import { fonts, radius, readable, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import {
   canReadChannel,
@@ -52,7 +52,7 @@ function ChannelIcon({ id, open }: { id: string; open: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const look = CHANNEL_LOOK[id];
-  const tint = open ? (look?.tint ?? colors.accentBright) : colors.textMuted;
+  const tint = open ? readable(look?.tint ?? colors.accentBright, colors) : colors.textMuted;
   return (
     <View style={[styles.icon, { backgroundColor: open ? tint + '24' : colors.surfaceAlt, borderColor: open ? tint + '40' : colors.border }]}>
       <Icon name={look?.icon ?? FALLBACK_ICON} size={19} color={tint} />
@@ -109,7 +109,7 @@ export function ChannelList() {
                             {time ? <Text style={styles.time}>{time}</Text> : !open ? <Icon name={LOCK} size={13} color={colors.textMuted} /> : null}
                           </Row>
                           <Row style={{ justifyContent: 'space-between' }} gap={spacing.sm}>
-                            <Text raw={line != null} numberOfLines={1} style={[styles.line, badge && !muted ? { color: colors.text } : null]}>
+                            <Text raw={line != null} numberOfLines={line ? 1 : 2} style={[styles.line, badge && !muted ? { color: colors.text } : null]}>
                               {line ?? tx(c.description)}
                             </Text>
                             {badge && (
