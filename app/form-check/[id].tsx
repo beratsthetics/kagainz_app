@@ -15,6 +15,7 @@ import { useSignedUrl } from '@/lib/media';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
+import { userError } from '@/lib/userError';
 
 export default function FormCheckDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -119,7 +120,7 @@ function Detail({
       .from('form_check_comments')
       .insert({ form_check_id: check.id, author_id: session.user.id, body, at_seconds: at });
     setSending(false);
-    if (err) return setError(err.message);
+    if (err) return setError(userError(err.message));
     if (isCoach && check.status !== 'reviewed') {
       await supabase.from('form_checks').update({ status: 'reviewed', reviewed_at: new Date().toISOString() }).eq('id', check.id);
       onReviewed();

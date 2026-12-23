@@ -13,6 +13,7 @@ import { useStored } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { setWelcomeOpener, useWelcomeEligible } from '@/lib/welcome';
+import { userError } from '@/lib/userError';
 
 // Hoş geldin görevleri (0017): yeni üye TikTok hesaplarımızı takip edince 3 gün Pro alır.
 // TikTok takibi doğrulayamıyoruz; linki açmak görevi tamamlar. Ödülü sunucu hesap başına bir kez verir.
@@ -84,7 +85,7 @@ export function WelcomeTasks() {
     setError(null);
     const { error: err } = await supabase.rpc('claim_welcome_reward');
     setBusy(false);
-    if (err) return setError(err.message);
+    if (err) return setError(userError(err.message));
     await refreshProfile();
     setOpen(false);
     celebrate({ title: '3 gün Pro senin!', subtitle: 'Programlar, yemek planı ve Pro chat açıldı.', emoji: '🎁' });

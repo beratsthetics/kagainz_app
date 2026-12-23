@@ -9,6 +9,7 @@ import { tx } from '@/lib/i18n';
 import { starterTemplate, TEMPLATE_DAYS, type Program } from '@/lib/program';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
+import { userError } from '@/lib/userError';
 
 // Koçun hazır antrenman şablonları (3, 4, 5, 6 gün). Ücretli üyeler Antrenman sekmesinden seçer.
 export default function CoachTemplates() {
@@ -50,7 +51,7 @@ export default function CoachTemplates() {
 
   async function remove() {
     const { error } = await supabase.from('program_templates').delete().eq('days', days);
-    if (error) return setMsg({ ok: false, text: error.message });
+    if (error) return setMsg({ ok: false, text: serverError(error.message) });
     const rest = { ...saved };
     delete rest[days];
     setSaved(rest);
@@ -123,5 +124,5 @@ export default function CoachTemplates() {
 }
 
 function serverError(message: string) {
-  return /program_templates|schema cache/.test(message) ? "Sunucu güncel değil: 0010 SQL dosyasını Supabase'de çalıştır." : message;
+  return userError(message);
 }

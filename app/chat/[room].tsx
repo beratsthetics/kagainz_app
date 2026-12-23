@@ -65,6 +65,7 @@ import { plausibleMinutes } from '@/lib/duration';
 import { locale, tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 import { plansFor } from '@/lib/routes';
+import { userError } from '@/lib/userError';
 
 type Kind = 'text' | 'meal' | 'workout' | 'activity' | 'photo';
 type Message = {
@@ -648,7 +649,7 @@ export default function ChatRoomScreen() {
       ({ error: err } = await supabase.rpc('mute_user', { target: m.user_id, minutes: 60 * 24 }));
       if (!err) setNotice(tx('@{0} 24 saat susturuldu.', [m.profiles?.username ?? 'kullanıcı']));
     }
-    if (err) setNotice(err.message);
+    if (err) setNotice(userError(err.message));
   }
 
   async function remove(m: Message, forAll: boolean) {
@@ -1288,14 +1289,11 @@ function ChatSearchSheet({ visible, room, onClose, onPick }: { visible: boolean;
   );
 }
 
-// Supabase hatalarını okunur hale getirir; eksik sütun hatası 0002 SQL'inin çalıştırılmadığını gösterir.
+// Supabase hatalarını okunur hale getirir.
 function describeError(e: unknown) {
   const message = typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'Bir hata oldu';
-  if (/column .* does not exist|could not find .* column|schema cache/i.test(message)) {
-    return "Sunucu güncel değil: supabase/migrations klasöründeki son SQL dosyasını Supabase'de çalıştır.";
-  }
   if (/row-level security/i.test(message)) return 'Bu odaya yazma iznin yok. Kullanıcı adı seçtiğinden emin ol.';
-  return message;
+  return userError(message);
 }
 
 // Kilitli düğmenin köşesindeki küçük kilit.

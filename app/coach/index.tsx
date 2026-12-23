@@ -13,6 +13,7 @@ import { useColors } from '@/lib/theme';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { REPORT_REASONS } from '@/lib/moderation';
+import { userError } from '@/lib/userError';
 
 type Tab = 'forms' | 'checkins' | 'reports' | 'members';
 type Report = {
@@ -95,7 +96,7 @@ export default function CoachPanel() {
     if (what === 'mute' && r.reported_user_id) res = await supabase.rpc('mute_user', { target: r.reported_user_id, minutes: 60 * 24 });
     if (!res.error) res = await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
     setBusyReport(null);
-    if (res.error) return setReportError(res.error.message);
+    if (res.error) return setReportError(userError(res.error.message));
     setReports((prev) => prev?.filter((x) => x.id !== r.id) ?? null);
   }
 

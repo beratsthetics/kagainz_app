@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { fetchAll, PAGE_SIZE } from './pages';
 import { mergeValues } from './syncMerge';
 import { isSupabaseConfigured, supabase } from './supabase';
 
@@ -133,12 +134,15 @@ export async function attachUser(id: string | null) {
   const owner = await readItem<string | null>(OWNER, null);
   if (owner && owner !== id) await clearAccountData();
   writeItem(OWNER, id, false);
-  const { data, error } = await supabase.from('user_data').select('key, value').eq('user_id', id);
+  const rows = await fetchAll<{ key: string; value: unknown }>((after) => {
+    const q = supabase.from('user_data').select('key, value', after ? undefined : { count: 'exact' }).eq('user_id', id);
+    return (after ? q.gt('key', after) : q).order('key').limit(PAGE_SIZE);
+  });
   if (target !== id) return;
-  if (error) return scheduleRetry();
+  if (!rows) return scheduleRetry();
   synced.clear();
   const remote = new Set<string>();
-  for (const row of data ?? []) {
+  for (const row of rows) {
     remote.add(row.key);
     if (LOCAL_ONLY.some((p) => row.key.startsWith(p))) continue;
     if (dirty.has(row.key) && cache.has(row.key)) {

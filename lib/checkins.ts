@@ -4,6 +4,7 @@ import { uploadBase64 } from './media';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
 import { locale } from './i18n';
+import { userError } from '@/lib/userError';
 
 // Aylık check-in: kilo, ölçüler (cm), en fazla 3 fotoğraf ve not. yalnız Max, ayda bir kayıt (week_start kaydın haftasıdır).
 export type Measure = 'waist' | 'chest' | 'hip' | 'arm' | 'thigh';
@@ -70,11 +71,8 @@ export function fmt(n: number | null | undefined) {
 }
 
 export function serverError(message: string) {
-  if (message.includes('checkins') && (message.includes('does not exist') || message.includes('schema cache'))) {
-    return "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır.";
-  }
   if (message.includes('row-level security')) return 'Check-in yalnız Max\'ta, ayda bir yapılır.';
-  return message;
+  return userError(message);
 }
 
 export function useMyCheckins(userId: string | undefined) {

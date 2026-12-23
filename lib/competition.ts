@@ -14,6 +14,7 @@ import type { Tier } from './tiers';
 import { isWorking, useWorkouts, type Session } from './workouts';
 import { track } from './analytics';
 import { trDay } from './league';
+import { userError } from '@/lib/userError';
 
 export type LeagueRow = {
   rank: number;
@@ -71,10 +72,7 @@ function usePointsVersion() {
 }
 
 export function serverMessage(err: { code?: string; message: string }) {
-  if (err.code === 'PGRST202' || err.code === '42P01' || err.code === '42883') {
-    return "Sunucu güncel değil: supabase/migrations klasöründeki son SQL dosyasını Supabase'de çalıştır.";
-  }
-  return err.message;
+  return userError(err.message);
 }
 
 export async function submitWorkout(s: Session): Promise<WorkoutPoints | null> {
@@ -370,7 +368,7 @@ export async function uploadPrizeImage(season: string, place: number, base64: st
   const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
   const path = `${season}/${place}-${Date.now().toString(36)}.${ext}`;
   const { error } = await supabase.storage.from('prizes').upload(path, decode(base64), { contentType: mime ?? 'image/jpeg', upsert: false });
-  if (error) return { error: error.message };
+  if (error) return { error: serverMessage(error) };
   return { path };
 }
 

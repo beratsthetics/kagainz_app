@@ -7,6 +7,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
 import { type Tier } from './tiers';
 import { weekStart } from './week';
 import { useWorkouts } from './workouts';
+import { userError } from '@/lib/userError';
 
 export type Board = 'streak' | 'week' | 'challenge';
 export type LeaderRow = { rank: number; user_id: string; username: string; avatar_url: string | null; tier: Tier; value: number; is_me: boolean };
@@ -59,11 +60,7 @@ export function useLeaderboard(board: Board, onlyFollowing = false) {
     const { data, error: err } = await supabase.rpc('leaderboard_top', onlyFollowing ? { board, only_following: true } : { board });
     if (err) {
       setRows([]);
-      return setError(
-        err.code === 'PGRST202' || err.message.includes('leaderboard')
-          ? "Sunucu güncel değil: supabase/migrations klasöründeki son SQL dosyasını Supabase'de çalıştır."
-          : err.message,
-      );
+      return setError(userError(err.message));
     }
     setRows((data ?? []) as LeaderRow[]);
   }, [board, onlyFollowing]);

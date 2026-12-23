@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AthleteStats } from './athlete';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
+import { userError } from '@/lib/userError';
 
 // Takip, tebrik ve herkese açık profil. Sunucu tarafı: supabase/migrations/0008.
 export type PublicProfile = {
@@ -26,14 +27,8 @@ export type UserRow = { id: string; username: string; avatar_url: string | null;
 export const KUDOS = ['👏', '🔥', '💪'] as const;
 
 export function socialError(message: string) {
-  // Önce tekrar kaydı: "duplicate key ... kudos_pkey" mesajı tablo adını da içerir, aşağıdaki
-  // "sunucu güncel değil" kuralına düşmesin.
   if (message.includes('duplicate key') && message.includes('kudos')) return 'Bugün bu kişiyi zaten tebrik ettin.';
-  // Sadece eksik fonksiyon/tablo hatası; RLS ve diğer hatalar olduğu gibi gösterilir.
-  if (/schema cache|does not exist|could not find the function/i.test(message)) {
-    return "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır.";
-  }
-  return message;
+  return userError(message);
 }
 
 export function usePublicProfile(username: string | undefined) {
@@ -121,7 +116,7 @@ export function useAthleteStats(userId: string | undefined) {
     if (!userId || !isSupabaseConfigured) return setStats(null);
     const { data, error: err } = await supabase.rpc('athlete_stats', { uid: userId });
     if (err) {
-      setError(/athlete_stats|schema cache|does not exist/i.test(err.message) ? "Sunucu güncel değil: 0039 SQL dosyasını Supabase'de çalıştır." : err.message);
+      setError(userError(err.message));
       return setStats(null);
     }
     setError(null);

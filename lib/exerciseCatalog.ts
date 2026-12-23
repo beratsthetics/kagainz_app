@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { onCatalogChange, originalName, setCatalog, visibleExercises, type Equipment, type Exercise, type ExerciseName, type Muscle, type Pattern } from './exercises';
 import { readItem, writeItem } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { userError } from '@/lib/userError';
 
 // Koçun hareket kütüphanesi değişiklikleri (0011). Telefonda saklanır, açılışta sunucudan tazelenir.
 type Row = {
@@ -76,8 +77,7 @@ export function useExercises(includeHidden = false) {
 }
 
 function serverError(message: string) {
-  if (/exercise_names/.test(message)) return "Sunucu güncel değil: 0013 SQL dosyasını Supabase'de çalıştır.";
-  return /custom_exercises|hidden_exercises|schema cache/.test(message) ? "Sunucu güncel değil: 0011 SQL dosyasını Supabase'de çalıştır." : message;
+  return userError(message);
 }
 
 const slug = (s: string) =>

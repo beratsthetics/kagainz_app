@@ -14,6 +14,7 @@ import { useColors } from '@/lib/theme';
 import { hasFeature, higherTier, TIER_INFO, type Tier } from '@/lib/tiers';
 import { useHabits } from '@/lib/habits';
 import { locale, tx } from '@/lib/i18n';
+import { userError } from '@/lib/userError';
 
 // store_tier / coach_tier 0045 ile geldi; çalıştırılmadıysa yoktur.
 type Member = {
@@ -60,7 +61,7 @@ export default function CoachMember() {
   async function setTier(tier: Tier) {
     if (!member) return;
     const { data, error } = await supabase.rpc('set_member_tier', { target: member.id, new_tier: tier });
-    if (error) return setNotice(error.message);
+    if (error) return setNotice(userError(error.message));
     // Geçerli paket, mağaza paketi ile koçun verdiğinden yüksek olanı.
     const effective = (data as Tier | null) ?? (member.store_tier ? higherTier(member.store_tier, tier) : tier);
     setMember({ ...member, tier: effective, coach_tier: tier });
@@ -77,7 +78,7 @@ export default function CoachMember() {
     const { error } = await supabase
       .from('assigned_programs')
       .upsert({ user_id: member.id, program: clean, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    if (error) return setNotice(error.message);
+    if (error) return setNotice(userError(error.message));
     setHasAssigned(true);
     setNotice('Program kaydedildi. Üye uygulamayı açınca görecek.');
   }
@@ -85,7 +86,7 @@ export default function CoachMember() {
   async function unassign() {
     if (!member) return;
     const { error } = await supabase.from('assigned_programs').delete().eq('user_id', member.id);
-    if (error) return setNotice(error.message);
+    if (error) return setNotice(userError(error.message));
     setHasAssigned(false);
     setProgram(structuredClone(DEFAULT_PROGRAM));
     setNotice('Atanan program kaldırıldı.');
@@ -238,7 +239,7 @@ function HabitsEditor({ memberId, tier }: { memberId: string; tier: Tier }) {
     const t = title.trim();
     if (!t) return;
     const { error: err } = await supabase.from('habits').insert({ user_id: memberId, title: t });
-    if (err) return setError(/habits|schema cache/.test(err.message) ? "Sunucu güncel değil: 0019 SQL dosyasını Supabase'de çalıştır." : err.message);
+    if (err) return setError(userError(err.message));
     setError(null);
     setTitle('');
     reload();
@@ -305,7 +306,7 @@ function NutritionEditor({ memberId }: { memberId: string }) {
       return setMsg({ ok: false, text: 'Dört alanı da sayı olarak gir.' });
     const { error } = await supabase.from('assigned_nutrition').upsert(row, { onConflict: 'user_id' });
     if (error) {
-      return setMsg({ ok: false, text: /assigned_nutrition|schema cache/.test(error.message) ? "Sunucu güncel değil: 0008 SQL dosyasını Supabase'de çalıştır." : error.message });
+      return setMsg({ ok: false, text: userError(error.message) });
     }
     setHas(true);
     setMsg({ ok: true, text: 'Makro hedefi kaydedildi. Üye uygulamayı açınca hedefi bu olur.' });
@@ -313,7 +314,7 @@ function NutritionEditor({ memberId }: { memberId: string }) {
 
   async function remove() {
     const { error } = await supabase.from('assigned_nutrition').delete().eq('user_id', memberId);
-    if (error) return setMsg({ ok: false, text: error.message });
+    if (error) return setMsg({ ok: false, text: userError(error.message) });
     setHas(false);
     setForm({ kcal: '', protein: '', carbs: '', fat: '', note: '' });
     setMsg({ ok: true, text: 'Makro hedefi kaldırıldı; üye kendi hesapladığı hedefe döner.' });

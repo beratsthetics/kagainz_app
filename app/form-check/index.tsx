@@ -35,6 +35,7 @@ import { hasFeature } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 import { plansFor } from '@/lib/routes';
+import { userError } from '@/lib/userError';
 
 export default function FormCheckList() {
   const colors = useColors();
@@ -134,7 +135,7 @@ export default function FormCheckList() {
     } catch (e) {
       if (uploaded.length) await supabase.storage.from('form-checks').remove(uploaded);
       const msg = e instanceof Error ? e.message : (e as { message?: string })?.message;
-      setError(msg?.includes('row-level security') ? 'Form check yalnız Max\'ta, 30 günde bir gönderilir.' : (msg ?? 'Yüklenemedi'));
+      setError(msg?.includes('row-level security') ? 'Form check yalnız Max\'ta, 30 günde bir gönderilir.' : userError(msg, 'Yüklenemedi. Tekrar dene.'));
     } finally {
       setBusy(false);
     }

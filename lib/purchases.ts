@@ -6,6 +6,7 @@ import Purchases, { INTRO_ELIGIBILITY_STATUS, PURCHASES_ERROR_CODE, type Purchas
 
 import { supabase } from '@/lib/supabase';
 import type { Tier } from '@/lib/tiers';
+import { userError } from '@/lib/userError';
 
 export type Period = 'month' | 'year';
 
@@ -99,7 +100,7 @@ export async function buy(tier: Exclude<Tier, 'free'>, period: Period): Promise<
   } catch (e) {
     const err = e as { code?: string; userCancelled?: boolean | null; message?: string };
     if (err.userCancelled || err.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return 'cancelled';
-    return err.message ?? 'Satın alma tamamlanamadı.';
+    return userError(err.message, 'Satın alma tamamlanamadı.');
   }
 }
 
@@ -110,6 +111,6 @@ export async function restore(): Promise<string | null> {
     await Purchases.restorePurchases();
     return null;
   } catch (e) {
-    return (e as { message?: string }).message ?? 'Satın almalar geri yüklenemedi.';
+    return userError((e as { message?: string }).message, 'Satın almalar geri yüklenemedi.');
   }
 }

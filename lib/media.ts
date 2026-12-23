@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { isSupabaseConfigured, supabase } from './supabase';
+import { userError } from '@/lib/userError';
 
 // Özel (private) depolama kovaları: dosyalar sadece imzalı, süreli bağlantıyla görülür.
 export type Bucket = 'chat' | 'form-checks' | 'exercise-media' | 'checkins';
@@ -60,11 +61,11 @@ export async function uploadAvatar(userId: string, base64: string, mime: string 
   const type = mime === 'image/png' || mime === 'image/webp' ? mime : 'image/jpeg';
   const path = `${userId}/${Date.now()}.${type.split('/')[1].replace('jpeg', 'jpg')}`;
   const up = await supabase.storage.from('avatars').upload(path, decode(base64), { contentType: type, upsert: false });
-  if (up.error) return up.error.message.includes('Bucket not found') ? 'Sunucu güncel değil: 0005 SQL dosyasını Supabase\'de çalıştır.' : up.error.message;
+  if (up.error) return userError(up.error.message);
   const { error } = await supabase.from('profiles').update({ avatar_url: path }).eq('id', userId);
   if (error) {
     await supabase.storage.from('avatars').remove([path]);
-    return error.message;
+    return userError(error.message);
   }
   if (oldPath) await supabase.storage.from('avatars').remove([oldPath]);
   return null;
@@ -72,7 +73,7 @@ export async function uploadAvatar(userId: string, base64: string, mime: string 
 
 export async function removeAvatar(userId: string, oldPath: string | null | undefined) {
   const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId);
-  if (error) return error.message;
+  if (error) return userError(error.message);
   if (oldPath) await supabase.storage.from('avatars').remove([oldPath]);
   return null;
 }

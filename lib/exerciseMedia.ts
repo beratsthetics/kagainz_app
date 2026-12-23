@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BUILTIN_MEDIA } from './exerciseVideos';
 import { signedUrl, uploadFile } from './media';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { userError } from '@/lib/userError';
 
 // Koçun hareketlere yüklediği animasyonlar (video ya da GIF). Üye hareketi açınca otomatik gösterilir.
 export type ExerciseMedia = { exercise_id: string; path: string; kind: 'video' | 'image' };
@@ -105,8 +106,7 @@ export async function saveExerciseMedia(exerciseId: string, asset: ImagePicker.I
   try {
     await uploadFile('exercise-media', path, asset.uri, mime);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return msg.includes('Bucket not found') ? "Sunucu güncel değil: 0007 SQL dosyasını Supabase'de çalıştır." : msg;
+    return userError(e instanceof Error ? e.message : String(e));
   }
   const kind = mime.startsWith('video/') ? 'video' : 'image';
   const { error } = await supabase
@@ -114,7 +114,7 @@ export async function saveExerciseMedia(exerciseId: string, asset: ImagePicker.I
     .upsert({ exercise_id: exerciseId, path, kind, updated_at: new Date().toISOString() }, { onConflict: 'exercise_id' });
   if (error) {
     await supabase.storage.from('exercise-media').remove([path]);
-    return error.message;
+    return userError(error.message);
   }
   if (old?.path) await supabase.storage.from('exercise-media').remove([old.path]);
   await loadAll(true);
@@ -123,7 +123,7 @@ export async function saveExerciseMedia(exerciseId: string, asset: ImagePicker.I
 
 export async function deleteExerciseMedia(media: ExerciseMedia) {
   const { error } = await supabase.from('exercise_media').delete().eq('exercise_id', media.exercise_id);
-  if (error) return error.message;
+  if (error) return userError(error.message);
   await supabase.storage.from('exercise-media').remove([media.path]);
   await loadAll(true);
   return null;
