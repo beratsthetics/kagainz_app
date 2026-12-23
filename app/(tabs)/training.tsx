@@ -61,9 +61,6 @@ export default function TrainingScreen() {
   const since = daysAgo(LIMITS.freeHistoryDays).toISOString();
   const visible = [...history].reverse().filter((s) => fullHistory || s.startedAt >= since);
   const hidden = history.length - visible.length;
-  const prs = Object.entries(records)
-    .sort((a, b) => b[1].at.localeCompare(a[1].at))
-    .slice(0, 3);
 
   function begin(fn: () => void) {
     // Antrenman kaydı hesaba bağlı: giriş yapmamış kişi önce kayıt olur.
@@ -258,24 +255,6 @@ export default function TrainingScreen() {
         </Card>
       </Reveal>
 
-      {prs.length > 0 && (
-        <Reveal index={6} style={{ gap: spacing.sm }}>
-          <SectionHeader title="Rekorların" action="Tümü" onAction={() => router.push('/progress')} />
-          <Card style={{ gap: 0 }}>
-            {prs.map(([id, r]) => (
-              <PressScale key={id} onPress={() => router.push(`/exercise/${id}`)}>
-                <Row style={styles.prRow}>
-                  <Text style={{ fontSize: 18 }}>🏆</Text>
-                  <Text style={[styles.name, { flex: 1 }]}>{exerciseById(id)?.trName}</Text>
-                  <Mono>{setText(id, r.kg, r.reps)}</Mono>
-                  {r.e1rm > 0 && <Mono style={{ color: colors.textMuted }}>{tx('1RM ~{0}', [Math.round(r.e1rm)])}</Mono>}
-                </Row>
-              </PressScale>
-            ))}
-          </Card>
-        </Reveal>
-      )}
-
       <Reveal index={7} style={{ gap: spacing.sm }}>
         <SectionHeader title="Geçmiş" action={visible.length > 4 ? tx('Tümü ({0})', [visible.length]) : undefined} onAction={() => router.push('/workout/history')} />
         {visible.length === 0 ? (
@@ -301,7 +280,7 @@ export default function TrainingScreen() {
         <LibraryPreview />
       </Reveal>
 
-      {/* Koçun değerlendirdiği fotoğraflar (check-in Plus ve Max, form check Max) tek yerde. */}
+      {/* Koçun değerlendirdiği fotoğraflar; check-in İlerleme sekmesinde. */}
       <Reveal index={8}>
         <Group title="Koçluk">
           <LinkRow
@@ -310,13 +289,6 @@ export default function TrainingScreen() {
             sub={tx('Ayda bir önden, yandan, arkadan fotoğraf; koçun yorumlar.')}
             locked={!hasFeature(tier, 'form_check')}
             href="/form-check"
-          />
-          <LinkRow
-            icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }}
-            label="Check-in"
-            sub={tx('Kilo, ölçü ve fotoğraf; koçun ayda bir yorumlar.')}
-            locked={!hasFeature(tier, 'checkin')}
-            href="/checkin"
             last
           />
         </Group>
@@ -363,6 +335,5 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  prRow: { gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   more: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md, justifyContent: 'center' },
 }));

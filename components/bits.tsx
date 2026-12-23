@@ -1,15 +1,12 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
 
-import { Icon, PressScale, ProgressBar, Row } from '@/components/ui';
-import { fonts, radius, spacing } from '@/constants/theme';
-import { GLASS_ML } from '@/lib/goals';
-import { useDaily } from '@/lib/daily';
+import { PressScale, ProgressBar, Row } from '@/components/ui';
+import { fonts } from '@/constants/theme';
 import { useProgress } from '@/lib/progress';
 import { useColors } from '@/lib/theme';
-import { locale, tx } from '@/lib/i18n';
+import { tx } from '@/lib/i18n';
 
 export function StreakPill() {
   const colors = useColors();
@@ -32,65 +29,6 @@ export function StreakPill() {
       <Text style={{ fontSize: 12 }}>🔥</Text>
       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: on ? colors.text : colors.textMuted }}>{tx('{0} gün', [stats.streak])}</Text>
     </PressScale>
-  );
-}
-
-// Bardak bardak su takibi.
-export function WaterTracker() {
-  const colors = useColors();
-  const { water, waterGoal, setWater } = useDaily();
-  const glasses = Math.max(waterGoal, water);
-  // Bardaklar ve + düğmesi tek satıra sığsın diye bardak genişliği satıra göre küçülür.
-  const [rowWidth, setRowWidth] = useState(0);
-  const glassWidth = rowWidth ? Math.max(18, Math.min(26, Math.floor((rowWidth - 34 - 8 * glasses) / glasses))) : 26;
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Row gap={8}>
-          <Icon name={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }} size={16} color={colors.water} />
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>Su</Text>
-        </Row>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: colors.textMuted }}>
-          <Text style={{ color: colors.text }}>{((water * GLASS_ML) / 1000).toLocaleString(locale())} L</Text> /{' '}
-          {((waterGoal * GLASS_ML) / 1000).toLocaleString(locale())} L
-        </Text>
-      </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
-        {Array.from({ length: glasses }, (_, i) => {
-          const full = i < water;
-          return (
-            <PressScale
-              key={i}
-              onPress={() => setWater(full && i === water - 1 ? i : i + 1)}
-              style={{
-                width: glassWidth,
-                height: 34,
-                borderRadius: 7,
-                borderWidth: 1.5,
-                borderColor: full ? colors.water : colors.borderStrong,
-                backgroundColor: full ? `${colors.water}33` : 'transparent',
-                justifyContent: 'flex-end',
-                overflow: 'hidden',
-              }}>
-              {full && <View style={{ height: '70%', backgroundColor: colors.water, opacity: 0.85 }} />}
-            </PressScale>
-          );
-        })}
-        <PressScale accessibilityLabel="Ekle"
-          onPress={() => setWater(water + 1)}
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: radius.sm,
-            backgroundColor: colors.surfaceAlt,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.water} />
-        </PressScale>
-      </View>
-      <ProgressBar value={water / waterGoal} color={colors.water} height={4} />
-    </View>
   );
 }
 

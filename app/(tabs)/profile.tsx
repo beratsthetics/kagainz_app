@@ -13,7 +13,7 @@ import { InboxBell } from '@/components/InboxBell';
 import { useWeights } from '@/components/WeightSheet';
 import { exerciseById } from '@/lib/exercises';
 import { weightTrend } from '@/lib/weight';
-import { useWorkouts, workoutMeta } from '@/lib/workouts';
+import { useWorkouts } from '@/lib/workouts';
 import { levelOf, MAX_LEVEL, shownXp, xpFor } from '@/lib/levels';
 
 import {
@@ -31,7 +31,6 @@ import {
   Row,
   Screen,
   ScreenHeader,
-  SectionHeader,
   Skeleton,
   Tag,
   TierBadge,
@@ -43,7 +42,6 @@ import { useDuels, useLeague, useWeekPoints } from '@/lib/competition';
 import { DIVISION_COLORS, DIVISIONS, duelRecord } from '@/lib/league';
 import { BADGES, useProgress } from '@/lib/progress';
 import { useAthleteStats, usePublicProfile } from '@/lib/social';
-import { dayKey } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
@@ -182,7 +180,6 @@ function MemberProfile() {
 
       <Reveal index={5} style={{ gap: spacing.md }}>
         <Showcase showPrs={!serverBests} />
-        <RecentWorkouts />
       </Reveal>
 
       <Reveal index={6} style={{ gap: spacing.md }}>
@@ -212,56 +209,6 @@ function StripStat({ value, label, onPress, border }: { value: string; label: st
     </PressScale>
   );
 }
-
-// Son antrenmanlar: bu cihazdaki son 3 kayıt; süre, tonaj ve rekor sayısı.
-function RecentWorkouts() {
-  const colors = useColors();
-  const styles = useStyles();
-  const { history } = useWorkouts();
-  const recent = history
-    .filter((s) => s.endedAt)
-    .sort((a, b) => b.endedAt!.localeCompare(a.endedAt!))
-    .slice(0, 3);
-  if (!recent.length) return null;
-  const today = dayKey();
-  const yesterday = dayKey(new Date(Date.now() - 86_400_000));
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <SectionHeader title="Son antrenmanlar" />
-      {recent.map((s) => {
-        const m = workoutMeta(s);
-        const key = dayKey(new Date(s.endedAt!));
-        const when =
-          key === today
-            ? tx('Bugün')
-            : key === yesterday
-              ? tx('Dün')
-              : new Date(s.endedAt!).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
-        const parts = [when, m.minutes ? tx('{0} dk', [m.minutes]) : null, m.volume ? tx('{0} t', [(m.volume / 1000).toLocaleString(locale(), { maximumFractionDigits: 1 })]) : null];
-        return (
-          <Card key={s.id} style={{ paddingVertical: spacing.sm }}>
-            <Row gap={spacing.sm}>
-              <View style={{ flex: 1 }}>
-                <Text raw numberOfLines={1} style={styles.prName}>
-                  {s.title}
-                </Text>
-                <Body muted style={{ fontSize: 12 }}>
-                  {parts.filter(Boolean).join(' · ')}
-                </Body>
-              </View>
-              {m.prs.length > 0 && (
-                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.gold }}>
-                  {m.prs.length === 1 ? tx('1 rekor') : tx('{0} rekor', [m.prs.length])}
-                </Text>
-              )}
-            </Row>
-          </Card>
-        );
-      })}
-    </View>
-  );
-}
-
 
 function Summary({ value, label, emoji, color, onPress }: { value: string; label: string; emoji: string; color?: string; onPress?: () => void }) {
   const styles = useStyles();
