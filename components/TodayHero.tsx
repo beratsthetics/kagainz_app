@@ -1,17 +1,16 @@
 // Bugün ekranının en üstündeki tek kart: bugünün antrenmanı. Devam eden antrenman, bugün bitmiş
 // antrenman, programdaki gün, dinlenme günü ve programı olmayan (ücretsiz) üye için ayrı hâller.
 import { router } from 'expo-router';
-import { View } from 'react-native';
 
 import { Text } from '@/components/T';
-import { Body, Button, GradientCard, Icon, PressScale, Row, type IconName } from '@/components/ui';
+import { Body, GradientCard, Icon, PressScale, Row, type IconName } from '@/components/ui';
 import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { exerciseById } from '@/lib/exercises';
 import { locale, tx } from '@/lib/i18n';
 import { estimateMinutes, isTrainingDay, todaysDayIndex, WEEKDAYS, type ProgramDay } from '@/lib/program';
 import { setText } from '@/lib/setFormat';
-import { dayDative, STARTER_WEEKS, starterDay, starterProgress } from '@/lib/starter';
+import { STARTER_WEEKS, starterDay, starterProgress } from '@/lib/starter';
 import { useStartWorkout } from '@/lib/startWorkout';
 import { dayKey } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -21,19 +20,10 @@ import { doneSets, setKind, suggestNext, useWorkouts, workoutMeta, type SetLog }
 
 const PLAY: IconName = { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' };
 
-// "Squat, bench press, shoulder press ve 2 hareket daha · ~35 dk"
-function dayLine(day: ProgramDay) {
-  const names = day.exercises
-    .slice(0, 3)
-    .map((e) => exerciseById(e.exerciseId)?.trName)
-    .filter((n): n is string => !!n)
-    .map((n) => tx(n))
-    .join(', ');
-  const rest = day.exercises.length - 3;
-  return `${rest > 0 ? tx('{0} ve {1} hareket daha', [names, rest]) : names} · ${tx('~{0} dk', [estimateMinutes(day)])}`;
-}
+// "5 hareket · ~35 dk"
+const dayLine = (day: ProgramDay) => `${tx('{0} hareket', [day.exercises.length])} · ${tx('~{0} dk', [estimateMinutes(day)])}`;
 
-// İlk ilerleme önerisi: geçen seferki en ağır set ve bugün denenecek kilo ya da tekrar.
+// İlk ilerleme önerisi: geçen seferki en ağır sete göre bugün denenecek kilo ya da tekrar.
 function overloadHint(day: ProgramDay, lastSetsFor: (id: string) => SetLog[] | null) {
   for (const e of day.exercises) {
     const ex = exerciseById(e.exerciseId);
@@ -42,10 +32,7 @@ function overloadHint(day: ProgramDay, lastSetsFor: (id: string) => SetLog[] | n
     const next = suggestNext(prev, targetReps(kind, e.reps), ex?.equipment, repStep(kind));
     const last = bestSets(prev ?? [])?.heaviest;
     if (!ex || !last || !next || next.reason === 'same') continue;
-    return {
-      lead: tx('{0}: geçen sefer {1}. Bugün', [ex.trName, setText(e.exerciseId, last.kg!, last.reps!)]),
-      value: tx(next.reason === 'reps' ? 'her sette {0} dene.' : '{0} dene.', [setText(e.exerciseId, next.kg, next.reps)]),
-    };
+    return tx('{0}: bugün {1} dene', [ex.trName, setText(e.exerciseId, next.kg, next.reps)]);
   }
   return null;
 }
@@ -66,8 +53,8 @@ export function TodayHero() {
   let side: string | null = null;
   let title: string;
   let body: string;
-  let hint: { lead: string; value: string } | null = null;
-  let cta = 'Antrenmana başla';
+  let hint: string | null = null;
+  let cta = 'Başla';
   let ctaIcon: IconName | undefined = PLAY;
   let outline = false;
   let onPress = () => start();
@@ -91,7 +78,7 @@ export function TodayHero() {
     ]
       .filter(Boolean)
       .join(' · ');
-    cta = 'Günü hikâyede paylaş';
+    cta = 'Hikâyede paylaş';
     ctaIcon = undefined;
     outline = true;
     onPress = () => router.push({ pathname: '/share', params: { kind: 'day' } });
@@ -100,7 +87,7 @@ export function TodayHero() {
     label = 'Bugün dinlenme';
     title = 'Dinlenme günü';
     body = tx('Sıradaki antrenman {0}: {1}.', [tx(WEEKDAYS[day.weekday].day), tx(day.focus)]);
-    cta = 'Yine de antrenman yap';
+    cta = 'Yine de başla';
     outline = true;
   } else if (day && canTrain) {
     side = tx('Program · Gün {0}/{1}', [program.days.indexOf(day) + 1, program.days.length]);
@@ -114,52 +101,49 @@ export function TodayHero() {
     title = d.focus;
     body = dayLine(d);
     hint = overloadHint(d, lastSetsFor);
-    cta = tx(`${dayDative(starter.next)} başla`);
     extra = { label: 'Serbest antrenman başlat', onPress: () => start(true) };
   } else {
     title = 'Serbest antrenman';
     body = '4 haftalık başlangıç programını bitirdin. Serbest devam et ya da sana özel program oluştur.';
-    cta = 'Serbest başla';
     extra = { label: 'Sana özel program', onPress: () => router.push('/program-wizard') };
   }
 
   return (
     <GradientCard vivid colors={tierColors.pro}>
-      <View style={{ gap: spacing.md }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.eyebrow}>{tx(label)}</Text>
-          {side && (
-            <Text raw style={styles.side}>
-              {side}
-            </Text>
-          )}
-        </Row>
-        <View style={{ gap: 6 }}>
-          <Text raw numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>
-            {tx(title).toLocaleUpperCase(locale())}
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.eyebrow}>{tx(label)}</Text>
+        {side && (
+          <Text raw style={styles.side}>
+            {side}
           </Text>
-          <Body muted style={{ fontSize: 15 }}>
-            {body}
-          </Body>
-        </View>
-        {hint && (
-          <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
-            <Icon name={{ ios: 'star.fill', android: 'star', web: 'star' }} size={16} color={colors.gold} />
-            <Text raw style={styles.hint}>
-              {`${hint.lead} `}
-              <Text raw style={styles.hintValue}>
-                {hint.value}
-              </Text>
-            </Text>
-          </Row>
         )}
-        <Button title={cta} icon={ctaIcon} variant={outline ? 'outline' : 'primary'} onPress={onPress} />
-        {extra && (
-          <PressScale onPress={extra.onPress} style={{ alignSelf: 'center', minHeight: 32, justifyContent: 'center' }}>
-            <Text style={styles.link}>{extra.label}</Text>
-          </PressScale>
-        )}
-      </View>
+      </Row>
+      {/* Başlık ve düğme yan yana: kart ekranın üstünü kaplamaz. */}
+      <Row gap={spacing.sm + 4} style={{ justifyContent: 'space-between' }}>
+        <Text raw numberOfLines={2} style={styles.title}>
+          {tx(title).toLocaleUpperCase(locale())}
+        </Text>
+        <PressScale onPress={onPress} style={[styles.cta, outline && styles.ctaOutline]}>
+          {ctaIcon && <Icon name={ctaIcon} size={18} color={outline ? colors.text : colors.primaryText} />}
+          <Text style={[styles.ctaText, outline && { color: colors.text }]}>{cta}</Text>
+        </PressScale>
+      </Row>
+      <Body muted style={{ fontSize: 14, lineHeight: 20 }}>
+        {body}
+      </Body>
+      {hint && (
+        <Row gap={6} style={{ alignItems: 'flex-start' }}>
+          <Icon name={{ ios: 'star.fill', android: 'star', web: 'star' }} size={16} color={colors.gold} />
+          <Text raw style={styles.hint}>
+            {hint}
+          </Text>
+        </Row>
+      )}
+      {extra && (
+        <PressScale onPress={extra.onPress} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
+          <Text style={styles.link}>{extra.label}</Text>
+        </PressScale>
+      )}
     </GradientCard>
   );
 }
@@ -167,8 +151,10 @@ export function TodayHero() {
 const useStyles = makeStyles((colors) => ({
   eyebrow: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   side: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  title: { fontFamily: fonts.display, fontSize: 36, lineHeight: 52, marginVertical: -5, color: colors.text },
-  hint: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.textMuted },
-  hintValue: { fontFamily: fonts.bodyBold, color: colors.text },
+  title: { flex: 1, fontFamily: fonts.display, fontSize: 28, lineHeight: 39, color: colors.text },
+  hint: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18, color: colors.text },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 46, paddingHorizontal: 18, borderRadius: 23, backgroundColor: colors.primary },
+  ctaOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.borderStrong },
+  ctaText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primaryText },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
 }));

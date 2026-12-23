@@ -1,13 +1,18 @@
-// Bugün ekranının özeti: kalan kalori halkası, kalan protein/karbonhidrat/yağ ve altta kilo ile su kutuları. Hedef aşılınca renk nötr kalır, dil suçlamaz.
+// Bugün ekranının özeti. Üstte beslenme kartı: kalan kalori halkası, kalan makrolar ve yemek yazma satırı.
+// Altta iki canlı kutu: kilo (son tartıların çizgisi) ve su (bardak gibi dolar). Hedef aşılınca renk
+// nötr kalır, dil suçlamaz.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { AddFoodSheet } from '@/components/AddFoodSheet';
+import { Emoji } from '@/components/Emoji';
 import { Text } from '@/components/T';
-import { Card, Icon, IconBox, PressScale, ProgressBar, Ring, Row, type IconName } from '@/components/ui';
+import { Card, Icon, PressScale, ProgressBar, Ring, Row, tap } from '@/components/ui';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
-import { fonts, spacing } from '@/constants/theme';
+import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { askAccount } from '@/lib/guestGate';
 import { useCelebrate } from '@/lib/celebrate';
@@ -17,31 +22,25 @@ import { locale, tx } from '@/lib/i18n';
 import { isTrainingDay } from '@/lib/program';
 import { dayKey, useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
+import { sparkline } from '@/lib/weight';
 import { doneSets, useWorkouts } from '@/lib/workouts';
+
+const n = (v: number) => v.toLocaleString(locale());
 
 export function TodaySummary() {
   const colors = useColors();
   const styles = useStyles();
   const celebrate = useCelebrate();
   const { session } = useAuth();
-  const { totals, goals, water, waterGoal, setWater } = useDaily();
+  const { totals, goals, water, waterGoal } = useDaily();
   const { history, active, program } = useWorkouts();
-  const { today: todayWeight, last: lastWeight } = useWeights();
-  const [weightOpen, setWeightOpen] = useState(false);
   const [foodOpen, setFoodOpen] = useState(false);
   const [celebrated, setCelebrated] = useStored<string>('rings-done', '');
   const today = dayKey();
-  const n = (v: number) => v.toLocaleString(locale());
 
   const kcal = remaining(totals.kcal, goals.kcal);
   const trainedToday = history.some((s) => s.endedAt && dayKey(new Date(s.endedAt)) === today);
   const restDay = !isTrainingDay(program);
-  const liters = (glasses: number) => n((glasses * GLASS_ML) / 1000);
-
-  // Kilo kutusu: bugünkü ya da son tartı; hiç yoksa ilk tartıya çağır.
-  const daysSince = lastWeight ? Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${lastWeight.day}T12:00:00`).getTime()) / 86400000) : 0;
-  const weightValue = lastWeight ? `${n(lastWeight.kg)} kg` : tx('+ Kilo gir');
-  const weightNote = todayWeight ? tx('Bugün girildi') : lastWeight ? tx('{0} gün önce · güncelle', [daysSince]) : tx('İlk tartını ekle');
 
   // Kalori, protein, su ve antrenman birlikte dolunca günde bir kez kutlama.
   const allDone =
@@ -59,198 +58,255 @@ export function TodaySummary() {
   ];
 
   return (
-    <Card>
-      <PressScale onPress={() => router.push('/macros')} accessibilityLabel={tx('Beslenmeye git')}>
-        <Row gap={spacing.md} style={{ alignItems: 'center' }}>
-          <Ring
-            value={totals.kcal / goals.kcal}
-            size={124}
-            stroke={12}
-            color={colors.textMuted}
-            gradient={kcal.over ? undefined : [colors.accent, colors.water]}>
-            <Text raw maxFontSizeMultiplier={1.2} style={styles.big}>
-              {n(kcal.over ? kcal.over : kcal.left)}
-            </Text>
-            <Text style={styles.small}>{kcal.over ? 'kcal fazla' : 'kcal kaldı'}</Text>
-            <Text raw maxFontSizeMultiplier={1.2} style={styles.ringSub}>
-              {`${n(Math.round(totals.kcal))} / ${n(goals.kcal)}`}
-            </Text>
-          </Ring>
-          <View style={{ flex: 1, gap: spacing.sm }}>
-            {macros.map((m) => {
-              const r = remaining(m.eaten, m.goal);
-              return (
-                <View key={m.label} style={{ gap: 4 }}>
-                  <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                    <Row gap={6}>
-                      <View style={[styles.dot, { backgroundColor: m.color }]} />
+    <View style={{ gap: spacing.sm + 4 }}>
+      <Card>
+        <PressScale onPress={() => router.push('/macros')} accessibilityLabel={tx('Beslenmeye git')}>
+          <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+            <Text style={styles.head}>Beslenme</Text>
+            <Row gap={2}>
+              <Text raw style={styles.headSide}>
+                {tx('{0} / {1} kcal', [n(Math.round(totals.kcal)), n(goals.kcal)])}
+              </Text>
+              <Icon name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={16} color={colors.textMuted} />
+            </Row>
+          </Row>
+          <Row gap={spacing.md + 2} style={{ alignItems: 'center' }}>
+            <Ring value={totals.kcal / goals.kcal} size={128} stroke={13} color={colors.textMuted} gradient={kcal.over ? undefined : [colors.accent, colors.water]}>
+              <Text raw maxFontSizeMultiplier={1.1} style={styles.big}>
+                {n(kcal.over ? kcal.over : kcal.left)}
+              </Text>
+              <Text maxFontSizeMultiplier={1.1} style={styles.small}>{kcal.over ? 'kcal fazla' : 'kcal kaldı'}</Text>
+            </Ring>
+            <View style={{ flex: 1, gap: 12 }}>
+              {macros.map((m) => {
+                const r = remaining(m.eaten, m.goal);
+                return (
+                  <View key={m.label} style={{ gap: 5 }}>
+                    <Row style={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' }}>
                       <Text numberOfLines={1} style={styles.macroLabel}>{m.label}</Text>
+                      <Text raw numberOfLines={1} style={styles.macroValue}>
+                        {r.over ? tx('+{0} g', [r.over]) : tx('{0} g kaldı', [r.left])}
+                      </Text>
                     </Row>
-                    <Text raw numberOfLines={1} style={styles.macroValue}>
-                      {r.over ? tx('+{0} g', [r.over]) : tx('{0} g kaldı', [r.left])}
-                    </Text>
-                  </Row>
-                  <ProgressBar value={m.eaten / m.goal} color={r.over ? colors.textMuted : m.color} height={8} />
-                </View>
-              );
-            })}
-          </View>
+                    <ProgressBar value={m.eaten / m.goal} color={r.over ? colors.textMuted : m.color} height={7} />
+                  </View>
+                );
+              })}
+            </View>
+          </Row>
+        </PressScale>
+        {/* Öğün eklemenin iki yolu tek satırda: yazmak ve barkod (bu saatin öğününe eklenir). */}
+        <Row gap={spacing.sm}>
+          <PressScale
+            flex
+            accessibilityLabel={tx('Yazarak ekle')}
+            onPress={() => (session ? setFoodOpen(true) : askAccount('macros'))}
+            style={styles.write}>
+            <View style={styles.writeIcon}>
+              <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={18} color={colors.accentBright} />
+            </View>
+            <Text numberOfLines={1} style={styles.writeText}>Ne yedin?</Text>
+          </PressScale>
+          <PressScale
+            accessibilityLabel={tx('Barkod okut')}
+            onPress={() => (session ? router.push({ pathname: '/food/scan', params: { meal: mealForNow() } }) : askAccount('macros'))}
+            style={styles.scan}>
+            <Icon name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={20} color={colors.text} />
+            <Text style={styles.scanText}>Barkod</Text>
+          </PressScale>
         </Row>
-      </PressScale>
-      <View style={styles.rule} />
-      {/* Antrenman üstteki kartta, seri başlıkta; burada yalnız girilecek iki sayı durur. */}
-      <Row gap={spacing.sm} style={styles.tileRow}>
-        <Tile
-          icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
-          label="Kilo"
-          tint={colors.silver}
-          value={weightValue}
-          accent={!lastWeight}
-          note={weightNote}
-          onPress={() => (session ? setWeightOpen(true) : askAccount())}
-        />
-        <Tile
-          icon={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }}
-          label="Su"
-          tint={colors.water}
-          value={`${liters(water)} / ${liters(waterGoal)} L`}
-          fill={water / waterGoal}
-          badge={tx('+{0} ml', [GLASS_ML])}
-          onPress={() => setWater(water + 1)}
-          onLongPress={() => water > 0 && setWater(water - 1)}
-          a11y={tx('Su: {0} / {1} litre. Dokun: +{2} ml, basılı tut: geri al', [liters(water), liters(waterGoal), GLASS_ML])}
-        />
+        <AddFoodSheet visible={foodOpen} onClose={() => setFoodOpen(false)} />
+      </Card>
+
+      <Row gap={spacing.sm + 4} style={{ alignItems: 'stretch' }}>
+        <WeightTile />
+        <WaterTile />
       </Row>
-      {/* Öğün eklemenin iki hızlı yolu: barkod ve arama (bu saatin öğününe eklenir). */}
-      <Row gap={spacing.sm}>
-        <FoodButton
-          icon={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }}
-          label="Barkod okut"
-          onPress={() => (session ? router.push({ pathname: '/food/scan', params: { meal: mealForNow() } }) : askAccount('macros'))}
-        />
-        <FoodButton
-          icon={{ ios: 'square.and.pencil', android: 'edit', web: 'edit' }}
-          label="Yazarak ekle"
-          onPress={() => (session ? setFoodOpen(true) : askAccount('macros'))}
-        />
-      </Row>
-      <AddFoodSheet visible={foodOpen} onClose={() => setFoodOpen(false)} />
-      <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
-    </Card>
+    </View>
   );
 }
 
-function FoodButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+// Kilo: son tartı ve son 14 tartının çizgisi. Dokununca tartı penceresi açılır.
+function WeightTile() {
   const styles = useStyles();
   const colors = useColors();
-  return (
-    <PressScale flex onPress={onPress} style={styles.food}>
-      <Icon name={icon} size={17} color={colors.text} />
-      <Text numberOfLines={1} style={styles.foodText}>
-        {label}
-      </Text>
-    </PressScale>
-  );
-}
+  const { session } = useAuth();
+  const { weights, today: todayWeight, last } = useWeights();
+  const [open, setOpen] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const daysSince = last ? Math.round((new Date(`${dayKey()}T12:00:00`).getTime() - new Date(`${last.day}T12:00:00`).getTime()) / 86400000) : 0;
+  const note = todayWeight ? tx('Bugün girildi') : last ? tx('{0} gün önce · güncelle', [daysSince]) : tx('İlk tartını ekle');
+  const recent = weights.slice(-14).map((w) => w.kg);
+  const line = size.w > 0 ? sparkline(recent, size.w, size.h, 6) : null;
+  const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
 
-// Bugün kutusu: solda tek tip ikon, sağda etiket, değer ve kısa not. Değer kısaltılmaz.
-function Tile({
-  icon,
-  label,
-  value,
-  note,
-  tint,
-  fill,
-  badge,
-  accent,
-  onPress,
-  onLongPress,
-  a11y,
-}: {
-  icon: IconName;
-  label: string;
-  value: string;
-  note?: string;
-  tint: string;
-  /** Verilirse değerin altında ince bir ilerleme çubuğu çizilir (0-1). */
-  fill?: number;
-  /** Sağ üstte küçük hızlı eylem etiketi (ör. +250 ml). */
-  badge?: string;
-  /** Değer bir eylemse (ör. "+ Kilo gir") vurgulu renkte yazılır. */
-  accent?: boolean;
-  onPress: () => void;
-  onLongPress?: () => void;
-  a11y?: string;
-}) {
-  const styles = useStyles();
-  const colors = useColors();
   return (
-    <PressScale
-      flex
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={styles.tile}
-      accessibilityLabel={a11y ?? [tx(label), value, note].filter(Boolean).join(', ')}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <IconBox name={icon} size={32} color={tint} bg={tint + '1F'} />
-        {badge && (
-          <View style={[styles.badge, { borderColor: tint + '55' }]}>
-            <Text raw style={[styles.badgeText, { color: tint }]}>
-              {badge}
+    <>
+      <PressScale
+        flex
+        onPress={() => (session ? setOpen(true) : askAccount())}
+        accessibilityLabel={[tx('Kilo'), last ? `${n(last.kg)} kg` : null, note].filter(Boolean).join(', ')}
+        style={styles.tile}>
+        <Row gap={6}>
+          <Emoji char="⚖" size={26} />
+          <Text style={styles.tileLabel}>Kilo</Text>
+        </Row>
+        <View>
+          {last ? (
+            <Text raw numberOfLines={1} style={styles.tileValue}>
+              {n(last.kg)}
+              <Text raw style={styles.tileUnit}> kg</Text>
             </Text>
-          </View>
-        )}
+          ) : (
+            <Text style={[styles.tileCall, { color: colors.accentBright }]}>+ Kilo gir</Text>
+          )}
+          <Text raw numberOfLines={1} style={[styles.tileNote, !!last && !todayWeight && { color: colors.accentBright }]}>
+            {note}
+          </Text>
+        </View>
+        <View style={styles.chart} onLayout={onLayout}>
+          {/* Tek tartıda çizgi yoktur: başlangıç noktası ve önündeki kesik yol görünür. */}
+          {!line && last && size.w > 0 && (
+            <Svg width={size.w} height={size.h}>
+              <Path d={`M 18 ${size.h / 2} L ${size.w} ${size.h / 2}`} stroke={colors.borderStrong} strokeWidth={2} strokeDasharray="4 6" />
+              <Circle cx={18} cy={size.h / 2} r={4} fill={colors.text} />
+            </Svg>
+          )}
+          {line && (
+            <Svg width={size.w} height={size.h}>
+              <Defs>
+                <LinearGradient id="kilo" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.silver} stopOpacity={0.28} />
+                  <Stop offset="1" stopColor={colors.silver} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Path d={`${line.path} L ${line.end.x} ${size.h} L 0 ${size.h} Z`} fill="url(#kilo)" />
+              <Path d={line.path} stroke={colors.silver} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+              <Circle cx={line.end.x} cy={line.end.y} r={4} fill={colors.text} />
+            </Svg>
+          )}
+        </View>
+      </PressScale>
+      <WeightSheet visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+// Su: kutunun kendisi bardaktır, içilen kadar dolar. Eksi düğmesi son bardağı geri alır.
+function WaterTile() {
+  const styles = useStyles();
+  const colors = useColors();
+  const { water, waterGoal, setWater } = useDaily();
+  const liters = (glasses: number) => n((glasses * GLASS_ML) / 1000);
+  const level = Math.min(1, water / waterGoal);
+  const height = useSharedValue(level);
+  const sway = useSharedValue(0);
+
+  useEffect(() => {
+    height.set(withTiming(level, { duration: 650 }));
+  }, [level, height]);
+
+  function change(by: number) {
+    tap();
+    setWater(water + by);
+    // Bardak eklenince yüzey bir kez çalkalanır.
+    sway.set(withSequence(withTiming(-28, { duration: 260 }), withTiming(16, { duration: 320 }), withTiming(0, { duration: 380 })));
+  }
+
+  const fill = useAnimatedStyle(() => ({ height: `${height.get() * 100}%`, opacity: height.get() > 0.01 ? 1 : 0 }));
+  const wave = useAnimatedStyle(() => ({ transform: [{ translateX: sway.get() }] }));
+
+  return (
+    <View style={[styles.tile, { flex: 1 }]} accessibilityLabel={tx('Su: {0} / {1} litre', [liters(water), liters(waterGoal)])}>
+      <Animated.View pointerEvents="none" style={[styles.water, fill]}>
+        <Animated.View style={[styles.wave, wave]}>
+          <Svg width="100%" height={12} viewBox="0 0 240 12" preserveAspectRatio="none">
+            <Path d="M0 6 Q 20 0 40 6 T 80 6 T 120 6 T 160 6 T 200 6 T 240 6 V 12 H 0 Z" fill={colors.water} fillOpacity={0.24} />
+          </Svg>
+        </Animated.View>
+        <View style={{ flex: 1, backgroundColor: colors.water, opacity: 0.24 }} />
+      </Animated.View>
+      <Row gap={6}>
+        <Emoji char="💧" size={26} />
+        <Text style={styles.tileLabel}>Su</Text>
+        {level >= 1 && <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} color={colors.success} />}
       </Row>
-      <View style={{ gap: 2 }}>
-        <Text raw style={styles.tileLabel}>{tx(label)}</Text>
-        <Text raw numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tileValue, accent && { color: colors.accentBright }]}>
-          {value}
+      <View>
+        <Text raw numberOfLines={1} style={styles.tileValue}>
+          {liters(water)}
+          <Text raw style={[styles.tileUnit, { color: colors.text }]}> L</Text>
+        </Text>
+        <Text raw numberOfLines={1} style={[styles.tileNote, { color: colors.text }]}>
+          {tx('Hedef {0} L', [liters(waterGoal)])}
         </Text>
       </View>
-      {fill !== undefined && <ProgressBar value={fill} color={tint} height={5} />}
-      {note && (
-        <Text raw numberOfLines={1} style={styles.tileNote}>
-          {note}
-        </Text>
-      )}
-    </PressScale>
+      <Row gap={spacing.sm} style={{ marginTop: 'auto' }}>
+        <PressScale accessibilityLabel={tx('Son bardağı geri al')} disabled={water === 0} onPress={() => change(-1)} style={[styles.minus, water === 0 && { opacity: 0.4 }]}>
+          <Icon name={{ ios: 'minus', android: 'remove', web: 'remove' }} size={18} color={colors.text} />
+        </PressScale>
+        <PressScale flex onPress={() => change(1)} style={styles.plus}>
+          <Text raw numberOfLines={1} style={styles.plusText}>
+            {tx('+{0} ml', [GLASS_ML])}
+          </Text>
+        </PressScale>
+      </Row>
+    </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  big: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
+  head: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  headSide: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
+  big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 45, marginBottom: -4, color: colors.text },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
-  ringSub: { fontFamily: fonts.mono, fontSize: 11, color: colors.textDim, marginTop: 2 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  macroLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
-  macroValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
-  rule: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
-  tileRow: { alignItems: 'stretch' },
-  tile: {
-    flexGrow: 1,
-    gap: 8,
-    padding: spacing.sm + 2,
-    minHeight: 112,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.sheen,
-  },
-  tileLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
-  tileNote: { fontFamily: fonts.body, fontSize: 12, color: colors.textDim },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  badgeText: { fontFamily: fonts.bodyBold, fontSize: 11 },
-  food: {
+  macroLabel: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
+  macroValue: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
+  write: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 48,
-    borderRadius: 14,
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 10,
+    borderRadius: radius.md + 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceAlt,
   },
-  foodText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
-  tileValue: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.text },
+  writeIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  writeText: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.textMuted },
+  scan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: radius.md + 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceAlt,
+  },
+  scanText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
+  tile: {
+    flexGrow: 1,
+    minHeight: 158,
+    gap: 6,
+    padding: 14,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  tileLabel: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
+  tileValue: { fontFamily: fonts.display, fontSize: 28, lineHeight: 39, color: colors.text },
+  tileUnit: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
+  tileCall: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 34 },
+  tileNote: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
+  chart: { flex: 1, minHeight: 34, marginHorizontal: -14, marginBottom: -14 },
+  water: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  wave: { position: 'absolute', left: -40, right: -40, top: -12, height: 12 },
+  minus: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  plus: { minHeight: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  plusText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
 }));
