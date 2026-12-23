@@ -94,9 +94,31 @@ const todayLog = [
   { id: 'l3', text: 'Protein shake (1 ölçek) + muz', macros: { kcal: 250, protein: 27, fat: 3, carb: 30 }, at: iso(0, 16, 40), meal: 'snack', source: 'favorite' },
 ];
 
+// Geçmiş günler: her öğünde birkaç sabit seçenek döner, böylece "sık yediklerin" gerçekçi dolar.
+const PAST: [string, string, number, number][] = [
+  ['breakfast', '80 g yulaf, 200 ml süt', 420, 19],
+  ['breakfast', '3 yumurta, 2 dilim ekmek', 410, 26],
+  ['lunch', '200 g tavuk göğsü, 150 g pilav', 520, 65],
+  ['lunch', '1 kase mercimek çorbası, 1 kase yoğurt', 390, 21],
+  ['dinner', '150 g somon, 1 kase salata', 430, 34],
+  ['dinner', '150 g köfte, 1 kase cacık', 480, 36],
+  ['dinner', '1 porsiyon kuru fasulye', 340, 18],
+  ['snack', '1 ölçek whey, 1 muz', 225, 26],
+];
 function pastLog(back: number) {
-  const k = 1700 + ((back * 137) % 700);
-  return [{ id: `p${back}`, text: 'Günlük öğünler', macros: { kcal: k, protein: 120 + ((back * 13) % 60), fat: 60, carb: 200 }, at: iso(back, 13), meal: 'lunch' }];
+  const pick = (meal: string) => {
+    const list = PAST.filter((p) => p[0] === meal);
+    return list[(back % 3 === 0 ? 1 : 0) % list.length];
+  };
+  const logs = ['breakfast', 'lunch', 'dinner', 'snack'].map(pick);
+  if (back % 5 === 0) logs[2] = PAST[6];
+  return logs.map(([meal, text, kcal, protein], i) => ({
+    id: `p${back}-${i}`,
+    text,
+    macros: { kcal: kcal + ((back * 37) % 90), protein, fat: Math.round(kcal * 0.032), carb: Math.round(kcal * 0.1) },
+    at: iso(back, 9 + i * 4),
+    meal,
+  }));
 }
 
 // ---- Kilo ----

@@ -41,10 +41,11 @@ export function parseLine(raw: string): MacroLine {
   return { input, food, grams, unitName, unitGrams, macros: scale(food, grams) };
 }
 
-// Virgül, yeni satır, "ve"/"and" ve "+" ile ayrılmış öğün metnini satırlara böler.
+// Virgül, yeni satır, "ve"/"and" ve "+" ile ayrılmış öğün metnini satırlara böler. Parantez içindeki virgül
+// adın parçasıdır ("ton balığı (konserve, suda)").
 export function parseMeal(text: string): MacroLine[] {
   return text
-    .split(/\n|,(?!\d)|\+|\bve\b|\band\b/i)
+    .split(/\n|,(?!\d)(?![^()]*\))|\+|\bve\b|\band\b/i)
     .map((s) => s.trim())
     .filter(Boolean)
     .map(parseLine);

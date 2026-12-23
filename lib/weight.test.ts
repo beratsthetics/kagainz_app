@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { needsRecalc, toGoal, weeklyRate, weightTrend } from './weight';
+import { needsRecalc, toGoal, weeklyRate, weightTrend, sparkline } from './weight';
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString().slice(0, 10);
 
@@ -38,4 +38,12 @@ test('hedefe kalan kilo ve yön', () => {
   assert.deepEqual(toGoal(82.4, 78), { kg: 4.4, direction: 'lose' });
   assert.deepEqual(toGoal(60, 65), { kg: 5, direction: 'gain' });
   assert.deepEqual(toGoal(75.04, 75), { kg: 0, direction: 'done' });
+});
+
+test('tartı çizgisi kutuya sığar, tek tartıda çizilmez', () => {
+  assert.equal(sparkline([80], 100, 40, 5), null);
+  const line = sparkline([80, 78], 100, 40, 5)!;
+  assert.equal(line.path, 'M 0 5 L 90 35');
+  // 200 g'lık oynama kutuyu baştan sona kaplamaz.
+  assert.deepEqual(sparkline([80, 80.2], 100, 40, 5)!.end, { x: 90, y: 29 });
 });

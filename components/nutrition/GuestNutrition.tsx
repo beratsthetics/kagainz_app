@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { MacroLine } from '@/components/bits';
-import { ProfileButton } from '@/components/ProfileButton';
+import { InboxBell } from '@/components/InboxBell';
 import { Text } from '@/components/T';
 import { Body, Button, Card, Heading, IconBox, Label, Reveal, Row, Screen, ScreenHeader, type IconName } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
@@ -26,7 +26,7 @@ export function GuestNutrition() {
   return (
     <Screen>
       <Reveal index={0}>
-        <ScreenHeader title="Beslenme" right={<ProfileButton />} />
+        <ScreenHeader title="Beslenme" right={<InboxBell />} />
       </Reveal>
       <Reveal index={1}>
         <Card glow>

@@ -42,3 +42,17 @@ export function toGoal(currentKg: number, targetKg: number): { kg: number; direc
   if (Math.abs(diff) < 0.1) return { kg: 0, direction: 'done' };
   return { kg: Math.abs(diff), direction: diff > 0 ? 'lose' : 'gain' };
 }
+
+// Küçük tartı çizgisi: değerler kutuya sığacak şekilde ölçeklenir. İkiden az tartıda çizgi yok (null).
+export function sparkline(values: number[], width: number, height: number, pad: number) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  // 1 kg'dan küçük oynamalar abartılmasın.
+  const span = Math.max(1, Math.max(...values) - min);
+  const right = width - pad * 2;
+  const points = values.map((v, i) => ({
+    x: Math.round((i / (values.length - 1)) * right * 10) / 10,
+    y: Math.round((pad + (1 - (v - min) / span) * (height - pad * 2)) * 10) / 10,
+  }));
+  return { path: points.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' '), end: points[points.length - 1] };
+}

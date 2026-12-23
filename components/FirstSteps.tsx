@@ -1,4 +1,4 @@
-// Yeni üyeye ilk hafta Bugün'de gösterilen kısa liste: uygulamanın dört ana işini sırayla tanıtır.
+// Yeni üyeye ilk hafta Bugün'de gösterilen kısa liste: uygulamanın ana işlerini sırayla tanıtır.
 // Adımlar gerçek kullanımdan kendiliğinden işaretlenir; hepsi bitince ya da "Gizle"ye basınca kaybolur.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -17,7 +17,7 @@ import { makeStyles, useColors } from '@/lib/theme';
 import { useWorkouts } from '@/lib/workouts';
 
 const WINDOW_DAYS = 7;
-type StepId = 'meal' | 'workout' | 'weight' | 'community';
+type StepId = 'meal' | 'workout' | 'weight' | 'photo' | 'community';
 
 export function FirstSteps() {
   const colors = useColors();
@@ -36,6 +36,7 @@ export function FirstSteps() {
     meal: totals.kcal > 0,
     workout: history.length > 0 || !!active,
     weight: weights.length > 0,
+    photo: !!profile?.avatar_url,
     community: false,
   };
   const fresh = (Object.keys(seen) as StepId[]).filter((id) => seen[id] && !done.includes(id));
@@ -65,6 +66,13 @@ export function FirstSteps() {
       title: 'Kilonu gir',
       hint: 'İlerleme grafiğin buradan başlar.',
       go: () => setWeightOpen(true),
+    },
+    {
+      id: 'photo',
+      icon: { ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' },
+      title: 'Profil fotoğrafını ekle',
+      hint: 'Ligde ve sohbette rakiplerin seni tanısın.',
+      go: () => router.push('/profile'),
     },
     {
       id: 'community',

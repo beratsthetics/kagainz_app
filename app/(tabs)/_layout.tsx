@@ -41,6 +41,8 @@ export default function TabLayout() {
           name="community"
           options={{ title: translate('Topluluk'), tabBarIcon: icon({ ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' }) }}
         />
+        {/* Kapsülün sağındaki profil tuşu; simgesi üyenin fotoğrafıdır (components/TabBar.tsx). */}
+        <Tabs.Screen name="profile" options={{ title: translate('Profil') }} />
       </Tabs>
       <Tour />
     </View>

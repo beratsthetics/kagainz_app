@@ -10,11 +10,7 @@ import { leaveAuth, useAuth } from '@/lib/auth';
 import { useDaily } from '@/lib/daily';
 import { useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
-
-const RULES = [
-  { text: '3-20 karakter', test: (s: string) => s.length >= 3 && s.length <= 20 },
-  { text: 'Küçük harf, rakam, nokta veya alt çizgi', test: (s: string) => s.length > 0 && /^[a-z0-9_.]+$/.test(s) },
-];
+import { cleanUsername, USERNAME_RULES, validUsername } from '@/lib/username';
 
 export default function UsernameScreen() {
   const colors = useColors();
@@ -25,7 +21,7 @@ export default function UsernameScreen() {
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const valid = RULES.every((r) => r.test(name));
+  const valid = validUsername(name);
 
   async function submit() {
     if (!valid || loading) return;
@@ -52,7 +48,7 @@ export default function UsernameScreen() {
       <Reveal index={2}>
         <Input
           value={name}
-          onChangeText={(t) => setName(t.toLocaleLowerCase('tr-TR').replace(/\s/g, ''))}
+          onChangeText={(t) => setName(cleanUsername(t))}
           placeholder="kagainzz"
           autoCapitalize="none"
           autoCorrect={false}
@@ -61,7 +57,7 @@ export default function UsernameScreen() {
         />
       </Reveal>
       <Reveal index={3} style={{ gap: spacing.sm }}>
-        {RULES.map((r) => {
+        {USERNAME_RULES.map((r) => {
           const ok = r.test(name);
           return (
             <Row key={r.text} gap={8}>

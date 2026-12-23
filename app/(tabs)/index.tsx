@@ -8,7 +8,7 @@ import { FirstSteps } from '@/components/FirstSteps';
 import { PrizeBanner } from '@/components/PrizeBanner';
 import { HabitsCard } from '@/components/HabitsCard';
 import { NextUp } from '@/components/NextUp';
-import { ProfileButton } from '@/components/ProfileButton';
+import { InboxBell } from '@/components/InboxBell';
 import { ThisWeek } from '@/components/ThisWeek';
 import { TodayHero } from '@/components/TodayHero';
 import { TodaySummary } from '@/components/TodaySummary';
@@ -58,7 +58,7 @@ export default function TodayScreen() {
               </Text>
             </Row>
           </View>
-          <ProfileButton />
+          <InboxBell />
         </Row>
       </Reveal>
 

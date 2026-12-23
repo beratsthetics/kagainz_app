@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -26,6 +26,7 @@ const START_MS = 900;
 // Dokununca açılan ekran kısa bir an tam aydınlık görünür, sonra ışık sıradaki tuşa geçer.
 const PEEK_MS = 1200;
 const CARD_MAX = 340;
+const ROUND = 22;
 
 // Yeni üye Bugün'e ilk geldiğinde bir kez açılır; bittiği ya da geçildiği hesaba yazılır.
 export function Tour() {
@@ -90,8 +91,7 @@ function TourOverlay({ onClose }: { onClose: () => void }) {
     if (peek) return;
     tap();
     if (step === TOUR.length - 1) {
-      // Son görev hızlı kayıt penceresini gerçekten açar; pencere kapanınca üye Bugün'de olur.
-      router.navigate('/');
+      // Son görev profili açar; üye fotoğrafını ve kullanıcı adını orada düzenler.
       pressTarget(stop);
       return onClose();
     }
@@ -107,7 +107,6 @@ function TourOverlay({ onClose }: { onClose: () => void }) {
 
   // Kararan alan, ışıklı deliğin çok kalın kenarlığıdır; böylece deliğin köşeleri yuvarlak kalır.
   const edge = Math.max(screen.width, screen.height) * 1.2;
-  const round = stop === 'plus' ? 32 : 22;
   const pad = 2;
   const hole = rect && { left: rect.x - pad, top: rect.y - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 };
   const cardWidth = Math.min(CARD_MAX, screen.width - spacing.md * 2);
@@ -122,15 +121,15 @@ function TourOverlay({ onClose }: { onClose: () => void }) {
             pointerEvents="none"
             style={[
               styles.shade,
-              { left: hole.left - edge, top: hole.top - edge, width: hole.width + edge * 2, height: hole.height + edge * 2, borderWidth: edge, borderRadius: edge + round },
+              { left: hole.left - edge, top: hole.top - edge, width: hole.width + edge * 2, height: hole.height + edge * 2, borderWidth: edge, borderRadius: edge + ROUND },
             ]}
           />
-          <Animated.View pointerEvents="none" style={[styles.ring, hole, { borderRadius: round }, ring]} />
+          <Animated.View pointerEvents="none" style={[styles.ring, hole, { borderRadius: ROUND }, ring]} />
           <Pressable
             onPress={next}
             accessibilityRole="button"
             accessibilityLabel={`${tx(title)}. ${tx(body)}`}
-            style={[styles.ring, hole, { borderRadius: round }]}
+            style={[styles.ring, hole, { borderRadius: ROUND }]}
           />
           <View style={[styles.card, { width: cardWidth, left: cardLeft, bottom: screen.height - hole.top + 18 }]}>
             <View style={styles.top}>

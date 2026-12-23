@@ -6,7 +6,7 @@ import { ChannelList } from '@/components/ChannelList';
 import { CommunityFeed } from '@/components/CommunityFeed';
 import { LeagueStrip } from '@/components/LeagueStrip';
 import { OnlineStrip } from '@/components/OnlineStrip';
-import { ProfileButton } from '@/components/ProfileButton';
+import { InboxBell } from '@/components/InboxBell';
 import { Body, Button, Card, Heading, IconBox, Reveal, Row, Screen, ScreenHeader, Segmented } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { useJoinStep } from '@/lib/auth';
@@ -26,7 +26,7 @@ export default function CommunityScreen() {
         <ScreenHeader
           eyebrow="Kagainz"
           title="Topluluk"
-          right={<ProfileButton />}
+          right={<InboxBell />}
         />
       </Reveal>
 

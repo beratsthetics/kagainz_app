@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { MacroLine } from '@/components/bits';
+import { Emoji } from '@/components/Emoji';
+import { MealPicture, WeekTable } from '@/components/nutrition/WeekTable';
 import {
   Body,
   Button,
@@ -11,7 +13,6 @@ import {
   Chip,
   Heading,
   Icon,
-  IconBox,
   Label,
   LockedCard,
   Mono,
@@ -20,17 +21,18 @@ import {
   Row,
   Screen,
   Segmented,
-  type IconName,
 } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { weekId } from '@/lib/challenges';
 import { MEALS, useDaily } from '@/lib/daily';
+import { foodArt, mealArt } from '@/lib/foodArt';
 import { generateDay, shoppingList } from '@/lib/mealplan';
 import { WEEKDAYS } from '@/lib/program';
 import { useStored } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
+import { tablePlan, todayIndex, type WeekTable as WeekTableData } from '@/lib/weekTable';
 import { locale, tx } from '@/lib/i18n';
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -43,27 +45,36 @@ export default function MealPlanScreen() {
   const { goals, hasCustomGoals, add } = useDaily();
   const week = weekId().id;
   const [seeds, setSeeds] = useStored<{ week: string; seeds: number[] }>('mealplan', { week, seeds: FRESH_SEEDS });
-  const todayIdx = (new Date().getDay() + 6) % 7;
+  const todayIdx = todayIndex();
   const [day, setDay] = useState(todayIdx);
   // Bu oturumda günlüğe eklenen öğünler (gün-öğün): ikinci dokunuş aynı öğünü iki kez eklemesin.
   const [added, setAdded] = useState<Set<string>>(new Set());
-  const [tab, setTab] = useState<'menu' | 'list'>('menu');
+  const [tab, setTab] = useState<'table' | 'menu' | 'list'>('table');
   const [listDays, setListDays] = useState(7);
   const base = Number(week.replace('-W', ''));
   const daySeeds = seeds.week === week ? seeds.seeds : FRESH_SEEDS;
   const plan = useMemo(() => daySeeds.map((s, i) => generateDay(goals, base + s * 31 + i)), [daySeeds, goals, base]);
   // Alışveriş listesi bugünden başlar ("Bugün" = bugünün menüsü, "3 gün" = bugün ve sonraki 2 gün).
-  const list = useMemo(() => shoppingList(Array.from({ length: listDays }, (_, k) => plan[(todayIdx + k) % 7])), [plan, listDays, todayIdx]);
+  // Üye kendi tablosunu yazdıysa liste ondan çıkar; isterse hazır menününkine geçer.
+  const [table] = useStored<WeekTableData>('week-meals', {});
+  const [pickedSource, setSource] = useState<'table' | 'menu' | null>(null);
+  const hasTable = Object.keys(table).length > 0;
+  const source = hasTable ? (pickedSource ?? 'table') : 'menu';
+  const { list, unknown } = useMemo(() => {
+    const own = source === 'table' ? tablePlan(table) : null;
+    const days = Array.from({ length: listDays }, (_, k) => (todayIdx + k) % 7);
+    return { list: shoppingList(days.map((d) => (own ? own.days : plan)[d])), unknown: own ? [...new Set(days.flatMap((d) => own.unknown[d]))] : [] };
+  }, [source, table, plan, listDays, todayIdx]);
   const current = plan[day];
 
   if (!hasFeature(tier, 'meal_plans')) {
     return (
       <Screen>
-        <Body muted>Hedef kalorine ve makrolarına göre her gün için menü, tek dokunuşla günlüğe ekleme ve haftalık alışveriş listesi.</Body>
+        <Body muted>Haftanın her günü için öğünlerini kendin yaz ya da hedefine göre hazır menüyü kullan. Alışveriş listen kendiliğinden çıkar.</Body>
         <LockedCard
           tier="pro"
-          title="Yemek planı"
-          body="Pro ile haftalık menün ve alışveriş listen hazır."
+          title="Haftalık öğün tablosu"
+          body="Pro ile kendi haftalık tablonu yaz, alışveriş listen hazır olsun."
           preview={[['Kahvaltı', '520 kcal'], ['Öğle', '680 kcal'], ['Akşam', '610 kcal']]}
           onPress={() => router.push('/plans')}
         />
@@ -83,15 +94,18 @@ export default function MealPlanScreen() {
       <Reveal index={0}>
         <Segmented
           options={[
-            { value: 'menu', label: 'Menü' },
-            { value: 'list', label: 'Alışveriş listesi' },
+            { value: 'table', label: 'Tablom' },
+            { value: 'menu', label: 'Hazır menü' },
+            { value: 'list', label: 'Alışveriş' },
           ]}
           value={tab}
           onChange={setTab}
         />
       </Reveal>
 
-      {!hasCustomGoals && (
+      {tab === 'table' && <WeekTable plan={plan} />}
+
+      {tab === 'menu' && !hasCustomGoals && (
         <PressScale onPress={() => router.push('/goals')}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <Icon name={{ ios: 'target', android: 'my_location', web: 'my_location' }} size={20} color={colors.accentBright} />
@@ -100,7 +114,7 @@ export default function MealPlanScreen() {
         </PressScale>
       )}
 
-      {tab === 'menu' ? (
+      {tab === 'menu' && (
         <>
           {/* Yedi gün telefonda tek satıra sığsın, kaydırma gerekmesin. */}
           <Row gap={6}>
@@ -130,7 +144,7 @@ export default function MealPlanScreen() {
             <Card key={m.slot}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Row gap={spacing.sm}>
-                  <IconBox name={MEALS[m.slot].icon as IconName} color={colors.accentBright} bg={colors.accentSoft} size={32} />
+                  <MealPicture art={mealArt(m.items.map((i) => i.label).join(', '))} size={40} />
                   <Heading style={{ fontSize: 18 }}>{MEALS[m.slot].label}</Heading>
                 </Row>
                 <Mono>{tx('{0} kcal', [m.macros.kcal])}</Mono>
@@ -160,17 +174,29 @@ export default function MealPlanScreen() {
           ))}
 
         </>
-      ) : (
+      )}
+
+      {tab === 'list' && (
         <>
+          {hasTable && (
+            <Row gap={spacing.sm}>
+              <Chip label="Tablomdan" active={source === 'table'} onPress={() => setSource('table')} />
+              <Chip label="Hazır menüden" active={source === 'menu'} onPress={() => setSource('menu')} />
+            </Row>
+          )}
           <Row gap={spacing.sm}>
             {[1, 3, 7].map((n) => (
               <Chip key={n} label={n === 1 ? 'Bugün' : tx('{0} gün', [n])} active={listDays === n} onPress={() => setListDays(n)} />
             ))}
           </Row>
           <Card>
-            {list.map((i, idx) => (
-              <Row key={i.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: idx === list.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
-                <Body style={{ fontSize: 15 }}>{i.name}</Body>
+            {list.length + unknown.length === 0 && <Body muted>Bu günler için tablonda öğün yok.</Body>}
+            {[...list, ...unknown.map((name) => ({ key: name, name, amount: '' }))].map((i, idx, all) => (
+              <Row key={i.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: idx === all.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
+                <Row gap={spacing.sm} style={{ flexShrink: 1 }}>
+                  <Emoji char={foodArt(i.key)} size={26} />
+                  <Body style={{ fontSize: 15, flexShrink: 1 }}>{i.name}</Body>
+                </Row>
                 <Mono>{i.amount}</Mono>
               </Row>
             ))}
