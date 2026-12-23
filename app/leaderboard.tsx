@@ -196,7 +196,7 @@ const useStyles = makeStyles((colors) => ({
   mine: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentSoft },
   mineRank: { fontFamily: fonts.display, fontSize: 28, color: colors.text },
   medal: { fontSize: 20, lineHeight: 26 },
-  podiumName: { fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.text, maxWidth: '100%' },
+  podiumName: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text, maxWidth: '100%' },
   step: {
     alignSelf: 'stretch',
     borderTopLeftRadius: radius.md,
@@ -223,5 +223,5 @@ const useStyles = makeStyles((colors) => ({
   rank: { width: 26, fontFamily: fonts.display, fontSize: 18, color: colors.textMuted, textAlign: 'center' },
   name: { fontFamily: fonts.bodyBold, fontSize: 14.5, color: colors.text },
   value: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
-  unit: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
+  unit: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
 }));

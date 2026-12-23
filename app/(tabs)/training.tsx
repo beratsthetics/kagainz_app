@@ -107,53 +107,6 @@ export default function TrainingScreen() {
         </Reveal>
       )}
 
-      {/* Kişiye özel program: hiç doldurmadıysa davet, 4 haftayı geçtiyse yenileme hatırlatması. */}
-      {!assigned && !starterMode && (!intake || refresh) && (
-        <Reveal index={2}>
-          <PressScale onPress={() => (session ? router.push('/program-wizard') : askAccount())}>
-            <GradientCard colors={tierColors.pro}>
-              <Heading style={{ fontSize: 20 }}>{refresh ? 'Ölçülerini güncelle, programını yenile' : 'Sana özel programını oluştur'}</Heading>
-              <Body muted style={{ fontSize: 13 }}>
-                {refresh ? '4 hafta oldu. Yeni ölçülerinle programın bir üst seviyeye geçsin.' : 'Kilonu, ölçülerini ve eksik bölgelerini gir, programın 1 dakikada hazır.'}
-              </Body>
-            </GradientCard>
-          </PressScale>
-        </Reveal>
-      )}
-
-      {/* Ücretli üye programını seçer: koçun hazır şablonları ya da kendi yazdığı. Koç özel program atadıysa gizli. */}
-      {unlocked && !assigned && (
-        <Reveal index={2}>
-          <Card style={{ gap: spacing.sm }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Label>{templates.length ? 'Haftada kaç gün?' : 'Programın'}</Label>
-              {templateDays === 'own' && (
-                <PressScale onPress={() => router.push('/my-program')}>
-                  <Text style={styles.link}>Düzenle</Text>
-                </PressScale>
-              )}
-            </Row>
-            <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
-              {templates.map((d) => (
-                <Chip key={d} label={tx('{0} gün', [d])} active={templateDays === d} onPress={() => setTemplateDays(d)} />
-              ))}
-              {/* Üstteki davet kartı görünürken aynı düğme ikinci kez çıkmaz. */}
-              {intake && !refresh && <Chip label="Sana özel program" onPress={() => router.push('/program-wizard')} />}
-              <Chip
-                label="Kendi programım"
-                active={templateDays === 'own'}
-                onPress={() => (ownProgram ? setTemplateDays('own') : router.push('/my-program'))}
-              />
-            </Row>
-            {typeof templateDays === 'number' && program.note ? (
-              <Body muted raw style={{ fontSize: 13 }}>
-                {program.note}
-              </Body>
-            ) : null}
-          </Card>
-        </Reveal>
-      )}
-
       {starterMode && (
         <Reveal index={2}>
           <StarterProgram history={history} active={active} onStart={(d) => begin(() => startDay(d))} />
@@ -182,6 +135,13 @@ export default function TrainingScreen() {
                 </Row>
                 <Heading style={{ fontSize: 28 }}>{tx('{0} günü', [tx(current.focus)])}</Heading>
                 <Mono style={{ color: colors.textMuted }}>{tx('{0} hareket · {1} set · ~ {2} dk', [current.exercises.length, current.exercises.reduce((n, e) => n + e.sets, 0), estimateMinutes(current)])}</Mono>
+                {unlocked && (
+                  <Button
+                    title={active ? 'Antrenmana dön' : 'Bu antrenmanı başlat'}
+                    icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
+                    onPress={() => begin(() => startDay(current))}
+                  />
+                )}
                 <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
                   {current.exercises.map((e, i) => {
                     const ex = exerciseById(e.exerciseId);
@@ -204,13 +164,6 @@ export default function TrainingScreen() {
                     );
                   })}
                 </View>
-                {unlocked && (
-                  <Button
-                    title={active ? 'Antrenmana dön' : 'Bu antrenmanı başlat'}
-                    icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
-                    onPress={() => begin(() => startDay(current))}
-                  />
-                )}
               </Card>
 
               {!unlocked && (
@@ -240,6 +193,41 @@ export default function TrainingScreen() {
           onPress={() => begin(startEmpty)}
         />
       </Reveal>
+
+      {/* Ücretli üye programını seçer: koçun hazır şablonları ya da kendi yazdığı. Koç özel program atadıysa gizli. */}
+      {unlocked && !assigned && (
+        <Reveal index={4}>
+          <Card style={{ gap: spacing.sm }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Label>Programını değiştir</Label>
+              {templateDays === 'own' && (
+                <PressScale onPress={() => router.push('/my-program')}>
+                  <Text style={styles.link}>Düzenle</Text>
+                </PressScale>
+              )}
+            </Row>
+            <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+              {templates.map((d) => (
+                <Chip key={d} label={tx('{0} gün', [d])} active={templateDays === d} onPress={() => setTemplateDays(d)} />
+              ))}
+              <Chip label="Sana özel program" onPress={() => router.push('/program-wizard')} />
+              <Chip
+                label="Kendi programım"
+                active={templateDays === 'own'}
+                onPress={() => (ownProgram ? setTemplateDays('own') : router.push('/my-program'))}
+              />
+            </Row>
+            {refresh && (
+              <Body muted style={{ fontSize: 13 }}>4 hafta oldu. Yeni ölçülerinle programın bir üst seviyeye geçsin.</Body>
+            )}
+            {typeof templateDays === 'number' && program.note ? (
+              <Body muted raw style={{ fontSize: 13 }}>
+                {program.note}
+              </Body>
+            ) : null}
+          </Card>
+        </Reveal>
+      )}
 
       {/* Haftalık hacim: kas başına set */}
       <Reveal index={5}>
@@ -271,7 +259,7 @@ export default function TrainingScreen() {
       </Reveal>
 
       {prs.length > 0 && (
-        <Reveal index={6}>
+        <Reveal index={6} style={{ gap: spacing.sm }}>
           <SectionHeader title="Rekorların" action="Tümü" onAction={() => router.push('/progress')} />
           <Card style={{ gap: 0 }}>
             {prs.map(([id, r]) => (
@@ -288,7 +276,7 @@ export default function TrainingScreen() {
         </Reveal>
       )}
 
-      <Reveal index={7}>
+      <Reveal index={7} style={{ gap: spacing.sm }}>
         <SectionHeader title="Geçmiş" action={visible.length > 4 ? tx('Tümü ({0})', [visible.length]) : undefined} onAction={() => router.push('/workout/history')} />
         {visible.length === 0 ? (
           <Body muted style={{ fontSize: 14 }}>

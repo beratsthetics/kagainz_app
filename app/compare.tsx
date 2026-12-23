@@ -104,8 +104,9 @@ export default function CompareScreen() {
   return (
     <Screen edges={[]}>
       <Card>
-        <DatePicker label="Önce" snaps={snaps} value={before.id} onChange={setBeforeId} />
-        <DatePicker label="Sonra" snaps={snaps} value={after.id} onChange={setAfterId} />
+        {/* "Önce"de son kayıt, "Sonra"da ilk kayıt seçilemez: aynı tarihler iki sırada tekrar etmez. */}
+        <DatePicker label="Önce" snaps={snaps.slice(0, -1)} value={before.id} onChange={setBeforeId} />
+        <DatePicker label="Sonra" snaps={snaps.slice(1)} value={after.id} onChange={setAfterId} />
         <Body muted raw style={{ fontSize: 13 }}>
           {days > 0 ? tx('İki kayıt arasında {0} gün var.', [days]) : days < 0 ? tx('"Önce" tarihi "Sonra"dan yeni; tarihleri değiştir.') : tx('Aynı gün seçili.')}
         </Body>

@@ -42,7 +42,7 @@ export default function EditWorkoutScreen() {
         let n = 0;
         return (
           <Card key={`${e.exerciseId}-${ei}`} style={{ gap: spacing.sm }}>
-            <Heading style={{ fontSize: 17 }}>{ex?.trName ?? e.exerciseId}</Heading>
+            <Heading style={{ fontSize: 18 }}>{ex?.trName ?? e.exerciseId}</Heading>
             <Row gap={spacing.sm}>
               <Text style={[styles.head, { flex: 1 }]}>Set</Text>
               {kind !== 'time' && <Text style={[styles.head, styles.cell]}>{kind === 'body' ? '+ kg' : 'kg'}</Text>}

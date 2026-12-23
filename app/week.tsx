@@ -136,7 +136,7 @@ function weightText(w: WeekSummary) {
   if (w.weightStart == null) return '–';
   if (w.weightEnd == null) return tx('{0} kg', [w.weightStart.toLocaleString(locale())]);
   const d = Math.round((w.weightEnd - w.weightStart) * 10) / 10;
-  return tx('{0}{1} kg', [d > 0 ? '+' : '', d.toLocaleString(locale())]);
+  return tx('{0}{1} kg', [d > 0 ? '+' : d < 0 ? '−' : '', Math.abs(d).toLocaleString(locale())]);
 }
 
 // Haftanın tek cümlelik yorumu. past: "Geçen hafta" sekmesi; "bu hafta" ve "geçen haftadan" yerine o haftanın diliyle.

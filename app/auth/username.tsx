@@ -74,7 +74,7 @@ export default function UsernameScreen() {
                 size={16}
                 color={ok ? colors.success : colors.textDim}
               />
-              <Body muted style={{ fontSize: 13.5, color: ok ? colors.text : colors.textMuted }}>
+              <Body muted style={{ fontSize: 14, color: ok ? colors.text : colors.textMuted }}>
                 {r.text}
               </Body>
             </Row>

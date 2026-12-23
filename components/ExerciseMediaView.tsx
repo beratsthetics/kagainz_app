@@ -72,7 +72,7 @@ function LoopVideo({
   // Bazı cihazlarda ilk play() yükleme bitmeden çağrılıp yutuluyor; hazır olunca tekrar başlat.
   useEventListener(player, 'statusChange', ({ status, error }) => {
     if (status === 'readyToPlay' && !player.playing) player.play();
-    if (status === 'error') onError(error?.message ?? 'Video oynatılamadı.');
+    if (status === 'error') onError('Video oynatılamadı.');
   });
   // Dokununca durdur / oynat.
   const view = <VideoView player={player} style={{ width: size, height }} contentFit="contain" nativeControls={false} surfaceType="textureView" />;

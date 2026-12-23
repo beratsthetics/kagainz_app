@@ -19,7 +19,7 @@ import {
   Segmented,
   TierBadge,
 } from '@/components/ui';
-import { fonts, radius, spacing, tierColors } from '@/constants/theme';
+import { fonts, radius, readable, spacing, tierColors } from '@/constants/theme';
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
@@ -27,7 +27,7 @@ import { buy, purchasesEnabled, restore, storePrice, syncTier, trialDays, type S
 import { supabase } from '@/lib/supabase';
 import { billingPeriod, hasFeature, MAX_GROUPS, PRICES, TIER_INFO, TIER_RANK, YEARLY_MONTHS, type Feature, type Tier } from '@/lib/tiers';
 import { LegalLinks } from '@/components/LegalLinks';
-import { makeStyles, useColors, useTheme } from '@/lib/theme';
+import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
 const ALL_PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
@@ -60,8 +60,8 @@ const unlocks = (tier: Tier, f: Feature | Tier) => (f in TIER_RANK ? TIER_RANK[t
 
 // Açık temada açık sarı ve turkuaz okunmuyor: yazı ve tiklerde paketin koyu tonu kullanılır.
 function useTierInk() {
-  const { mode } = useTheme();
-  return (t: Tier) => tierColors[t][mode === 'light' ? 1 : 0];
+  const colors = useColors();
+  return (t: Tier) => readable(tierColors[t][0], colors);
 }
 
 const money = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 0 });
@@ -190,7 +190,7 @@ export default function PlansScreen() {
         </Row>
       }>
       <Reveal index={0}>
-        <Hero lines={paywall ? ['Planın', 'hazır'] : ['Seviyeni', 'seç']} size={40} />
+        <Hero lines={paywall ? ['Planın', 'hazır'] : ['Paketini', 'seç']} size={40} />
       </Reveal>
       <Body muted>
         {anyTrial

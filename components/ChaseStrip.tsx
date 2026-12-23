@@ -27,7 +27,7 @@ export function ChaseStrip({ rows }: { rows: LeagueRow[] }) {
         <Side row={ahead} label="Önünde" diff={`+${ahead.points - r.me.points}`} tone={colors.text} />
       ) : (
         <View style={styles.side}>
-          <Icon name={{ ios: 'crown.fill', android: 'crown', web: 'crown' }} size={24} color={colors.fat} />
+          <Icon name={{ ios: 'crown.fill', android: 'crown', web: 'crown' }} size={24} color={colors.gold} />
           <Text style={[styles.name, { flex: 1 }]}>Zirvedesin</Text>
         </View>
       )}

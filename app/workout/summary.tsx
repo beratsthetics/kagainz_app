@@ -20,6 +20,7 @@ import { exerciseDelta, isWorking, previousSession } from '@/lib/workoutMath';
 import { useWorkouts, workoutMeta } from '@/lib/workouts';
 import { locale, tx } from '@/lib/i18n';
 import { useTrack } from '@/lib/analytics';
+import { userError } from '@/lib/userError';
 
 export default function SummaryScreen() {
   const colors = useColors();
@@ -78,7 +79,7 @@ export default function SummaryScreen() {
       : tx('{0} bitti: {1} set, {2} kg{3}', [meta.title, meta.sets, meta.volume.toLocaleString(locale()), prs]);
     const { error: err } = await supabase.from('messages').insert({ room_id: room, user_id: session.user.id, body, kind: 'workout', meta });
     setSharing(false);
-    if (err) return setError(err.message);
+    if (err) return setError(userError(err.message));
     bump('posts');
     setShared(true);
   }
@@ -224,7 +225,7 @@ export default function SummaryScreen() {
             </>
           ) : (
             <>
-              <Body muted style={{ fontSize: 13.5 }}>
+              <Body muted style={{ fontSize: 14 }}>
                 {join?.hint}
               </Body>
               <Button title={join?.title ?? ''} variant="outline" onPress={() => join && router.push(join.href)} />

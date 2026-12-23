@@ -72,7 +72,7 @@ export function EntrySheet({
       <Button title="Kaydet" onPress={() => onSave({ ...next, meal, base })} />
       <Row gap={spacing.sm}>
         {[
-          { label: favorite ? 'Favoride' : 'Favorilere ekle', icon: favorite ? ('star' as const) : ('star_outline' as const), ios: favorite ? ('star.fill' as const) : ('star' as const), color: favorite ? colors.fat : colors.text, onPress: onFavorite },
+          { label: favorite ? 'Favoride' : 'Favorilere ekle', icon: favorite ? ('star' as const) : ('star_outline' as const), ios: favorite ? ('star.fill' as const) : ('star' as const), color: favorite ? colors.gold : colors.text, onPress: onFavorite },
           { label: 'Sil', icon: 'delete' as const, ios: 'trash' as const, color: colors.danger, onPress: onDelete },
         ].map((a) => (
           <PressScale

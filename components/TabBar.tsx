@@ -6,6 +6,7 @@ import { QuickAdd } from '@/components/QuickAdd';
 import { Text } from '@/components/T';
 import { Icon, tap } from '@/components/ui';
 import { translate } from '@/lib/i18n';
+import { tourTarget } from '@/lib/tour';
 import { useUnread } from '@/lib/unread';
 import { fonts } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -33,6 +34,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             return (
               <Pressable
                 key={route.key}
+                ref={tourTarget(route.name, press)}
                 onPress={press}
                 onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
                 accessibilityRole="tab"
@@ -60,6 +62,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           })}
         </View>
         <Pressable
+          ref={tourTarget('plus', () => setQuick(true))}
           onPress={() => {
             tap();
             setQuick(true);
@@ -97,7 +100,7 @@ const useStyles = makeStyles((colors) => ({
   tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
   pill: { width: 44, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.primary },
-  label: { fontFamily: fonts.bodyBold, fontSize: 11 },
+  label: { fontFamily: fonts.bodyBold, fontSize: 10 },
   // Topluluk sekmesinde okunmamış chat mesajı sayısı.
   badge: {
     position: 'absolute',

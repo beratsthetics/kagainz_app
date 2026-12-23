@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { isSupabaseConfigured, supabase } from './supabase';
+import { userError } from '@/lib/userError';
 
 export const REPORT_REASONS = [
   ['spam', 'Spam veya reklam'],
@@ -16,7 +17,7 @@ export type ReportReason = (typeof REPORT_REASONS)[number][0];
 export function moderationError(message: string) {
   if (message.includes('duplicate key') && message.includes('reports')) return 'Bu kişiyi zaten şikayet ettin. Koç inceleyecek.';
   if (message.includes('duplicate key') && message.includes('blocks')) return null;
-  return message;
+  return userError(message);
 }
 
 export async function reportUser(me: string, target: string, reason: ReportReason) {

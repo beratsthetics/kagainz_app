@@ -1,5 +1,6 @@
 import { readItem, writeItem } from './store';
 import { supabase } from './supabase';
+import { userError } from '@/lib/userError';
 
 // Influencer kodu (0014). Linkten ya da kayıt formundan gelen kod cihazda bekler, girişten sonra hesaba yazılır.
 const KEY = 'device:ref';
@@ -38,6 +39,6 @@ export type Redeemed = { kind: 'ref'; name: string; bonus_days: number } | { kin
 // Influencer kodu ya da arkadaşın kullanıcı adı; sunucu hangisi olduğuna kendisi bakar.
 export async function redeemCode(code: string): Promise<{ data?: Redeemed; error?: string }> {
   const { data, error } = await supabase.rpc('redeem_code', { code });
-  if (error) return { error: /redeem_code|schema cache/.test(error.message) ? "Sunucu güncel değil: 0014 SQL dosyasını Supabase'de çalıştır." : error.message };
+  if (error) return { error: userError(error.message) };
   return { data: data as Redeemed };
 }

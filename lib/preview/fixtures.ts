@@ -36,10 +36,13 @@ const wantActiveWorkout = params.get('previewWorkout') === '1';
 // ?previewRole=coach: koç hesabı (koç paneli ekranları için).
 const myRole = params.get('previewRole') === 'coach' ? 'coach' : 'member';
 
+// ?previewNew=1: kayıt sorularını az önce bitirmiş, henüz hiç kaydı olmayan üye (ilk giriş turu için).
+const isNew = params.get('previewNew') === '1';
+
 // ---- Kişiler ----
 export const people = [
-  { id: ME, username: 'berat', tier: myTier, role: myRole, xp: 4820, avatar_url: null, created_at: iso(120) },
-  { id: 'u-2', username: 'mert.lifts', tier: 'plus', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
+  { id: ME, username: 'berat', tier: myTier, role: myRole, xp: isNew ? 0 : 4820, avatar_url: null, created_at: isNew ? minsAgo(5) : iso(120) },
+  { id: 'u-2', username: 'mert.lifts', tier: 'plus', store_tier: 'plus', coach_tier: 'pro', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
   { id: 'u-3', username: 'elif_fit', tier: 'pro', role: 'member', xp: 3950, avatar_url: null, created_at: iso(90) },
   { id: 'u-4', username: 'coach.kaan', tier: 'max', role: 'coach', xp: 12400, avatar_url: null, created_at: iso(400) },
   { id: 'u-5', username: 'zeynep.run', tier: 'free', role: 'member', xp: 1880, avatar_url: null, created_at: iso(40) },
@@ -122,6 +125,16 @@ export function activeWorkout() {
 }
 
 export function localSeed(): Record<string, unknown> {
+  if (isNew)
+    return {
+      'device:lang': 'tr',
+      'device:owner': ME,
+      'device:onboarded': true,
+      onboarded: true,
+      body: { sex: 'male', age: 27, heightCm: 180, weightKg: 82, activity: 'moderate', goal: 'cut', targetKg: 76 },
+      goals: { kcal: 2300, protein: 165, fat: 70, carb: 245 },
+      weights: [{ day: dayKey(), kg: 82 }],
+    };
   const seed: Record<string, unknown> = {
     'device:lang': 'tr',
     'device:owner': ME,
@@ -236,6 +249,7 @@ const checkins = [
 
 export function previewTables(): Record<string, Record<string, unknown>[]> {
   const all = tables();
+  if (isNew) for (const t of ['notifications', 'league_status', 'checkins']) all[t] = [];
   for (const t of emptyTables) all[t] = [];
   return all;
 }
@@ -296,6 +310,7 @@ const league = people
   .map((r, i) => ({ ...r, rank: i + 1 }));
 
 export function previewRpc(name: string, args?: Record<string, unknown>): unknown {
+  if (isNew && ['my_league', 'my_duels', 'my_week_points'].includes(name)) return [];
   switch (name) {
     case 'room_previews':
       return [

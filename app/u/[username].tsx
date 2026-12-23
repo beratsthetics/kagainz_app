@@ -10,7 +10,7 @@ import { AthleteSections } from '@/components/AthleteSections';
 import { VersusCard } from '@/components/VersusCard';
 import { TrophyShelf } from '@/components/TrophyShelf';
 import { Avatar, Body, Button, Card, EmptyState, ErrorState, Icon, Label, PressScale, Reveal, Row, Screen, SectionHeader, Sheet, SkeletonList, Tag, TierBadge } from '@/components/ui';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { fonts, radius, readable, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useProgress } from '@/lib/progress';
 import { REPORT_REASONS, reportUser, setBlocked, useIsBlocked, type ReportReason } from '@/lib/moderation';
@@ -158,7 +158,7 @@ export default function UserProfile() {
                 </Tag>
               )}
               {division != null && (
-                <Tag color={DIVISION_COLORS[division]} bg={`${DIVISION_COLORS[division]}22`}>
+                <Tag color={readable(DIVISION_COLORS[division], colors)} bg={`${DIVISION_COLORS[division]}22`}>
                   {tx('{0} lig', [tx(DIVISIONS[division])])}
                 </Tag>
               )}
@@ -192,7 +192,7 @@ export default function UserProfile() {
             <Stat label="Antrenman" value={shown ? compact(shown.workouts, lang) : '–'} />
             <Stat label="Takipçi" value={compact(profile.followers, lang)} />
             <Stat label="Takip" value={compact(profile.following, lang)} />
-            <Stat label="Haftalık puan" value={shown ? compact(shown.week_points, lang) : '–'} />
+            <Stat label="Hafta puanı" value={shown ? compact(shown.week_points, lang) : '–'} />
           </Row>
         </Card>
       </Reveal>
@@ -201,7 +201,7 @@ export default function UserProfile() {
 
       <AthleteSections stats={stats} error={statsError} self={self} />
 
-      <Reveal index={5}>
+      <Reveal index={5} style={{ gap: spacing.sm }}>
         <SectionHeader title="Rozetler" />
         <Card>
           <LevelMedals xp={xp} size={44} />
@@ -276,7 +276,7 @@ function Stat({ label, value }: { label: string; value: string }) {
       <Text raw style={{ fontFamily: fonts.display, fontSize: 22, color: colors.text }}>
         {value}
       </Text>
-      <Label>{label}</Label>
+      <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted }}>{label}</Text>
     </View>
   );
 }

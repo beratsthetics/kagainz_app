@@ -17,11 +17,12 @@ export function Group({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-export function LinkRow({ icon, label, href, last, sub, locked }: { icon: IconName; label: string; href: Href; last?: boolean; sub?: string; locked?: boolean }) {
+// href yerine onPress verilirse satır sayfa açmak yerine o işi yapar.
+export function LinkRow({ icon, label, last, sub, locked, ...to }: { icon: IconName; label: string; last?: boolean; sub?: string; locked?: boolean } & ({ href: Href } | { onPress: () => void })) {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <PressScale onPress={() => router.push(href)} style={[styles.linkRow, !last && styles.linkBorder]}>
+    <PressScale onPress={() => ('href' in to ? router.push(to.href) : to.onPress())} style={[styles.linkRow, !last && styles.linkBorder]}>
       <Icon name={icon} size={18} color={colors.accentBright} />
       <View style={{ flex: 1 }}>
         <Text style={styles.linkText}>{label}</Text>

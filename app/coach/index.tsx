@@ -8,11 +8,12 @@ import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { CHECKIN_SELECT, fmt, weekTitle, type Checkin } from '@/lib/checkins';
 import { FORM_CHECK_SELECT, formCheckTitle, type FormCheck } from '@/lib/formcheck';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
 import { REPORT_REASONS } from '@/lib/moderation';
+import { userError } from '@/lib/userError';
 
 type Tab = 'forms' | 'checkins' | 'reports' | 'members';
 type Report = {
@@ -64,7 +65,7 @@ export default function CoachPanel() {
       .then(({ data }) => setReports((data ?? []) as unknown as Report[]));
     supabase
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE)
       .not('username', 'is', null)
       .order('created_at', { ascending: false })
       .limit(500)
@@ -95,7 +96,7 @@ export default function CoachPanel() {
     if (what === 'mute' && r.reported_user_id) res = await supabase.rpc('mute_user', { target: r.reported_user_id, minutes: 60 * 24 });
     if (!res.error) res = await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
     setBusyReport(null);
-    if (res.error) return setReportError(res.error.message);
+    if (res.error) return setReportError(userError(res.error.message));
     setReports((prev) => prev?.filter((x) => x.id !== r.id) ?? null);
   }
 
@@ -126,7 +127,7 @@ export default function CoachPanel() {
 
       <Reveal index={1}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
-          <Kpi tab="forms" active={tab} onPress={setTab} icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} label="Bekleyen form" value={pending.length} color={colors.fat} />
+          <Kpi tab="forms" active={tab} onPress={setTab} icon={{ ios: 'figure.stand', android: 'accessibility_new', web: 'accessibility_new' }} label="Bekleyen form" value={pending.length} color={colors.gold} />
           <Kpi tab="checkins" active={tab} onPress={setTab} icon={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} label="Bekleyen check-in" value={waitingCheckins} color={colors.success} />
           <Kpi tab="reports" active={tab} onPress={setTab} icon={{ ios: 'exclamationmark.shield.fill', android: 'report', web: 'report' }} label="Açık şikayet" value={reports?.length ?? 0} color={colors.danger} />
           <Kpi
@@ -138,7 +139,6 @@ export default function CoachPanel() {
             value={members?.length ?? 0}
             sub={tx('{0} ücretli', [paid])}
             color="#2DD4BF"
-            wide
           />
         </View>
       </Reveal>
@@ -148,7 +148,7 @@ export default function CoachPanel() {
           <Shortcut
             icon={{ ios: 'list.bullet.rectangle.fill', android: 'view_list', web: 'view_list' }}
             title="Şablonlar"
-            sub="3-6 günlük programlar"
+            sub="Hazır programlar"
             onPress={() => router.push('/coach/templates')}
           />
           <Shortcut
@@ -199,7 +199,7 @@ export default function CoachPanel() {
                     </Mono>
                   </View>
                   {f.status === 'pending' ? (
-                    <Tag color={colors.fat} bg={colors.surfaceHigh}>
+                    <Tag color={colors.gold} bg={colors.surfaceHigh}>
                       Bekliyor
                     </Tag>
                   ) : (
@@ -233,7 +233,7 @@ export default function CoachPanel() {
                       Bitti
                     </Tag>
                   ) : (
-                    <Tag color={colors.fat} bg={colors.surfaceHigh}>
+                    <Tag color={colors.gold} bg={colors.surfaceHigh}>
                       Bekliyor
                     </Tag>
                   )}
@@ -287,7 +287,7 @@ export default function CoachPanel() {
                     <Avatar name={m.username} path={m.avatar_url} size={32} />
                     <Text style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{m.username}</Text>
                     {m.role === 'coach' && (
-                      <Tag color={colors.primaryText} bg={colors.fat}>
+                      <Tag color={colors.primaryText} bg={colors.gold}>
                         Koç
                       </Tag>
                     )}
@@ -313,7 +313,6 @@ function Kpi({
   value,
   sub,
   color,
-  wide,
 }: {
   tab: Tab;
   active: Tab;
@@ -323,12 +322,11 @@ function Kpi({
   value: number;
   sub?: string;
   color: string;
-  wide?: boolean;
 }) {
   const colors = useColors();
   const on = tab === active;
   return (
-    <View style={{ width: wide ? '100%' : '46%', flexGrow: 1 }}>
+    <View style={{ flexBasis: '46%', flexGrow: 1 }}>
       <PressScale onPress={() => onPress(tab)}>
       <Card style={[{ gap: spacing.sm, padding: spacing.md }, on && { borderColor: color, backgroundColor: `${color}12` }]}>
         <Row style={{ justifyContent: 'space-between' }}>

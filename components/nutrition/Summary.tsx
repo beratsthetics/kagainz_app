@@ -36,7 +36,7 @@ export function Summary({ totals, goals, past }: { totals: Macros; goals: Macros
                   <Text numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, flexShrink: 1 }}>
                     {r.label}
                   </Text>
-                  <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text }}>
+                  <Text raw numberOfLines={1} style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.text }}>
                     {past ? `${n(r.eaten)} g` : rest < 0 ? tx('+{0} g', [-rest]) : tx('{0} g kaldı', [rest])}
                   </Text>
                 </Row>

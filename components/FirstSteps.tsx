@@ -138,5 +138,5 @@ const useStyles = makeStyles((colors) => ({
   },
   stepTitle: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.text },
   stepDone: { color: colors.textDim, textDecorationLine: 'line-through' },
-  hint: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  hint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 },
 }));

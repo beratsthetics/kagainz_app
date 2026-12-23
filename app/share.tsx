@@ -21,6 +21,7 @@ import { translate } from '@/lib/i18n';
 import { bandOf, levelOf, shownXp } from '@/lib/levels';
 import { nextMilestone, recentDays } from '@/lib/shareStreak';
 import { track } from '@/lib/analytics';
+import { userError } from '@/lib/userError';
 
 // Hikâye kartı: kind=day (bugün), kind=streak (seri), kind=workout&id=..., kind=week&offset=0|-1, kind=league&division&rank&points&result.
 export default function ShareScreen() {
@@ -114,7 +115,7 @@ export default function ShareScreen() {
       if (!(await Sharing.isAvailableAsync())) throw new Error('Bu cihazda paylaşım kullanılamıyor.');
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Hikâyende paylaş' });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Görsel oluşturulamadı.');
+      setError(userError(e instanceof Error ? e.message : null, 'Görsel oluşturulamadı.'));
     } finally {
       setBusy(false);
     }

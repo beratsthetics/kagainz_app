@@ -42,7 +42,7 @@ export function WaterTracker() {
   const glasses = Math.max(waterGoal, water);
   // Bardaklar ve + düğmesi tek satıra sığsın diye bardak genişliği satıra göre küçülür.
   const [rowWidth, setRowWidth] = useState(0);
-  const glassWidth = rowWidth ? Math.max(18, Math.min(26, Math.floor((rowWidth - 34 - 6 * glasses) / glasses))) : 26;
+  const glassWidth = rowWidth ? Math.max(18, Math.min(26, Math.floor((rowWidth - 34 - 8 * glasses) / glasses))) : 26;
   return (
     <View style={{ gap: spacing.sm }}>
       <Row style={{ justifyContent: 'space-between' }}>

@@ -286,11 +286,11 @@ function Delta({ label, unit, a, b }: { label: string; unit: string; a: number |
   if (a == null || b == null) return null;
   const d = Math.round((b - a) * 10) / 10;
   return (
-    <View style={{ minWidth: '30%', flexGrow: 1, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
+    <View style={{ flexBasis: '30%', flexGrow: 1, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
       <Label>{label}</Label>
       <Text style={{ fontFamily: fonts.display, fontSize: 20, color: colors.text }}>
-        {d > 0 ? '+' : ''}
-        {fmt(d)} {unit}
+        {d > 0 ? '+' : d < 0 ? '−' : ''}
+        {fmt(Math.abs(d))} {unit}
       </Text>
       <Mono style={{ fontSize: 11, color: colors.textMuted }}>
         {fmt(a)} → {fmt(b)}

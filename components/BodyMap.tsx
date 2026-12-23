@@ -85,7 +85,7 @@ export function BodyMap({
       [...rank].map(([slug, v]) => [
         slug,
         // Az çalışan kas mavi, çok çalışan kas turuncu.
-        heat ? (v > 0.66 ? c.fat : v > 0.33 ? c.accentBright : c.accent) : v === 2 ? c.accentBright : `${c.accent}AA`,
+        heat ? (v > 0.66 ? c.gold : v > 0.33 ? c.accentBright : c.accent) : v === 2 ? c.accentBright : `${c.accent}AA`,
       ]),
     );
   }
@@ -105,16 +105,34 @@ export function BodyMap({
   const label = (text: string) =>
     labels && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: c.textMuted }}>{text}</Text>;
 
+  const legend = [
+    { text: 'Az', color: c.accent },
+    { text: 'Orta', color: c.accentBright },
+    { text: 'Çok', color: c.gold },
+  ];
+
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
-      <View style={{ alignItems: 'center' }}>
-        {figure(bodyFront, colors(FRONT), '0 0 724 1448')}
-        {label('Ön')}
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+        <View style={{ alignItems: 'center' }}>
+          {figure(bodyFront, colors(FRONT), '0 0 724 1448')}
+          {label('Ön')}
+        </View>
+        <View style={{ alignItems: 'center' }}>
+          {figure(bodyBack, colors(BACK), '724 0 724 1448')}
+          {label('Arka')}
+        </View>
       </View>
-      <View style={{ alignItems: 'center' }}>
-        {figure(bodyBack, colors(BACK), '724 0 724 1448')}
-        {label('Arka')}
-      </View>
+      {heat && labels && (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+          {legend.map((l) => (
+            <View key={l.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: l.color }} />
+              <Text style={{ fontFamily: fonts.body, fontSize: 11, color: c.textMuted }}>{l.text}</Text>
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

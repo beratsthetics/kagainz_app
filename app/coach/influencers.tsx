@@ -10,6 +10,7 @@ import { refLink, toCode } from '@/lib/refcode';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { tx } from '@/lib/i18n';
+import { userError } from '@/lib/userError';
 
 type RefStat = {
   code: string;
@@ -41,7 +42,7 @@ export default function InfluencersScreen() {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc('ref_stats');
     if (err) {
-      setError(/ref_stats|schema cache/.test(err.message) ? "Sunucu güncel değil: 0014 SQL dosyasını Supabase'de çalıştır." : err.message);
+      setError(userError(err.message));
       return setRows([]);
     }
     setRows((data ?? []) as RefStat[]);
@@ -61,7 +62,7 @@ export default function InfluencersScreen() {
     setError(null);
     const { error: err } = await supabase.from('ref_codes').insert({ code, name: name.trim(), bonus_days: Number(bonus) });
     setBusy(false);
-    if (err) return setError(err.code === '23505' ? 'Bu kod zaten var.' : err.message);
+    if (err) return setError(err.code === '23505' ? 'Bu kod zaten var.' : userError(err.message));
     setName('');
     setCode('');
     setCodeEdited(false);
@@ -70,7 +71,7 @@ export default function InfluencersScreen() {
 
   async function toggle(row: RefStat) {
     const { error: err } = await supabase.from('ref_codes').update({ active: !row.active }).eq('code', row.code);
-    if (err) return setError(err.message);
+    if (err) return setError(userError(err.message));
     load();
   }
 

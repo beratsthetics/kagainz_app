@@ -208,7 +208,7 @@ function ExerciseCard({ index }: { index: number }) {
       {(linkedNext || linkedPrev) && (
         <Row gap={6}>
           <Icon name={{ ios: 'link', android: 'link', web: 'link' }} size={14} color={colors.accentBright} />
-          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.accentBright }}>
+          <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>
             {linkedNext ? 'Süperset: setten sonra sıradaki harekete geç' : 'Süperset: bu setten sonra dinlen'}
           </Text>
         </Row>
@@ -224,7 +224,7 @@ function ExerciseCard({ index }: { index: number }) {
         </PressScale>
         <PressScale flex onPress={() => router.push(`/exercise/${e.exerciseId}`)}>
           <Row gap={6}>
-            <Heading style={{ fontSize: 19, flexShrink: 1 }}>{ex?.trName ?? e.exerciseId}</Heading>
+            <Heading style={{ fontSize: 18, flexShrink: 1 }}>{ex?.trName ?? e.exerciseId}</Heading>
             {complete && <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} color={colors.success} />}
           </Row>
           <Mono style={{ color: colors.textMuted, fontSize: 12 }}>
@@ -300,7 +300,7 @@ function ExerciseCard({ index }: { index: number }) {
           <Row key={si} style={[styles.setRow, s.done && { backgroundColor: colors.successSoft }, missing === si && { borderWidth: 1, borderColor: colors.danger }]}>
             <PressScale onPress={() => setEdit(si)} style={[styles.setBadge, s.done && { backgroundColor: colors.success + '33' }]}>
               <Text raw style={[styles.setIndex, s.type && { color: s.type === 'warmup' ? colors.textMuted : colors.accentBright }]}>{marks[si]}</Text>
-              {s.rpe != null && <Text raw style={{ fontFamily: fonts.mono, fontSize: 9.5, color: colors.textMuted }}>@{s.rpe}</Text>}
+              {s.rpe != null && <Text raw style={{ fontFamily: fonts.mono, fontSize: 11, color: colors.textMuted }}>@{s.rpe}</Text>}
             </PressScale>
             {s.done && isRecordSet(s, rec) ? (
               <Text style={[styles.prev, { fontFamily: fonts.bodyBold, color: colors.accentBright }]}>Yeni rekor</Text>
@@ -329,7 +329,7 @@ function ExerciseCard({ index }: { index: number }) {
           </Row>
         );
       })}
-      {missing != null && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger, textAlign: 'center' }}>{kind === 'load' ? "Önce kilo ve tekrarı yaz, sonra ✓'ye bas." : kind === 'time' ? "Önce süreyi yaz, sonra ✓'ye bas." : "Önce tekrarı yaz, sonra ✓'ye bas."}</Text>}
+      {missing != null && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger, textAlign: 'center' }}>{kind === 'load' ? "Önce kilo ve tekrarı yaz, sonra ✓'ye bas." : kind === 'time' ? "Önce süreyi yaz, sonra ✓'ye bas." : "Önce tekrarı yaz, sonra ✓'ye bas."}</Text>}
       <Row style={{ justifyContent: 'space-around' }}>
         <PressScale onPress={() => w.addSet(index)} style={styles.addSet}>
           <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={14} color={colors.textMuted} />
@@ -600,9 +600,9 @@ function RestBar() {
               value={rest ? left / rest.total : 0}
               size={260}
               stroke={18}
-              color={colors.fat}
+              color={colors.gold}
               gradient={secs <= 3 ? undefined : [colors.accent, colors.water]}>
-              <Text style={[styles.restBig, { color: secs <= 3 ? colors.fat : colors.text }]}>{fmt(secs)}</Text>
+              <Text style={[styles.restBig, { color: secs <= 3 ? colors.gold : colors.text }]}>{fmt(secs)}</Text>
               <Text raw style={styles.restTotal}>{`/ ${fmt(rest?.total ?? 0)}`}</Text>
             </Ring>
             {upText ? (
@@ -641,7 +641,7 @@ function RestBar() {
               <Chip label="Geç" onPress={stopRest} />
             </Row>
           </Row>
-          <ProgressBar value={left / rest.total} color={secs <= 3 ? colors.fat : colors.accent} height={6} />
+          <ProgressBar value={left / rest.total} color={secs <= 3 ? colors.gold : colors.accent} height={6} />
           {upText ? <Text raw numberOfLines={1} style={styles.restHint}>{tx('Sıradaki: {0}', [upText])}</Text> : null}
         </>
       ) : (
@@ -691,11 +691,11 @@ const useStyles = makeStyles((colors) => ({
   },
   clock: { fontFamily: fonts.mono, fontSize: 20, color: colors.text, marginTop: 4 },
   finish: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: colors.success },
-  finishText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#08090B' },
+  finishText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primaryText },
   ringNum: { fontFamily: fonts.display, fontSize: 16, lineHeight: 22, color: colors.text },
-  ringSub: { fontFamily: fonts.body, fontSize: 10.5, color: colors.textMuted },
+  ringSub: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
   chip: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  statLabel: { fontFamily: fonts.body, fontSize: 11.5, color: colors.textMuted },
+  statLabel: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   tip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.sheen },
   setBadge: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sheen },
   headRow: { gap: spacing.sm, paddingHorizontal: 8 },

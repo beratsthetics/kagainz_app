@@ -125,14 +125,12 @@ function Result({ food, onPress }: { food: FoodResult; onPress: () => void }) {
             <Tag color={colors.textMuted} bg={colors.surfaceAlt}>{food.brand}</Tag>
           </Row>
         ) : null}
-        <Mono style={{ fontSize: 12, color: colors.textMuted }}>
-          <Text style={{ color: colors.protein }}>{tx('Protein')} {dec(food.per100g.protein)} g</Text> · <Text style={{ color: colors.carb }}>{tx('Karbonhidrat')} {dec(food.per100g.carb)} g</Text> ·{' '}
-          <Text style={{ color: colors.fat }}>{tx('Yağ')} {dec(food.per100g.fat)} g</Text>
-        </Mono>
+        {/* Karbonhidrat ve yağ satıra sığmayıp ikinciye taşıyordu; dokununca açılan pencerede hepsi var. */}
+        <Mono style={{ fontSize: 12, color: colors.textMuted }}>{tx('Protein {0} g', [dec(food.per100g.protein)])}</Mono>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Mono>{food.per100g.kcal}</Mono>
-        <Mono style={{ fontSize: 11, color: colors.textDim }}>kcal/100g</Mono>
+        <Mono>{tx('{0} kcal', [food.per100g.kcal])}</Mono>
+        <Mono style={{ fontSize: 11, color: colors.textDim }}>{tx('100 g')}</Mono>
       </View>
       <Icon name={{ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }} size={24} color={colors.accentBright} />
     </PressScale>

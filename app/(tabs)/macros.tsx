@@ -130,15 +130,7 @@ function MacroCalculator() {
       <Reveal index={0}>
         <ScreenHeader
           title="Beslenme"
-          right={
-            <Row gap={spacing.sm}>
-              <PressScale onPress={() => router.push('/goals')} style={styles.goalBtn}>
-                <Icon name={{ ios: 'target', android: 'my_location', web: 'my_location' }} size={16} color={colors.accentBright} />
-                <Text style={styles.goalBtnText}>Hedef</Text>
-              </PressScale>
-              <ProfileButton />
-            </Row>
-          }
+          right={<ProfileButton />}
         />
       </Reveal>
 
@@ -151,8 +143,6 @@ function MacroCalculator() {
           <Text style={styles.link}>Bugüne dön</Text>
         </PressScale>
       )}
-
-      {adaptive.proposal && !past && <TargetUpdate {...adaptive} proposal={adaptive.proposal} />}
 
       <Reveal index={1}>
         <Summary totals={dayTotals} goals={goals} past={past} />
@@ -187,17 +177,6 @@ function MacroCalculator() {
           </Row>
         </View>
       </Reveal>
-
-      {text.trim().length === 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-          {previous.length > 0 && copied !== day && (
-            <Chip label={tx(past ? 'Önceki günü kopyala ({0})' : 'Dünü kopyala ({0})', [previous.length])} onPress={copyPrevious} />
-          )}
-          {QUICK.map((q) => (
-            <Chip key={q} label={`+ ${tx(q)}`} onPress={() => addQuick(tx(q))} />
-          ))}
-        </ScrollView>
-      )}
 
       {text.trim().length > 0 && (
         <View style={{ gap: spacing.xs }}>
@@ -280,6 +259,9 @@ function MacroCalculator() {
             <Chip label="Son yenenler" active={tab === 'recent'} onPress={() => setShelf('recent')} />
             <Chip label={tx('Favoriler{0}', [favorites.length ? ` · ${favorites.length}` : ''])} active={tab === 'favorites'} onPress={() => setShelf('favorites')} />
             <Chip label="Öğünlerim" active={tab === 'meals'} onPress={() => setShelf('meals')} />
+            {previous.length > 0 && copied !== day && (
+              <Chip label={tx(past ? 'Önceki günü kopyala ({0})' : 'Dünü kopyala ({0})', [previous.length])} onPress={copyPrevious} />
+            )}
             <Chip label="Sadece kalori" onPress={() => setKcalOpen(true)} />
           </ScrollView>
           {tab === 'meals'
@@ -300,8 +282,18 @@ function MacroCalculator() {
               {tab === 'favorites' ? 'Günlükteki bir kayda dokunup favorilere ekle, burada dursun.' : 'Eklediklerin burada birikir, sonra tek dokunuşla tekrar eklersin.'}
             </Body>
           )}
+          {/* Henüz kaydı olmayan üyeye başlangıç örnekleri; dokununca kutuya yazılır. */}
+          {tab === 'recent' && recent.length === 0 && (
+            <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+              {QUICK.map((q) => (
+                <Chip key={q} label={`+ ${tx(q)}`} onPress={() => addQuick(tx(q))} />
+              ))}
+            </Row>
+          )}
         </Card>
       )}
+
+      {adaptive.proposal && !past && <TargetUpdate {...adaptive} proposal={adaptive.proposal} />}
 
       {deleted && (
         <PressScale
@@ -476,16 +468,6 @@ const useStyles = makeStyles((colors) => ({
   itemSub: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   ringKcal: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: colors.text },
   link: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
-  goalBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.accentSoft,
-  },
-  goalBtnText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', gap: 4, marginTop: spacing.xs },
   line: {
     gap: spacing.md,

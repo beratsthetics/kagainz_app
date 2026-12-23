@@ -11,6 +11,7 @@ import { forgetRef, pendingRef, redeemCode } from './refcode';
 import { attachUser } from './store';
 import { isSupabaseConfigured, supabase } from './supabase';
 import type { Tier } from './tiers';
+import { userError } from '@/lib/userError';
 
 export type Role = 'member' | 'coach' | 'moderator';
 export type Profile = {
@@ -79,7 +80,7 @@ function passwordError(message: string) {
   if (m.includes('already registered')) return 'Bu e-postayla zaten hesap var. "Giriş yap"ı seç.';
   if (m.includes('password')) return 'Şifre en az 6 karakter olmalı.';
   if (m.includes('rate limit')) return 'Çok fazla deneme yaptın, biraz sonra tekrar dene.';
-  return message;
+  return userError(message);
 }
 
 // "0532 123 45 67" veya "532..." -> "+905321234567"
@@ -111,8 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) return setProfile(null);
-    // select('*'): yeni sütunlar (role, muted_until) veritabanına eklenmeden önce de çalışsın.
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    // Üyenin kendi gizli alanları (hediye süresi, susturma) yalnız my_profile ile gelir (0062); kurulmadıysa tablodan okunur.
+    const own = await supabase.rpc('my_profile');
+    const data = (own.data as Profile[] | null)?.[0] ?? (await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()).data;
     setProfile((data as Profile | null) ?? { id: userId, username: null, tier: 'free' });
   }, []);
 
@@ -166,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : method === 'phone'
             ? await supabase.auth.signInWithOtp({ phone: t })
             : await supabase.auth.updateUser({ phone: t });
-      return error?.message ?? null;
+      return error ? userError(error.message) : null;
     },
     async verifyCode(method, target, code) {
       const t = formatTarget(method, target);
@@ -175,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? await supabase.auth.verifyOtp({ email: t, token: code, type: 'email' })
           : await supabase.auth.verifyOtp({ phone: t, token: code, type: method === 'phone' ? 'sms' : 'phone_change' });
       if (!error && method === 'link_phone') await supabase.auth.refreshSession();
-      return error?.message ?? null;
+      return error ? userError(error.message) : null;
     },
     async passwordAuth(mode, email, password) {
       const e = email.trim().toLowerCase();
@@ -199,7 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         provider: 'google',
         options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },
       });
-      if (error) return error.message;
+      if (error) return userError(error.message);
       if (Platform.OS === 'web' || !data.url) return null;
 
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
@@ -208,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const code = new URL(result.url).searchParams.get('code');
       if (!code) return 'Google girişi tamamlanamadı.';
       const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-      return exchangeError?.message ?? null;
+      return exchangeError ? userError(exchangeError.message) : null;
     },
     async signInWithApple() {
       try {
@@ -220,17 +222,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (!cred.identityToken) return 'Apple girişi tamamlanamadı.';
         const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken });
-        return error?.message ?? null;
+        return error ? userError(error.message) : null;
       } catch (e) {
         const err = e as { code?: string; message?: string };
         if (err.code === 'ERR_REQUEST_CANCELED') return 'cancelled';
-        return err.message ?? 'Apple girişi tamamlanamadı.';
+        return userError(err.message, 'Apple girişi tamamlanamadı.');
       }
     },
     async setUsername(username) {
       if (!session) return 'Önce giriş yapmalısın.';
       const { error } = await supabase.from('profiles').update({ username }).eq('id', session.user.id);
-      if (error) return error.code === '23505' ? 'Bu kullanıcı adı alınmış.' : error.message;
+      if (error) return error.code === '23505' ? 'Bu kullanıcı adı alınmış.' : userError(error.message);
       await loadProfile(session.user.id);
       return null;
     },
@@ -253,7 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const reply = (fnError as { context?: Response } | null)?.context;
       if (reply instanceof Response && reply.status !== 404) {
         const body = (await reply.json().catch(() => null)) as { error?: string } | null;
-        return body?.error ?? fnError!.message;
+        return userError(body?.error ?? fnError!.message);
       }
       // Fotoğraflar önce silinir; hesap gidince klasöre erişim kalmaz.
       for (const bucket of ['avatars', 'checkins', 'form-checks']) {
@@ -267,7 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (data?.length) await supabase.storage.from('chat').remove(data.map((f) => `${room.name}/${uid}/${f.name}`));
       }
       const { error } = await supabase.rpc('delete_my_account');
-      if (error) return /delete_my_account|schema cache/.test(error.message) ? "Sunucu güncel değil: 0012 SQL dosyasını Supabase'de çalıştır." : error.message;
+      if (error) return userError(error.message);
       leaveForSignOut();
       await supabase.auth.signOut();
       return null;

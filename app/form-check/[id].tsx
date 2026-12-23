@@ -12,9 +12,10 @@ import { useAuth } from '@/lib/auth';
 import { exerciseById } from '@/lib/exercises';
 import { FORM_CHECK_SELECT, formatClock, formCheckTitle, POSES, type FormCheck, type FormComment } from '@/lib/formcheck';
 import { useSignedUrl } from '@/lib/media';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
+import { userError } from '@/lib/userError';
 
 export default function FormCheckDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,7 +27,7 @@ export default function FormCheckDetail() {
   const loadComments = useCallback(() => {
     supabase
       .from('form_check_comments')
-      .select('id, form_check_id, author_id, body, at_seconds, created_at, profiles:profiles!form_check_comments_author_id_fkey(*)')
+      .select(`id, form_check_id, author_id, body, at_seconds, created_at, profiles:profiles!form_check_comments_author_id_fkey(${PUBLIC_PROFILE})`)
       .eq('form_check_id', id)
       .order('at_seconds', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: true })
@@ -119,7 +120,7 @@ function Detail({
       .from('form_check_comments')
       .insert({ form_check_id: check.id, author_id: session.user.id, body, at_seconds: at });
     setSending(false);
-    if (err) return setError(err.message);
+    if (err) return setError(userError(err.message));
     if (isCoach && check.status !== 'reviewed') {
       await supabase.from('form_checks').update({ status: 'reviewed', reviewed_at: new Date().toISOString() }).eq('id', check.id);
       onReviewed();
@@ -180,7 +181,7 @@ function Detail({
                 Yorumlandı
               </Tag>
             ) : (
-              <Tag color={colors.fat} bg={colors.surfaceHigh}>
+              <Tag color={colors.gold} bg={colors.surfaceHigh}>
                 Koç bekleniyor
               </Tag>
             )}
@@ -216,7 +217,7 @@ function Detail({
                     <Row gap={8}>
                       <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>@{c.profiles?.username ?? ''}</Text>
                       {c.profiles?.role === 'coach' && (
-                        <Tag color={colors.primaryText} bg={colors.fat}>
+                        <Tag color={colors.primaryText} bg={colors.gold}>
                           Koç
                         </Tag>
                       )}

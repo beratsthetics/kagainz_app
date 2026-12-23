@@ -8,6 +8,7 @@ import { Body, Button, Hero, Icon, Input, Reveal } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
+import { userError } from '@/lib/userError';
 
 const MIN_PASSWORD = 6;
 
@@ -34,7 +35,7 @@ export default function ResetPasswordScreen() {
     setError(null);
     const { error: err } = await supabase.auth.updateUser({ password });
     setLoading(false);
-    if (err) return setError(/different/i.test(err.message) ? 'Yeni şifre eskisinden farklı olmalı.' : err.message);
+    if (err) return setError(/different/i.test(err.message) ? 'Yeni şifre eskisinden farklı olmalı.' : userError(err.message));
     router.replace('/');
   }
 

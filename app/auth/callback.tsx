@@ -8,6 +8,7 @@ import { spacing } from '@/constants/theme';
 import { nextAfterSignIn } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
+import { userError } from '@/lib/userError';
 
 // Web'de Google girişinden dönülen sayfa: URL'deki kodu oturuma çevirir.
 export default function AuthCallbackScreen() {
@@ -18,7 +19,7 @@ export default function AuthCallbackScreen() {
   useEffect(() => {
     if (!code) return setError('Giriş bilgisi bulunamadı.');
     supabase.auth.exchangeCodeForSession(code).then(async ({ error: err }) => {
-      if (err) return setError(err.message);
+      if (err) return setError(userError(err.message));
       const next = await nextAfterSignIn();
       router.replace(next ?? '/');
     });

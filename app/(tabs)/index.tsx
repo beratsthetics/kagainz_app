@@ -52,9 +52,9 @@ export default function TodayScreen() {
             <Row gap={spacing.xs} style={{ marginTop: 4 }}>
               <TierBadge tier={tier} />
               <StreakPill />
-              {/* Rozetlerin yanında boşta durmasın: tarihle birlikte, ayırıcıyla yazılır ("· 14 Aralık Pazartesi"). */}
+              {/* Rozetlerin yanında kesilmesin diye kısa yazılır ("23 Ara"); günün adı aşağıdaki hafta şeridinde. */}
               <Text raw numberOfLines={1} style={[styles.hello, { flex: 1 }]}>
-                {`· ${new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', weekday: 'long' })}`}
+                {new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
               </Text>
             </Row>
           </View>

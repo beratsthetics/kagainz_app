@@ -35,7 +35,7 @@ import {
 import { BACKDROPS, ChatBackdrop, type BackdropId } from '@/components/ChatBackdrop';
 import { ChatLockSheet, useChatLocks, useUnlockCelebration } from '@/components/ChatLock';
 import { formatMs, VoicePlayer, VoiceRecordButton, voiceMime } from '@/components/Voice';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { fonts, radius, readable, spacing } from '@/constants/theme';
 import { useAuth, useJoinStep } from '@/lib/auth';
 import {
   applyMention,
@@ -57,7 +57,7 @@ import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
 import { useProgress } from '@/lib/progress';
 import { readItem, useStored, writeItem } from '@/lib/store';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
 import { type NotifyMode, refreshUnread, setRoomLocal, useUnread } from '@/lib/unread';
 import { makeStyles, useColors } from '@/lib/theme';
 import type { WorkoutMeta } from '@/lib/workouts';
@@ -65,6 +65,7 @@ import { plausibleMinutes } from '@/lib/duration';
 import { locale, tx } from '@/lib/i18n';
 import { track } from '@/lib/analytics';
 import { plansFor } from '@/lib/routes';
+import { userError } from '@/lib/userError';
 
 type Kind = 'text' | 'meal' | 'workout' | 'activity' | 'photo';
 type Message = {
@@ -95,7 +96,7 @@ type Message = {
 type Reaction = { message_id: number; user_id: string; emoji: string };
 
 // * : 0009 çalışmadan da (ses sütunları yokken) chat açılsın.
-const SELECT = '*, profiles:profiles!messages_user_id_fkey(*)';
+const SELECT = `*, profiles:profiles!messages_user_id_fkey(${PUBLIC_PROFILE})`;
 const PAGE = 50;
 const EMOJIS = ['💪', '🔥', '👏', '❤️', '😂'];
 
@@ -147,6 +148,10 @@ export default function ChatRoomScreen() {
   const channel = channelById(room);
   const writable = !channel || canWriteChannel(channel, tier, staff);
   const [messages, setMessages] = useState<Message[]>([]);
+  const profiles = useRef(new Map<string, NonNullable<Message['profiles']>>());
+  useEffect(() => {
+    for (const m of messages) if (m.profiles) profiles.current.set(m.user_id, m.profiles);
+  }, [messages]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [hiddenForMe, setHiddenForMe] = useState<number[]>([]);
@@ -332,7 +337,9 @@ export default function ChatRoomScreen() {
     const channel = supabase
       .channel(`room:${room}`, { config: { presence: { key: me ?? 'guest' } } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${room}` }, async (p) => {
-        const m = await fetchOne(p.new.id as number);
+        // Yazarı ekranda olan kişiyse profili yeniden istenmez: kalabalık kanalda her mesaj her telefondan bir sorguydu.
+        const known = profiles.current.get(p.new.user_id as string);
+        const m = known ? ({ ...p.new, profiles: known } as Message) : await fetchOne(p.new.id as number);
         if (!m) return;
         upsert(m);
         setTyping((t) => {
@@ -648,7 +655,7 @@ export default function ChatRoomScreen() {
       ({ error: err } = await supabase.rpc('mute_user', { target: m.user_id, minutes: 60 * 24 }));
       if (!err) setNotice(tx('@{0} 24 saat susturuldu.', [m.profiles?.username ?? 'kullanıcı']));
     }
-    if (err) setNotice(err.message);
+    if (err) setNotice(userError(err.message));
   }
 
   async function remove(m: Message, forAll: boolean) {
@@ -763,11 +770,11 @@ export default function ChatRoomScreen() {
           ),
           headerRight: () => (
             <Row gap={spacing.md}>
-              <PressScale onPress={() => setSearchOpen(true)}>
+              <PressScale accessibilityLabel="Mesajlarda ara" onPress={() => setSearchOpen(true)}>
                 <Icon name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={20} color={colors.text} />
               </PressScale>
               {me && (
-                <PressScale onPress={() => setMenuOpen(true)}>
+                <PressScale accessibilityLabel="Bildirim ayarı" onPress={() => setMenuOpen(true)}>
                   <Icon
                     name={
                       notify === 'none'
@@ -788,9 +795,9 @@ export default function ChatRoomScreen() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
           {pinned && (
             <PressScale onPress={() => scrollTo(pinned.id)} style={styles.pinned}>
-              <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={15} color={colors.fat} />
+              <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={15} color={colors.gold} />
               <View style={{ flex: 1 }}>
-                <Label style={{ color: colors.fat }}>Sabitlenmiş</Label>
+                <Label style={{ color: colors.gold }}>Sabitlenmiş</Label>
                 <Text numberOfLines={1} style={styles.pinnedText}>
                   {pinned.body}
                 </Text>
@@ -962,8 +969,8 @@ export default function ChatRoomScreen() {
               )}
               {kind === 'meal' && preview.kcal > 0 && !editing && (
                 <Text raw style={{ fontFamily: fonts.body, color: colors.textMuted, fontSize: 12 }}>
-                  ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>{tx('Protein')} {preview.protein} g</Text> ·{' '}
-                  <Text style={{ color: colors.carb }}>{tx('Karbonhidrat')} {preview.carb} g</Text> · <Text style={{ color: colors.fat }}>{tx('Yağ')} {preview.fat} g</Text>
+                  ≈ {preview.kcal} kcal · <Text style={{ color: readable(colors.protein, colors) }}>{tx('Protein')} {preview.protein} g</Text> ·{' '}
+                  <Text style={{ color: readable(colors.carb, colors) }}>{tx('Karbonhidrat')} {preview.carb} g</Text> · <Text style={{ color: readable(colors.fat, colors) }}>{tx('Yağ')} {preview.fat} g</Text>
                 </Text>
               )}
               <View style={styles.capsule}>
@@ -1224,7 +1231,7 @@ export default function ChatRoomScreen() {
               key={k.kind}
               icon={k.icon}
               label={k.label}
-              tint={k.kind === 'meal' ? colors.carb : k.kind === 'workout' ? colors.accentBright : colors.fat}
+              tint={k.kind === 'meal' ? colors.carb : k.kind === 'workout' ? colors.accentBright : colors.gold}
               onPress={() => {
                 setKind(k.kind);
                 setAddOpen(false);
@@ -1288,14 +1295,11 @@ function ChatSearchSheet({ visible, room, onClose, onPick }: { visible: boolean;
   );
 }
 
-// Supabase hatalarını okunur hale getirir; eksik sütun hatası 0002 SQL'inin çalıştırılmadığını gösterir.
+// Supabase hatalarını okunur hale getirir.
 function describeError(e: unknown) {
   const message = typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : 'Bir hata oldu';
-  if (/column .* does not exist|could not find .* column|schema cache/i.test(message)) {
-    return "Sunucu güncel değil: supabase/migrations klasöründeki son SQL dosyasını Supabase'de çalıştır.";
-  }
   if (/row-level security/i.test(message)) return 'Bu odaya yazma iznin yok. Kullanıcı adı seçtiğinden emin ol.';
-  return message;
+  return userError(message);
 }
 
 // Kilitli düğmenin köşesindeki küçük kilit.
@@ -1476,14 +1480,14 @@ const MessageBubble = memo(function MessageBubble({
               {name}
             </Text>
             {coach && (
-              <Tag color={colors.primaryText} bg={colors.fat}>
+              <Tag color={colors.primaryText} bg={colors.gold}>
                 Koç
               </Tag>
             )}
             {!coach && division != null && (
               <Row gap={3}>
-                <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={12} color={DIVISION_COLORS[division]} />
-                <Text style={[styles.league, { color: DIVISION_COLORS[division] }]}>{tx(DIVISIONS[division])}</Text>
+                <Icon name={{ ios: 'trophy.fill', android: 'trophy', web: 'trophy' }} size={12} color={readable(DIVISION_COLORS[division], colors)} />
+                <Text style={[styles.league, { color: readable(DIVISION_COLORS[division], colors) }]}>{tx(DIVISIONS[division])}</Text>
               </Row>
             )}
             <Text style={styles.time}>{time}</Text>
@@ -1493,7 +1497,7 @@ const MessageBubble = memo(function MessageBubble({
         )}
         {(message.hidden || message.pinned || kindTag) && (
           <Row gap={6}>
-            {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={colors.fat} />}
+            {message.pinned && <Icon name={{ ios: 'pin.fill', android: 'push_pin', web: 'push_pin' }} size={12} color={colors.gold} />}
             {kindTag && (
               <Tag color={colors.accentBright} bg={colors.accentSoft}>
                 {meta.label}
@@ -1682,9 +1686,10 @@ function WorkoutCard({ meta }: { meta: WorkoutMeta }) {
 
 function MacroPill({ label, value, color }: { label: string; value: number; color: string }) {
   const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.pill}>
-      <Text style={[styles.pillText, { color }]}>{label === 'kcal' ? tx('{0} kcal', [value]) : `${tx(label)} ${value} g`}</Text>
+      <Text style={[styles.pillText, { color: readable(color, colors) }]}>{label === 'kcal' ? tx('{0} kcal', [value]) : `${tx(label)} ${value} g`}</Text>
     </View>
   );
 }
@@ -1836,7 +1841,7 @@ const useStyles = makeStyles((colors) => ({
   workout: { gap: 10, minWidth: 236, paddingTop: 2 },
   workoutIcon: { width: 24, height: 24, borderRadius: 8, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   workoutKicker: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentBright },
-  workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
+  workoutTitle: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   workoutStat: { flex: 1, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh, gap: 2 },
   workoutStatValue: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   workoutStatLabel: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
@@ -1847,7 +1852,7 @@ const useStyles = makeStyles((colors) => ({
   workoutBest: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   workoutMore: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted, paddingBottom: 8 },
   workoutPr: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh },
-  workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.fat },
+  workoutPrText: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 13, color: colors.gold },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors.surfaceHigh },
   pillText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   reaction: {

@@ -246,7 +246,7 @@ function InviteCode() {
     refreshProfile();
   }
 
-  if (msg?.ok) return <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13.5, color: colors.success }}>{msg.text}</Text>;
+  if (msg?.ok) return <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.success }}>{msg.text}</Text>;
   return (
     <View style={{ gap: spacing.xs }}>
       <Row gap={spacing.sm}>
@@ -255,7 +255,7 @@ function InviteCode() {
         </View>
         <Button title="Uygula" variant="outline" loading={busy} disabled={code.trim().length < 3} onPress={apply} />
       </Row>
-      {msg && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12.5, color: colors.danger }}>{msg.text}</Text>}
+      {msg && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>{msg.text}</Text>}
     </View>
   );
 }
@@ -352,7 +352,7 @@ const useStyles = makeStyles((colors) => ({
   },
   goalActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   goalTitle: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
-  hint: { fontFamily: fonts.body, fontSize: 12.5, color: colors.textMuted },
+  hint: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted },
   metrics: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: spacing.md },
   metric: { justifyContent: 'space-between', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   metricLabel: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },

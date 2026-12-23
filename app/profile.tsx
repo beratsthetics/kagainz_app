@@ -12,7 +12,6 @@ import { useWeights } from '@/components/WeightSheet';
 import { exerciseById } from '@/lib/exercises';
 import { weightTrend } from '@/lib/weight';
 import { useWorkouts, workoutMeta } from '@/lib/workouts';
-import { LevelBadge } from '@/components/Level';
 import { levelOf, MAX_LEVEL, shownXp, xpFor } from '@/lib/levels';
 
 import {
@@ -35,7 +34,7 @@ import {
   TierBadge,
   type IconName,
 } from '@/components/ui';
-import { fonts, radius, spacing, tierColors } from '@/constants/theme';
+import { fonts, radius, readable, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useDuels, useLeague, useWeekPoints } from '@/lib/competition';
 import { DIVISION_COLORS, DIVISIONS, duelRecord } from '@/lib/league';
@@ -96,14 +95,14 @@ function MemberProfile() {
   const { session, profile, tier } = useAuth();
   const { stats, unlocked } = useProgress();
   const { program } = useWorkouts();
-  const { rows } = useLeague();
+  const league = useLeague();
   const { profile: pub } = usePublicProfile(profile?.username ?? undefined);
   const { stats: athlete, error: athleteError } = useAthleteStats(session?.user.id);
   if (!session) return null;
   const xp = shownXp(profile?.xp, profile?.role);
   const level = levelOf(xp);
   const pct = level >= MAX_LEVEL ? 100 : Math.floor((((xp ?? 0) - xpFor(level)) / (xpFor(level + 1) - xpFor(level))) * 100);
-  const me = rows?.find((r) => r.is_me);
+  const me = league.rows?.find((r) => r.is_me);
   const serverBests = !!athlete && athlete.visible && athlete.bests.length > 0;
 
   return (
@@ -132,17 +131,14 @@ function MemberProfile() {
           </Row>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
             <TierBadge tier={tier} />
-            <LevelBadge xp={xp} size="md" />
             {me && (
-              <Tag color={DIVISION_COLORS[me.division]} bg={`${DIVISION_COLORS[me.division]}22`}>
+              <Tag color={readable(DIVISION_COLORS[me.division], colors)} bg={`${DIVISION_COLORS[me.division]}22`}>
                 {tx('{0} lig · {1}.', [tx(DIVISIONS[me.division]), me.rank])}
               </Tag>
             )}
           </Row>
-          {program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Haftada {0} gün antrenman · {1}', [program.days.length, tx(program.name)])}</Body>}
-          <Mono style={{ color: colors.textMuted }}>
-            {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
-          </Mono>
+          {/* Ücretsiz üye program değil başlangıç programını izler; burada program adı yazılmaz. */}
+          {tier !== 'free' && program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Program: {0}', [tx(program.name)])}</Body>}
           {profile?.username ? (
             <Row gap={spacing.sm}>
               <View style={{ flex: 1 }}>
@@ -159,16 +155,13 @@ function MemberProfile() {
       </Reveal>
 
       {/* Tek bakışta dört sayı: seri, antrenman, takipçi, rozet. */}
-      <Reveal index={1}>
+      <Reveal index={1} style={{ gap: spacing.md }}>
         <View style={styles.strip}>
           <StripStat value={`${stats.streak}`} label="gün seri" onPress={() => router.push('/progress')} />
           <StripStat value={`${stats.workouts}`} label="antrenman" onPress={() => router.push('/training')} border />
           <StripStat value={pub ? `${pub.followers}` : '–'} label="takipçi" onPress={() => router.push('/friends')} border />
           <StripStat value={`${Object.keys(unlocked).length}`} label="rozet" onPress={() => router.push('/badges')} border />
         </View>
-      </Reveal>
-
-      <Reveal index={2} style={{ gap: spacing.md }}>
         <MyPrizes />
       </Reveal>
 
@@ -180,7 +173,7 @@ function MemberProfile() {
       </Reveal>
 
       <Reveal index={6} style={{ gap: spacing.md }}>
-        <CompetitionStats />
+        <CompetitionStats league={league} />
         <Journey since={session.user.created_at} />
         <TrophyShelf userId={session.user.id} />
       </Reveal>
@@ -270,10 +263,10 @@ function Summary({ value, label, emoji, color, onPress }: { value: string; label
 }
 
 // Rekabet özeti: lig, bu haftaki puan ve düello karnesi (sunucudaki 0031 verisinden).
-function CompetitionStats() {
+function CompetitionStats({ league }: { league: ReturnType<typeof useLeague> }) {
   const colors = useColors();
   const styles = useStyles();
-  const { rows, error: leagueError, reload: reloadLeague } = useLeague();
+  const { rows, error: leagueError, reload: reloadLeague } = league;
   const { total, loaded } = useWeekPoints();
   const { duels, error: duelError, reload: reloadDuels } = useDuels();
   const me = rows?.find((r) => r.is_me);
@@ -315,7 +308,7 @@ function CompetitionStats() {
               value={me ? tx(DIVISIONS[me.division]) : '–'}
               label={me ? tx('{0}. sıra', [me.rank]) : 'Lig'}
               emoji="🏆"
-              color={me ? DIVISION_COLORS[me.division] : undefined}
+              color={me ? readable(DIVISION_COLORS[me.division], colors) : undefined}
               onPress={() => router.push('/league')}
             />
             <Summary value={loaded ? `${total}` : '–'} label="Bu hafta puan" emoji="⚡" onPress={() => router.push('/league')} />

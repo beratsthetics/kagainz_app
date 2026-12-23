@@ -6,6 +6,7 @@ import { Text } from '@/components/T';
 import { MacroLine } from '@/components/bits';
 import {
   Body,
+  Button,
   Card,
   Chip,
   Heading,
@@ -30,7 +31,7 @@ import { WEEKDAYS } from '@/lib/program';
 import { useStored } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { hasFeature } from '@/lib/tiers';
-import { tx } from '@/lib/i18n';
+import { locale, tx } from '@/lib/i18n';
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -119,8 +120,8 @@ export default function MealPlanScreen() {
               </PressScale>
             </Row>
             <Text style={{ fontFamily: fonts.display, fontSize: 40, color: colors.text }}>
-              {current.totals.kcal}
-              <Text style={{ fontSize: 16, color: colors.textMuted }}>{tx('/ {0} kcal', [goals.kcal])}</Text>
+              {current.totals.kcal.toLocaleString(locale())}
+              <Text style={{ fontSize: 16, color: colors.textMuted }}>{` ${tx('/ {0} kcal', [goals.kcal.toLocaleString(locale())])}`}</Text>
             </Text>
             <MacroLine p={current.totals.protein} c={current.totals.carb} f={current.totals.fat} />
           </Card>
@@ -145,14 +146,15 @@ export default function MealPlanScreen() {
               {added.has(`${day}-${m.slot}`) ? (
                 <Text style={{ alignSelf: 'flex-end', fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success }}>Günlüğe eklendi ✓</Text>
               ) : (
-                <PressScale
-                  style={{ alignSelf: 'flex-end' }}
+                <Button
+                  title="Günlüğe ekle"
+                  variant="outline"
+                  icon={{ ios: 'plus', android: 'add', web: 'add' }}
                   onPress={() => {
                     add(m.items.map((i) => i.label).join(', '), m.macros, { meal: m.slot, source: 'plan' });
                     setAdded((prev) => new Set(prev).add(`${day}-${m.slot}`));
-                  }}>
-                  <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Günlüğe ekle +</Text>
-                </PressScale>
+                  }}
+                />
               )}
             </Card>
           ))}
