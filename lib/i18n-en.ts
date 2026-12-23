@@ -2442,4 +2442,6 @@ export const EN: Record<string, string> = {
   "Google ile ya da e-postanla hesabına gir.": "Sign in with Google or your email.",
   "Kagainz'de seni 7 günlük düelloya çağırıyorum. En çok puanı alan kazanır 💪\nDüello kodu: {0}\nUygulamada Rekabet > Düello ekranına yaz ya da linke dokun: {1}\nUygulama: kagainz.com": "I'm challenging you to a 7-day duel on Kagainz. Most points wins 💪\nDuel code: {0}\nEnter it in the app under Competition > Duel or tap the link: {1}\nApp: kagainz.com",
   "Hazır programlar": "Ready-made programs",
+  "Bu kod zaten var.": "This code already exists.",
+  "Apple girişi tamamlanamadı.": "Apple sign-in couldn't be completed.",
 };

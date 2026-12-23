@@ -12,7 +12,6 @@ import { useWeights } from '@/components/WeightSheet';
 import { exerciseById } from '@/lib/exercises';
 import { weightTrend } from '@/lib/weight';
 import { useWorkouts, workoutMeta } from '@/lib/workouts';
-import { LevelBadge } from '@/components/Level';
 import { levelOf, MAX_LEVEL, shownXp, xpFor } from '@/lib/levels';
 
 import {
