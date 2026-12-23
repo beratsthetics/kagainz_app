@@ -2,17 +2,21 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Keyboard, Platform, ScrollView, TextInput, View } from 'react-native';
 
+import { useMealText } from '@/components/nutrition/useMealText';
 import { useWeekLog } from '@/components/nutrition/useWeekLog';
 import { Text } from '@/components/T';
 import { Button, Chip, Icon, PressScale, Row, Segmented, Sheet, tap } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
 import { MEAL_ORDER, MEALS, mealForNow, useDaily, type EntrySource, type MealSlot } from '@/lib/daily';
-import { searchLocal } from '@/lib/foodsearch';
 import { locale, tx } from '@/lib/i18n';
-import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
+import type { Macros } from '@/lib/macros';
+import { useStored } from '@/lib/store';
 import { suggest } from '@/lib/suggest';
 import { makeStyles, useColors } from '@/lib/theme';
+import { hasFeature } from '@/lib/tiers';
 import { completeLast, usuals } from '@/lib/usuals';
+import { cellKey, todayIndex, type WeekTable } from '@/lib/weekTable';
 
 const MEAL_OPTIONS = MEAL_ORDER.map((m) => ({ value: m, label: MEALS[m].label }));
 const n = (v: number) => Math.round(v).toLocaleString(locale());
@@ -30,24 +34,17 @@ export function AddFoodSheet({ visible, onClose }: { visible: boolean; onClose: 
 function FoodEntry({ onClose }: { onClose: () => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const { day, totals, goals, add, remove, favorites, recent } = useDaily();
+  const { day, entries, totals, goals, add, remove, favorites, recent } = useDaily();
   const week = useWeekLog(day);
+  const { tier } = useAuth();
+  const [table] = useStored<WeekTable>('week-meals', {});
   const [meal, setMeal] = useState<MealSlot>(mealForNow);
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const [added, setAdded] = useState<{ id: string; text: string; kcal: number } | null>(null);
 
-  const lines = useMemo(() => parseMeal(text), [text]);
-  const known = lines.filter((l) => l.food);
-  const unknown = lines.filter((l) => !l.food).map((l) => l.input);
-  const total = useMemo(() => sumMacros(lines), [lines]);
+  const { known, unknown, missing, total, names } = useMealText(text);
   const typed = text.trim().length > 0;
-  const last = lines.at(-1);
-  const query = (last?.input ?? '').replace(/^[\d.,/]+\s*(?:(?:g|gr|gram|kg|ml|adet|dilim|tabak|kase|avuç|ölçek|bardak)\s+)?/i, '');
-  const matched = last?.food ? tx(last.food.name) : null;
-  const names = useMemo(() => (query.length < 2 ? [] : searchLocal(query, 5).map((f) => tx(f.name)).filter((name) => name !== matched)), [query, matched]);
-  // Yarım yazılmış son kelimenin önerisi varken "listede yok" denmez.
-  const missing = last && !last.food && names.length ? unknown.slice(0, -1) : unknown;
 
   const left = goals.kcal - totals.kcal;
   const often = useMemo(() => usuals(week, day, meal), [week, day, meal]);
@@ -56,6 +53,9 @@ function FoodEntry({ onClose }: { onClose: () => void }) {
     [left, goals, totals, meal, favorites, recent],
   );
   const shelf = often.length ? often : fits;
+  // Haftalık tablosunda bu öğün yazılıysa ve daha yenmediyse en üstte durur.
+  const cell = hasFeature(tier, 'meal_plans') ? table[cellKey(todayIndex(), meal)] : undefined;
+  const planned = cell && cell.macros.kcal > 0 && !entries.some((e) => e.meal === meal && e.text === cell.text) ? cell : null;
 
   useEffect(() => {
     if (!added) return;
@@ -160,6 +160,15 @@ function FoodEntry({ onClose }: { onClose: () => void }) {
         </Row>
       )}
 
+      {!typed && planned && (
+        <View style={styles.planned}>
+          <Text raw style={styles.sub}>
+            {tx('Tablonda {0} için', [tx(MEALS[meal].label).toLocaleLowerCase(locale())])}
+          </Text>
+          <FoodRow text={planned.text} macros={planned.macros} onPress={() => log(planned.text, planned.macros, 'plan')} />
+        </View>
+      )}
+
       {!typed && (
         <View>
           <Row style={{ justifyContent: 'space-between', gap: spacing.sm, minHeight: 28 }}>
@@ -170,24 +179,34 @@ function FoodEntry({ onClose }: { onClose: () => void }) {
               {left < 0 ? tx('{0} kcal fazla', [n(-left)]) : tx('{0} kcal kaldı', [n(left)])}
             </Text>
           </Row>
-          {shelf.map((s) => (
-            <PressScale key={s.text} accessibilityLabel={tx('{0}, ekle', [s.text])} onPress={() => log(s.text, s.macros, 'favorite')} style={styles.food}>
-              <View style={{ flex: 1 }}>
-                <Text raw numberOfLines={1} style={styles.name}>
-                  {s.text}
-                </Text>
-                <Text raw style={styles.sub}>
-                  {tx('{0} kcal · {1} g protein', [n(s.macros.kcal), Math.round(s.macros.protein)])}
-                </Text>
-              </View>
-              <View style={styles.plus}>
-                <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.text} />
-              </View>
-            </PressScale>
-          ))}
+          {shelf
+            .filter((s) => s.text !== planned?.text)
+            .map((s) => (
+              <FoodRow key={s.text} text={s.text} macros={s.macros} onPress={() => log(s.text, s.macros, 'favorite')} />
+            ))}
         </View>
       )}
     </View>
+  );
+}
+
+export function FoodRow({ text, macros, onPress }: { text: string; macros: Macros; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <PressScale accessibilityLabel={tx('{0}, ekle', [text])} onPress={onPress} style={styles.food}>
+      <View style={{ flex: 1 }}>
+        <Text raw numberOfLines={1} style={styles.name}>
+          {text}
+        </Text>
+        <Text raw style={styles.sub}>
+          {tx('{0} kcal · {1} g protein', [n(macros.kcal), Math.round(macros.protein)])}
+        </Text>
+      </View>
+      <View style={styles.plus}>
+        <Icon name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} color={colors.text} />
+      </View>
+    </PressScale>
   );
 }
 
@@ -208,6 +227,7 @@ const useStyles = makeStyles((colors) => ({
   result: { gap: spacing.md },
   kcal: { fontFamily: fonts.display, fontSize: 30, lineHeight: 42, color: colors.text },
   added: { minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: `${colors.success}1F` },
+  planned: { paddingTop: 10, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent + '66', backgroundColor: colors.accentSoft },
   food: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
   plus: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },

@@ -130,7 +130,14 @@ function MacroCalculator() {
       <Reveal index={0}>
         <ScreenHeader
           title="Beslenme"
-          right={<InboxBell />}
+          right={
+            <Row gap={spacing.sm}>
+              <PressScale accessibilityLabel={tx('Haftalık öğün tablosu')} onPress={() => router.push('/meal-plan')} style={styles.headIcon}>
+                <Icon name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} size={20} color={colors.accentBright} />
+              </PressScale>
+              <InboxBell />
+            </Row>
+          }
         />
       </Reveal>
 
@@ -359,9 +366,9 @@ function MacroCalculator() {
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <IconBox name={{ ios: 'list.bullet.rectangle.fill', android: 'menu_book', web: 'menu_book' }} color={colors.accentBright} bg={colors.accentSoft} />
             <View style={{ flex: 1 }}>
-              <Heading style={{ fontSize: 18 }}>Haftalık yemek planı</Heading>
+              <Heading style={{ fontSize: 18 }}>Haftalık öğün tablosu</Heading>
               <Body muted style={{ fontSize: 13 }}>
-                Hedefine göre menü ve alışveriş listesi.
+                Öğünlerini kendin yaz ya da hazır menüyü kullan.
               </Body>
             </View>
             {hasFeature(tier, 'meal_plans') ? (
@@ -453,6 +460,7 @@ function TargetUpdate({ proposal, apply, skip }: { proposal: Proposal; apply: ()
 }
 
 const useStyles = makeStyles((colors) => ({
+  headIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   pastBar: {
     flexDirection: 'row',
     alignItems: 'center',
