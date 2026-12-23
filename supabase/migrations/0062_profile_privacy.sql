@@ -6,8 +6,10 @@
 -- mağaza/koç paketini okuyabiliyordu. Sonrası: bu alanlar yalnız üyenin kendisine (my_profile) ve koça
 -- (coach_profile) döner.
 
+-- Misafire de aynı sütunlar verilir ama satır dönmez (0043 kuralı yalnız üyelere); verilmezse misafirin okuduğu
+-- sohbet sorgusu izin hatasıyla tümden boş gelir.
 revoke select on public.profiles from anon, authenticated;
-grant select (id, username, avatar_url, tier, role, xp, created_at) on public.profiles to authenticated;
+grant select (id, username, avatar_url, tier, role, xp, created_at) on public.profiles to anon, authenticated;
 
 create or replace function public.my_profile() returns setof public.profiles
 language sql stable security definer set search_path = public as $$

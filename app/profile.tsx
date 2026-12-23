@@ -137,7 +137,8 @@ function MemberProfile() {
               </Tag>
             )}
           </Row>
-          {program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Program: {0}', [tx(program.name)])}</Body>}
+          {/* Ücretsiz üye program değil başlangıç programını izler; burada program adı yazılmaz. */}
+          {tier !== 'free' && program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Program: {0}', [tx(program.name)])}</Body>}
           {profile?.username ? (
             <Row gap={spacing.sm}>
               <View style={{ flex: 1 }}>
