@@ -46,7 +46,8 @@ export type PlanDay = { meals: PlanMeal[]; totals: Macros };
 
 const per = (f: Food) => ({ p: f.per100g.protein / 100, c: f.per100g.carb / 100, fat: f.per100g.fat / 100 });
 
-function label(f: Food, grams: number) {
+// "3 adet yumurta", "150 g somon"
+export function label(f: Food, grams: number) {
   if (f.unitGrams && f.unitName === 'adet' && f.unitGrams <= 130) {
     const n = Math.max(1, Math.round(grams / f.unitGrams));
     return tx('{0} adet {1}', [n, tx(f.name).toLocaleLowerCase(locale())]);

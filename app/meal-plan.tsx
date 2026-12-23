@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { MacroLine } from '@/components/bits';
-import { WeekTable } from '@/components/nutrition/WeekTable';
+import { Emoji } from '@/components/Emoji';
+import { MealPicture, WeekTable } from '@/components/nutrition/WeekTable';
 import {
   Body,
   Button,
@@ -12,7 +13,6 @@ import {
   Chip,
   Heading,
   Icon,
-  IconBox,
   Label,
   LockedCard,
   Mono,
@@ -21,12 +21,12 @@ import {
   Row,
   Screen,
   Segmented,
-  type IconName,
 } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { weekId } from '@/lib/challenges';
 import { MEALS, useDaily } from '@/lib/daily';
+import { foodArt, mealArt } from '@/lib/foodArt';
 import { generateDay, shoppingList } from '@/lib/mealplan';
 import { WEEKDAYS } from '@/lib/program';
 import { useStored } from '@/lib/store';
@@ -144,7 +144,7 @@ export default function MealPlanScreen() {
             <Card key={m.slot}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Row gap={spacing.sm}>
-                  <IconBox name={MEALS[m.slot].icon as IconName} color={colors.accentBright} bg={colors.accentSoft} size={32} />
+                  <MealPicture art={mealArt(m.items.map((i) => i.label).join(', '))} size={40} />
                   <Heading style={{ fontSize: 18 }}>{MEALS[m.slot].label}</Heading>
                 </Row>
                 <Mono>{tx('{0} kcal', [m.macros.kcal])}</Mono>
@@ -193,7 +193,10 @@ export default function MealPlanScreen() {
             {list.length + unknown.length === 0 && <Body muted>Bu günler için tablonda öğün yok.</Body>}
             {[...list, ...unknown.map((name) => ({ key: name, name, amount: '' }))].map((i, idx, all) => (
               <Row key={i.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: idx === all.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
-                <Body style={{ fontSize: 15 }}>{i.name}</Body>
+                <Row gap={spacing.sm} style={{ flexShrink: 1 }}>
+                  <Emoji char={foodArt(i.key)} size={26} />
+                  <Body style={{ fontSize: 15, flexShrink: 1 }}>{i.name}</Body>
+                </Row>
                 <Mono>{i.amount}</Mono>
               </Row>
             ))}
