@@ -6,6 +6,7 @@ import { QuickAdd } from '@/components/QuickAdd';
 import { Text } from '@/components/T';
 import { Icon, tap } from '@/components/ui';
 import { translate } from '@/lib/i18n';
+import { tourTarget } from '@/lib/tour';
 import { useUnread } from '@/lib/unread';
 import { fonts } from '@/constants/theme';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -33,6 +34,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             return (
               <Pressable
                 key={route.key}
+                ref={tourTarget(route.name, press)}
                 onPress={press}
                 onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
                 accessibilityRole="tab"
@@ -60,6 +62,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           })}
         </View>
         <Pressable
+          ref={tourTarget('plus', () => setQuick(true))}
           onPress={() => {
             tap();
             setQuick(true);

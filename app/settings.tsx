@@ -1,4 +1,6 @@
 // Ayarlar: profildeki dişliden açılır. Hedefler, hatırlatmalar, tercihler, üyelik ve hesap.
+import { router } from 'expo-router';
+
 import { Card, Reveal, Screen } from '@/components/ui';
 import { DeleteAccount, HealthRow, MembershipCard, Preferences, SignOutButton } from '@/components/AccountSettings';
 import { LegalLinks } from '@/components/LegalLinks';
@@ -7,6 +9,13 @@ import { spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useDaily } from '@/lib/daily';
 import { locale, tx } from '@/lib/i18n';
+import { askTour } from '@/lib/tour';
+
+function showTour() {
+  router.dismissAll();
+  router.navigate('/');
+  askTour();
+}
 
 export default function SettingsScreen() {
   const { isCoach } = useAuth();
@@ -41,10 +50,22 @@ export default function SettingsScreen() {
       </Reveal>
 
       <Reveal index={3}>
-        <MembershipCard />
+        <Group title="Yardım">
+          <LinkRow
+            icon={{ ios: 'hand.tap.fill', android: 'touch_app', web: 'touch_app' }}
+            label="Uygulama turunu göster"
+            sub={tx('Tuşların ne işe yaradığını 15 saniyede gör')}
+            onPress={showTour}
+            last
+          />
+        </Group>
       </Reveal>
 
       <Reveal index={4}>
+        <MembershipCard />
+      </Reveal>
+
+      <Reveal index={5}>
         <SignOutButton />
         <DeleteAccount />
         <LegalLinks />
