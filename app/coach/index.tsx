@@ -144,11 +144,11 @@ export default function CoachPanel() {
       </Reveal>
 
       <Reveal index={2}>
-        <Row gap={spacing.md} style={{ alignItems: 'stretch' }}>
+        <Row gap={spacing.md}>
           <Shortcut
             icon={{ ios: 'list.bullet.rectangle.fill', android: 'view_list', web: 'view_list' }}
             title="Şablonlar"
-            sub="3-6 günlük programlar"
+            sub="Hazır programlar"
             onPress={() => router.push('/coach/templates')}
           />
           <Shortcut
@@ -348,7 +348,7 @@ function Shortcut({ icon, title, sub, onPress }: { icon: IconName; title: string
   const colors = useColors();
   return (
     <PressScale flex onPress={onPress}>
-      <Card style={{ flexGrow: 1, gap: spacing.sm, padding: spacing.md }}>
+      <Card style={{ gap: spacing.sm, padding: spacing.md }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconBox name={icon} color={colors.accentBright} bg={colors.accentSoft} size={38} />
           <Icon name={{ ios: 'arrow.up.right', android: 'north_east', web: 'north_east' }} size={14} color={colors.textDim} />

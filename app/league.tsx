@@ -96,11 +96,11 @@ export default function LeagueScreen() {
         <View style={{ gap: 6 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Body muted style={{ fontSize: 13 }}>{tx('Bu hafta {0} / {1} puan', [week.total, WEEK_CAP])}</Body>
-            <Text style={[styles.left, { color }]}>{tx('Bitimine {0}', [leftText])}</Text>
+            <Text style={[styles.left, { color: readable(color, colors) }]}>{tx('Bitimine {0}', [leftText])}</Text>
           </Row>
           <ProgressBar value={week.total / WEEK_CAP} color={color} height={8} />
           {today != null && week.loaded && (
-            <Text style={[styles.left, { color }]}>
+            <Text style={[styles.left, { color: readable(color, colors) }]}>
               {pointsLeftToday(today, week.total) > 0
                 ? tx('Bugün +{0} puan alınabilir', [pointsLeftToday(today, week.total)])
                 : week.total >= WEEK_CAP

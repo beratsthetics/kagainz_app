@@ -691,7 +691,7 @@ const useStyles = makeStyles((colors) => ({
   },
   clock: { fontFamily: fonts.mono, fontSize: 20, color: colors.text, marginTop: 4 },
   finish: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: colors.success },
-  finishText: { fontFamily: fonts.bodyBold, fontSize: 15, color: '#08090B' },
+  finishText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primaryText },
   ringNum: { fontFamily: fonts.display, fontSize: 16, lineHeight: 22, color: colors.text },
   ringSub: { fontFamily: fonts.body, fontSize: 11, color: colors.textMuted },
   chip: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

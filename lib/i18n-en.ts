@@ -1842,7 +1842,6 @@ export const EN: Record<string, string> = {
   "Her şey yolunda": "All caught up",
   "Açık şikayet": "Open reports",
   "{0} ücretli": "{0} paid",
-  "3-6 günlük programlar": "3-6 day programs",
   "Video yükle, düzenle": "Upload and edit videos",
   "Kendi programım": "My own program",
   "Programım": "My program",
@@ -2442,4 +2441,5 @@ export const EN: Record<string, string> = {
   "Google ile ya da e-postanla saniyeler içinde kayıt ol.": "Sign up in seconds with Google or your email.",
   "Google ile ya da e-postanla hesabına gir.": "Sign in with Google or your email.",
   "Kagainz'de seni 7 günlük düelloya çağırıyorum. En çok puanı alan kazanır 💪\nDüello kodu: {0}\nUygulamada Rekabet > Düello ekranına yaz ya da linke dokun: {1}\nUygulama: kagainz.com": "I'm challenging you to a 7-day duel on Kagainz. Most points wins 💪\nDuel code: {0}\nEnter it in the app under Competition > Duel or tap the link: {1}\nApp: kagainz.com",
+  "Hazır programlar": "Ready-made programs",
 };

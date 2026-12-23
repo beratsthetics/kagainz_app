@@ -969,8 +969,8 @@ export default function ChatRoomScreen() {
               )}
               {kind === 'meal' && preview.kcal > 0 && !editing && (
                 <Text raw style={{ fontFamily: fonts.body, color: colors.textMuted, fontSize: 12 }}>
-                  ≈ {preview.kcal} kcal · <Text style={{ color: colors.protein }}>{tx('Protein')} {preview.protein} g</Text> ·{' '}
-                  <Text style={{ color: colors.carb }}>{tx('Karbonhidrat')} {preview.carb} g</Text> · <Text style={{ color: colors.fat }}>{tx('Yağ')} {preview.fat} g</Text>
+                  ≈ {preview.kcal} kcal · <Text style={{ color: readable(colors.protein, colors) }}>{tx('Protein')} {preview.protein} g</Text> ·{' '}
+                  <Text style={{ color: readable(colors.carb, colors) }}>{tx('Karbonhidrat')} {preview.carb} g</Text> · <Text style={{ color: readable(colors.fat, colors) }}>{tx('Yağ')} {preview.fat} g</Text>
                 </Text>
               )}
               <View style={styles.capsule}>
@@ -1686,9 +1686,10 @@ function WorkoutCard({ meta }: { meta: WorkoutMeta }) {
 
 function MacroPill({ label, value, color }: { label: string; value: number; color: string }) {
   const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.pill}>
-      <Text style={[styles.pillText, { color }]}>{label === 'kcal' ? tx('{0} kcal', [value]) : `${tx(label)} ${value} g`}</Text>
+      <Text style={[styles.pillText, { color: readable(color, colors) }]}>{label === 'kcal' ? tx('{0} kcal', [value]) : `${tx(label)} ${value} g`}</Text>
     </View>
   );
 }

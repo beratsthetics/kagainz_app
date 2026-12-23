@@ -30,7 +30,7 @@ export type LevelBand = {
 
 export const LEVEL_BANDS: LevelBand[] = [
   { from: 1, name: 'Acemi', color: '#8E8F98' },
-  { from: 5, name: 'Düzenli', color: '#D9822B' },
+  { from: 5, name: 'Düzenli', color: '#C8A27C' },
   { from: 10, name: 'Disiplinli', color: '#14B8A6', glow: true },
   { from: 20, name: 'Canavar', color: '#F97316', glow: true, display: true, mark: '✦', frame: ['#FDBA74', '#EA580C'] },
   {

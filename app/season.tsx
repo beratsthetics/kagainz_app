@@ -98,7 +98,7 @@ export default function SeasonScreen() {
         <View style={{ gap: spacing.xs }}>
           {rows.map((r) => (
             <Fragment key={r.user_id}>
-            {r.rank === 4 && <ZoneLine label={tx('Kupa çizgisi')} color="#F5B301" />}
+            {r.rank === 4 && <ZoneLine label={tx('Kupa çizgisi')} color={colors.gold} />}
             {r.rank === 11 && <ZoneLine label={tx('Finalist çizgisi')} color={colors.textMuted} />}
             <PressScale onPress={() => r.username && router.push({ pathname: '/u/[username]', params: { username: r.username } })}>
               <Row

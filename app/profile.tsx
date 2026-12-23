@@ -155,16 +155,13 @@ function MemberProfile() {
       </Reveal>
 
       {/* Tek bakışta dört sayı: seri, antrenman, takipçi, rozet. */}
-      <Reveal index={1}>
+      <Reveal index={1} style={{ gap: spacing.md }}>
         <View style={styles.strip}>
           <StripStat value={`${stats.streak}`} label="gün seri" onPress={() => router.push('/progress')} />
           <StripStat value={`${stats.workouts}`} label="antrenman" onPress={() => router.push('/training')} border />
           <StripStat value={pub ? `${pub.followers}` : '–'} label="takipçi" onPress={() => router.push('/friends')} border />
           <StripStat value={`${Object.keys(unlocked).length}`} label="rozet" onPress={() => router.push('/badges')} border />
         </View>
-      </Reveal>
-
-      <Reveal index={2} style={{ gap: spacing.md }}>
         <MyPrizes />
       </Reveal>
 

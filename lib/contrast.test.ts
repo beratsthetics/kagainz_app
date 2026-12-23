@@ -16,7 +16,8 @@ const ratio = (a: number[], b: number[]) => {
 };
 const over = (top: number[], alpha: number, base: number[]) => top.map((v, i) => v * alpha + base[i] * (1 - alpha));
 
-const TEXT = ['text', 'textMuted', 'textDim', 'silver', 'accentBright', 'success', 'danger', 'gold', 'water', 'protein', 'carb', 'fat'] as const;
+const TEXT = ['text', 'textMuted', 'textDim', 'silver', 'accentBright', 'success', 'danger', 'gold', 'water'] as const;
+const MACROS = ['protein', 'carb', 'fat'] as const;
 
 for (const mode of ['dark', 'light'] as const) {
   const c = palettes[mode];
@@ -24,6 +25,14 @@ for (const mode of ['dark', 'light'] as const) {
     for (const key of TEXT)
       for (const bg of [c.background, c.surface, c.surfaceAlt])
         assert.ok(ratio(rgb(c[key]), rgb(bg)) >= 4.5, `${key} ${c[key]} / ${bg}: ${ratio(rgb(c[key]), rgb(bg)).toFixed(2)}`);
+  });
+
+  test(`${mode}: makro çubukları seçilir (3:1), yazısı okunur (4,5:1)`, () => {
+    for (const key of MACROS)
+      for (const bg of [c.surface, c.surfaceAlt]) {
+        assert.ok(ratio(rgb(c[key]), rgb(bg)) >= 3, `${key} ${c[key]} / ${bg}: ${ratio(rgb(c[key]), rgb(bg)).toFixed(2)}`);
+        assert.ok(ratio(rgb(readable(c[key], c)), rgb(bg)) >= 4.5, `${key} yazı / ${bg}`);
+      }
   });
 
   // Lig ve seviye etiketi: aynı rengin %13'lük zemini üstünde.

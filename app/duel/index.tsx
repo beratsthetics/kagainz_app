@@ -199,8 +199,8 @@ function DuelRow({ d, now, onRematch, rematching }: { d: Duel; now: Date } & Rem
   const status =
     state === 'live'
       ? (diff > 0 ? tx('{0} puan öndesin', [diff]) : diff < 0 ? tx('{0} puan gerisindesin', [-diff]) : tx('Başa baş')) +
-        ', ' +
-        tx('{0}g {1}s kaldı', [left.d, left.h])
+        ' · ' +
+        tx('{0}g {1}s', [left.d, left.h])
       : state === 'won'
         ? tx('Kazandın')
         : state === 'lost'
