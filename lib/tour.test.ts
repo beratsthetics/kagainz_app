@@ -16,7 +16,7 @@ test('tur yalnız kaydının ilk 7 günündeki üyeye açılır', () => {
 test('turdaki her durak alt çubukta var, her metnin İngilizcesi var', () => {
   const tabs = readFileSync(new URL('../app/(tabs)/_layout.tsx', import.meta.url), 'utf8');
   for (const t of TOUR) {
-    if (t.stop !== 'plus') assert.ok(tabs.includes(`name="${t.stop}"`), t.stop);
+    assert.ok(tabs.includes(`name="${t.stop}"`), t.stop);
     assert.ok(EN[t.title], t.title);
     assert.ok(EN[t.body], t.body);
   }

@@ -3,14 +3,14 @@ import type { View } from 'react-native';
 
 // İlk giriş turu: beş küçük görev. Ekran kararır, yalnız sıradaki tuş aydınlık kalır ve üye ona dokunarak ilerler.
 // Dokunuş gerçek tuşun işini yapar, bu yüzden tur bitince üye uygulamayı bir kez kullanmış olur.
-export type TourStop = 'macros' | 'training' | 'progress' | 'community' | 'plus';
+export type TourStop = 'macros' | 'training' | 'progress' | 'community' | 'profile';
 
 export const TOUR: { stop: TourStop; title: string; body: string }[] = [
   { stop: 'macros', title: 'Beslenme’ye dokun', body: 'Yediğini yaz, kalan kalorini gör.' },
   { stop: 'training', title: 'Antrenman’a dokun', body: 'Programını aç, setlerini işaretle.' },
   { stop: 'progress', title: 'İlerleme’ye dokun', body: 'Kilonu ve rekorlarını takip et.' },
   { stop: 'community', title: 'Topluluk’a dokun', body: 'Sohbet et, ligindeki yerini gör.' },
-  { stop: 'plus', title: '+ tuşuna dokun', body: 'Öğün, su ve kiloyu her yerden ekle.' },
+  { stop: 'profile', title: 'Profil’e dokun', body: 'Fotoğrafını ekle, rekorlarını göster.' },
 ];
 
 const NEW_DAYS = 7;

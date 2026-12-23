@@ -72,8 +72,8 @@ type DailyState = {
   coachGoals: CoachGoals | null;
   body: BodyProfile | null;
   setBody: (b: BodyProfile, goals: Goals) => void;
-  // day verilirse o güne yazılır (geçmişte unutulan öğün); verilmezse bugüne.
-  add: (text: string, macros: Macros, opts?: { meal?: MealSlot; source?: EntrySource; day?: string }) => void;
+  // day verilirse o güne yazılır (geçmişte unutulan öğün); verilmezse bugüne. Kaydın id'sini döner (geri almak için).
+  add: (text: string, macros: Macros, opts?: { meal?: MealSlot; source?: EntrySource; day?: string }) => string;
   remove: (id: string, day?: string) => void;
   update: (id: string, patch: Partial<LogEntry>, day?: string) => void;
   // Silineni geri alır.
@@ -145,6 +145,7 @@ export function DailyProvider({ children }: { children: ReactNode }) {
       editDay(opts?.day, (prev) => [...prev, entry]);
       // Son yenenler: aynı metin bir kez, en yenisi başta, en fazla 20.
       setRecent((prev) => [{ id: entry.id, text, macros }, ...prev.filter((r) => r.text !== text)].slice(0, 20));
+      return entry.id;
     },
     [day, editDay, setRecent],
   );

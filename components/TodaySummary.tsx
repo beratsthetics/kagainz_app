@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { AddFoodSheet } from '@/components/AddFoodSheet';
 import { Text } from '@/components/T';
 import { Card, Icon, IconBox, PressScale, ProgressBar, Ring, Row, type IconName } from '@/components/ui';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
@@ -27,6 +28,7 @@ export function TodaySummary() {
   const { history, active, program } = useWorkouts();
   const { today: todayWeight, last: lastWeight } = useWeights();
   const [weightOpen, setWeightOpen] = useState(false);
+  const [foodOpen, setFoodOpen] = useState(false);
   const [celebrated, setCelebrated] = useStored<string>('rings-done', '');
   const today = dayKey();
   const n = (v: number) => v.toLocaleString(locale());
@@ -79,7 +81,7 @@ export function TodaySummary() {
               const r = remaining(m.eaten, m.goal);
               return (
                 <View key={m.label} style={{ gap: 4 }}>
-                  <Row style={{ justifyContent: 'space-between' }}>
+                  <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
                     <Row gap={6}>
                       <View style={[styles.dot, { backgroundColor: m.color }]} />
                       <Text numberOfLines={1} style={styles.macroLabel}>{m.label}</Text>
@@ -127,11 +129,12 @@ export function TodaySummary() {
           onPress={() => (session ? router.push({ pathname: '/food/scan', params: { meal: mealForNow() } }) : askAccount('macros'))}
         />
         <FoodButton
-          icon={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+          icon={{ ios: 'square.and.pencil', android: 'edit', web: 'edit' }}
           label="Yazarak ekle"
-          onPress={() => (session ? router.push({ pathname: '/food/search', params: { meal: mealForNow() } }) : askAccount('macros'))}
+          onPress={() => (session ? setFoodOpen(true) : askAccount('macros'))}
         />
       </Row>
+      <AddFoodSheet visible={foodOpen} onClose={() => setFoodOpen(false)} />
       <WeightSheet visible={weightOpen} onClose={() => setWeightOpen(false)} />
     </Card>
   );

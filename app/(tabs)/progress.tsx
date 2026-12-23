@@ -7,7 +7,7 @@ import { Text } from '@/components/T';
 import { BodyMap } from '@/components/BodyMap';
 import { BarChart, LineChart } from '@/components/Charts';
 import { Group, LinkRow } from '@/components/LinkList';
-import { ProfileButton } from '@/components/ProfileButton';
+import { InboxBell } from '@/components/InboxBell';
 import { useWeights, WeightSheet } from '@/components/WeightSheet';
 import { Body, Button, Card, EmptyState, Icon, Label, PressScale, ProgressBar, Reveal, Row, Screen, ScreenHeader, Segmented, type IconName } from '@/components/ui';
 import { fonts, spacing } from '@/constants/theme';
@@ -139,7 +139,7 @@ export default function ProgressScreen() {
 
   const header = (
     <Reveal index={0}>
-      <ScreenHeader title="İlerleme" right={<ProfileButton />} />
+      <ScreenHeader title="İlerleme" right={<InboxBell />} />
     </Reveal>
   );
 

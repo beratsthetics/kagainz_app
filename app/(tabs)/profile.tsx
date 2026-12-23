@@ -1,13 +1,15 @@
 import { MyPrizes } from '@/components/PrizeBanner';
 import { TrophyShelf } from '@/components/TrophyShelf';
-import { Stack, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/T';
 import { Emoji } from '@/components/Emoji';
 import { AthleteSections } from '@/components/AthleteSections';
 import { MembershipCard } from '@/components/AccountSettings';
 import { AvatarRing, BadgeMedal } from '@/components/BadgeMedal';
+import { EditProfile } from '@/components/EditProfile';
+import { InboxBell } from '@/components/InboxBell';
 import { useWeights } from '@/components/WeightSheet';
 import { exerciseById } from '@/lib/exercises';
 import { weightTrend } from '@/lib/weight';
@@ -28,6 +30,7 @@ import {
   Reveal,
   Row,
   Screen,
+  ScreenHeader,
   SectionHeader,
   Skeleton,
   Tag,
@@ -38,7 +41,6 @@ import { fonts, radius, readable, spacing, tierColors } from '@/constants/theme'
 import { useAuth } from '@/lib/auth';
 import { useDuels, useLeague, useWeekPoints } from '@/lib/competition';
 import { DIVISION_COLORS, DIVISIONS, duelRecord } from '@/lib/league';
-import { pickImage, removeAvatar, uploadAvatar } from '@/lib/media';
 import { BADGES, useProgress } from '@/lib/progress';
 import { useAthleteStats, usePublicProfile } from '@/lib/social';
 import { dayKey } from '@/lib/store';
@@ -49,12 +51,11 @@ const CHECK: IconName = { ios: 'checkmark.circle.fill', android: 'check_circle',
 
 export default function ProfileScreen() {
   const colors = useColors();
-  const styles = useStyles();
   const { session } = useAuth();
 
   if (!session) {
     return (
-      <Screen edges={[]}>
+      <Screen>
         <Reveal index={0}>
           <Hero lines={['Hesabını', 'oluştur']} size={52} />
         </Reveal>
@@ -88,7 +89,8 @@ export default function ProfileScreen() {
 
 
 // Üyenin kendi profili (demo "Sporcu profili" düzeni): renkli başlık, seviye ve rozetler, dört sayı,
-// rekorlar ve 12 haftalık hacim, rozet vitrini ve son antrenmanlar. Ayarlar sağ üstteki dişlide.
+// rekorlar ve 12 haftalık hacim, rozet vitrini ve son antrenmanlar. Ayarlar sağ üstteki dişlide,
+// fotoğraf ve kullanıcı adı "Profili düzenle" penceresinde (components/EditProfile.tsx).
 function MemberProfile() {
   const colors = useColors();
   const styles = useStyles();
@@ -98,6 +100,7 @@ function MemberProfile() {
   const league = useLeague();
   const { profile: pub } = usePublicProfile(profile?.username ?? undefined);
   const { stats: athlete, error: athleteError } = useAthleteStats(session?.user.id);
+  const [editing, setEditing] = useState(false);
   if (!session) return null;
   const xp = shownXp(profile?.xp, profile?.role);
   const level = levelOf(xp);
@@ -106,20 +109,29 @@ function MemberProfile() {
   const serverBests = !!athlete && athlete.visible && athlete.bests.length > 0;
 
   return (
-    <Screen edges={[]}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <PressScale accessibilityLabel={tx('Ayarlar')} onPress={() => router.push('/settings')} style={{ padding: 4 }}>
+    <Screen>
+      <ScreenHeader
+        title="Profil"
+        right={
+          <Row gap={10}>
+            <InboxBell />
+            <PressScale accessibilityLabel={tx('Ayarlar')} onPress={() => router.push('/settings')} style={styles.gear}>
               <Icon name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} size={20} color={colors.text} />
             </PressScale>
-          ),
-        }}
+          </Row>
+        }
       />
       <Reveal index={0}>
         <GradientCard vivid colors={tierColors[tier === 'free' ? 'pro' : tier]}>
           <Row gap={spacing.md} style={{ alignItems: 'flex-end' }}>
-            <ProfilePhoto size={88} />
+            <PressScale onPress={() => setEditing(true)} accessibilityLabel={tx('Profili düzenle')}>
+              <AvatarRing tier={tier} xp={xp} size={88}>
+                <Avatar name={profile?.username} path={profile?.avatar_url} size={88} />
+              </AvatarRing>
+              <View style={styles.camera}>
+                <Icon name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} size={14} color={colors.primaryText} />
+              </View>
+            </PressScale>
             <View style={{ flex: 1, gap: 4, paddingBottom: 6 }}>
               <Mono style={{ color: colors.accentBright, fontSize: 11 }}>
                 {level >= MAX_LEVEL ? tx('LV {0} · en üst seviye', [level]) : tx('LV {0} · %{1} → LV {2}', [level, pct, level + 1])}
@@ -140,11 +152,12 @@ function MemberProfile() {
           {/* Ücretsiz üye program değil başlangıç programını izler; burada program adı yazılmaz. */}
           {tier !== 'free' && program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Program: {0}', [tx(program.name)])}</Body>}
           {profile?.username ? (
-            <Row gap={spacing.sm}>
-              <View style={{ flex: 1 }}>
-                <Button title="Açık profilim" variant="outline" onPress={() => router.push({ pathname: '/u/[username]', params: { username: profile.username! } })} />
+            // Dar ekranda iki düğme alt alta geçer; yazı ikiye bölünmez.
+            <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+              <View style={{ flexGrow: 1 }}>
+                <Button title="Profili düzenle" variant="outline" onPress={() => setEditing(true)} />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flexGrow: 1 }}>
                 <Button title="Arkadaşlar" variant="outline" onPress={() => router.push('/friends')} />
               </View>
             </Row>
@@ -183,6 +196,7 @@ function MemberProfile() {
           <MembershipCard />
         </Reveal>
       )}
+      <EditProfile visible={editing} onClose={() => setEditing(false)} />
     </Screen>
   );
 }
@@ -331,63 +345,6 @@ function CompetitionStats({ league }: { league: ReturnType<typeof useLeague> }) 
   );
 }
 
-// Profil fotoğrafı: dokununca galeriden kare kırpılmış fotoğraf seçilir.
-function ProfilePhoto({ size = 88 }: { size?: number }) {
-  const colors = useColors();
-  const styles = useStyles();
-  const { session, profile, tier, refreshProfile } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const userId = session?.user.id;
-
-  async function change() {
-    if (!userId || busy) return;
-    const asset = await pickImage(false, true);
-    if (!asset?.base64) return;
-    setBusy(true);
-    setError(null);
-    const err = await uploadAvatar(userId, asset.base64, asset.mimeType, profile?.avatar_url);
-    if (!err) await refreshProfile();
-    setBusy(false);
-    setError(err);
-  }
-
-  async function remove() {
-    if (!userId || busy) return;
-    setBusy(true);
-    const err = await removeAvatar(userId, profile?.avatar_url);
-    if (!err) await refreshProfile();
-    setBusy(false);
-    setError(err);
-  }
-
-  return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <PressScale onPress={change}>
-        <AvatarRing tier={tier} xp={shownXp(profile?.xp, profile?.role)} size={size}>
-          <Avatar name={profile?.username} path={profile?.avatar_url} size={size} />
-        </AvatarRing>
-        <View style={styles.camera}>
-          {busy ? (
-            <ActivityIndicator size="small" color={colors.primaryText} />
-          ) : (
-            <Icon name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} size={14} color={colors.primaryText} />
-          )}
-        </View>
-      </PressScale>
-      {profile?.avatar_url && !busy && (
-        <PressScale onPress={remove}>
-          <Text style={styles.removePhoto}>Fotoğrafı kaldır</Text>
-        </PressScale>
-      )}
-      {error && <Text style={styles.photoError}>{error}</Text>}
-    </View>
-  );
-}
-
-
-
-
 const useStyles = makeStyles((colors) => ({
   camera: {
     position: 'absolute',
@@ -402,8 +359,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 3,
     borderColor: colors.background,
   },
-  removePhoto: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
-  photoError: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger, textAlign: 'center' },
+  gear: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
   linkBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },

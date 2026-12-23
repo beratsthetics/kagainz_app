@@ -1,10 +1,11 @@
-// Sağ üstteki zil: okunmamış bildirim sayısı, dokununca bildirim kutusu.
+// Sekme ekranlarının sağ üstündeki zil: okunmamış bildirim sayısı, dokununca bildirim kutusu. Misafirde görünmez.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Text } from '@/components/T';
 import { Icon, PressScale } from '@/components/ui';
 import { fonts } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
 import { tx } from '@/lib/i18n';
 import { useInbox } from '@/lib/inbox';
 import { badgeCount } from '@/lib/inboxView';
@@ -13,8 +14,10 @@ import { makeStyles, useColors } from '@/lib/theme';
 export function InboxBell() {
   const styles = useStyles();
   const colors = useColors();
+  const { session } = useAuth();
   const { unread } = useInbox();
   const badge = badgeCount(unread);
+  if (!session) return null;
   return (
     <PressScale
       onPress={() => router.push('/inbox')}

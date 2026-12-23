@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/T';
-import { ProfileButton } from '@/components/ProfileButton';
+import { InboxBell } from '@/components/InboxBell';
 import { Group, LinkRow } from '@/components/LinkList';
 
 import { BodyMap } from '@/components/BodyMap';
@@ -84,7 +84,7 @@ export default function TrainingScreen() {
               <PressScale accessibilityLabel="Hareketler" onPress={() => router.push('/library')} style={styles.libraryIcon}>
                 <Icon name={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }} size={18} color={colors.accentBright} />
               </PressScale>
-              <ProfileButton />
+              <InboxBell />
             </Row>
           }
         />

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { Text } from '@/components/T';
-import { ProfileButton } from '@/components/ProfileButton';
+import { InboxBell } from '@/components/InboxBell';
 
 import { MacroLine, WaterTracker } from '@/components/bits';
 import { DayStrip } from '@/components/nutrition/DayStrip';
@@ -130,7 +130,7 @@ function MacroCalculator() {
       <Reveal index={0}>
         <ScreenHeader
           title="Beslenme"
-          right={<ProfileButton />}
+          right={<InboxBell />}
         />
       </Reveal>
 
