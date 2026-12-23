@@ -45,7 +45,7 @@ export function AthleteSections({ stats, error, self }: { stats: AthleteStats | 
   const now = Date.now();
   return (
     <>
-      <Reveal index={3}>
+      <Reveal index={3} style={{ gap: spacing.sm }}>
         <SectionHeader title="Kişisel rekorlar" />
         {bests.length ? (
           <Row gap={spacing.sm}>

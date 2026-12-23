@@ -2424,4 +2424,10 @@ export const EN: Record<string, string> = {
   "Bunu yapmaya iznin yok.": "You don't have permission to do this.",
   "Bir şeyler ters gitti. Biraz sonra tekrar dene.": "Something went wrong. Try again in a moment.",
   "Yüklenemedi. Tekrar dene.": "Couldn't upload. Try again.",
+  "Ara öğünde protein ekle": "Add protein as a snack",
+  "Protein tamam, akşama yer var": "Protein done, room left for dinner",
+  "Bugün {0} g protein daha gerekiyor: ör. 200 g süzme yoğurt ya da 1 ölçek whey.": "You need {0} g more protein today: e.g. 200 g strained yogurt or 1 scoop of whey.",
+  "Bir sıra için yaklaşık {0} antrenman": "About {0} workouts to move up a place",
+  "Programını değiştir": "Change your program",
+  "Program: {0}": "Program: {0}",
 };

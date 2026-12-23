@@ -145,17 +145,21 @@ export function DeleteAccount() {
 export function SignOutButton() {
   const colors = useColors();
   const styles = useStyles();
-  const { signOut } = useAuth();
+  const { signOut, session } = useAuth();
+  const account = session?.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : session?.user.email;
   return (
-    <PressScale
-      onPress={() => {
-        leaveForSignOut();
-        signOut();
-      }}
-      style={styles.signOut}>
-      <Icon name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} size={18} color={colors.danger} />
-      <Text style={styles.signOutText}>{tx('Çıkış yap')}</Text>
-    </PressScale>
+    <View>
+      {account && <Body raw muted style={{ fontSize: 13, textAlign: 'center' }}>{account}</Body>}
+      <PressScale
+        onPress={() => {
+          leaveForSignOut();
+          signOut();
+        }}
+        style={styles.signOut}>
+        <Icon name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} size={18} color={colors.danger} />
+        <Text style={styles.signOutText}>{tx('Çıkış yap')}</Text>
+      </PressScale>
+    </View>
   );
 }
 

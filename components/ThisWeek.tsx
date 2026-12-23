@@ -10,7 +10,7 @@ import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useDuels, useLeague } from '@/lib/competition';
 import { tx } from '@/lib/i18n';
-import { DIVISION_COLORS, DIVISIONS, duelState, LEAGUE_SIZE, nextWeekReset, pointsToPass, timeLeft, zoneFor } from '@/lib/league';
+import { DIVISION_COLORS, DIVISIONS, duelState, LEAGUE_SIZE, nextWeekReset, pointsToPass, timeLeft, workoutsFor, zoneFor } from '@/lib/league';
 import { useProgress } from '@/lib/progress';
 import { dayKey } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
@@ -49,14 +49,14 @@ export function ThisWeek() {
           : zone === 'down'
             ? tx('Düşme bölgesindesin')
             : toPass != null
-              ? tx('Bir sıra için {0} puan', [toPass])
+              ? tx('Bir sıra için yaklaşık {0} antrenman', [workoutsFor(toPass)])
               : tx('Zirvedesin');
       lines.push({
         key: 'league',
         badge: `${me.rank}.`,
         color: DIVISION_COLORS[me.division],
-        title: tx('{0} ligi', [tx(DIVISIONS[me.division])]),
-        sub: `${state} · ${leftText}`,
+        title: `${tx('{0} ligi', [tx(DIVISIONS[me.division])])} · ${leftText}`,
+        sub: state,
         href: '/league',
       });
     } else {

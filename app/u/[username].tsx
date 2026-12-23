@@ -201,7 +201,7 @@ export default function UserProfile() {
 
       <AthleteSections stats={stats} error={statsError} self={self} />
 
-      <Reveal index={5}>
+      <Reveal index={5} style={{ gap: spacing.sm }}>
         <SectionHeader title="Rozetler" />
         <Card>
           <LevelMedals xp={xp} size={44} />

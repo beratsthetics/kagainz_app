@@ -28,6 +28,9 @@ function greeting() {
   return { text: 'İyi akşamlar', emoji: '🌙' };
 }
 
+const shortDay = (d: Date) =>
+  `${d.toLocaleDateString(locale(), { weekday: 'short' })}, ${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}`;
+
 export default function TodayScreen() {
   const styles = useStyles();
   const { session, profile, tier } = useAuth();
@@ -52,9 +55,9 @@ export default function TodayScreen() {
             <Row gap={spacing.xs} style={{ marginTop: 4 }}>
               <TierBadge tier={tier} />
               <StreakPill />
-              {/* Rozetlerin yanında boşta durmasın: tarihle birlikte, ayırıcıyla yazılır ("· 14 Aralık Pazartesi"). */}
+              {/* Rozetlerin yanında kesilmesin diye kısa yazılır ("· Çar, 23 Ara"). */}
               <Text raw numberOfLines={1} style={[styles.hello, { flex: 1 }]}>
-                {`· ${new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', weekday: 'long' })}`}
+                {`· ${shortDay(new Date())}`}
               </Text>
             </Row>
           </View>

@@ -1,5 +1,4 @@
-// Bugün ekranının özeti: kalan kalori halkası, kalan protein/karbonhidrat/yağ ve altta bugünün kilosu,
-// kilo, antrenman, su ve seri kutuları (2x2, her biri değer + kısa not). Hedef aşılınca renk nötr kalır, dil suçlamaz.
+// Bugün ekranının özeti: kalan kalori halkası, kalan protein/karbonhidrat/yağ ve altta kilo ile su kutuları. Hedef aşılınca renk nötr kalır, dil suçlamaz.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -14,22 +13,18 @@ import { useCelebrate } from '@/lib/celebrate';
 import { mealForNow, useDaily } from '@/lib/daily';
 import { GLASS_ML, remaining } from '@/lib/goals';
 import { locale, tx } from '@/lib/i18n';
-import { isTrainingDay, todaysDayIndex } from '@/lib/program';
-import { starterDay, starterProgress } from '@/lib/starter';
-import { useProgress } from '@/lib/progress';
+import { isTrainingDay } from '@/lib/program';
 import { dayKey, useStored } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
-import { hasFeature } from '@/lib/tiers';
 import { doneSets, useWorkouts } from '@/lib/workouts';
 
 export function TodaySummary() {
   const colors = useColors();
   const styles = useStyles();
   const celebrate = useCelebrate();
-  const { session, tier } = useAuth();
+  const { session } = useAuth();
   const { totals, goals, water, waterGoal, setWater } = useDaily();
-  const { history, active, program, assigned } = useWorkouts();
-  const { stats, activity } = useProgress();
+  const { history, active, program } = useWorkouts();
   const { today: todayWeight, last: lastWeight } = useWeights();
   const [weightOpen, setWeightOpen] = useState(false);
   const [celebrated, setCelebrated] = useStored<string>('rings-done', '');
@@ -39,37 +34,12 @@ export function TodaySummary() {
   const kcal = remaining(totals.kcal, goals.kcal);
   const trainedToday = history.some((s) => s.endedAt && dayKey(new Date(s.endedAt)) === today);
   const restDay = !isTrainingDay(program);
-  // Ücretsiz üyenin belli günü yok; dinlenme yerine sıradaki antrenmanı gösterilir.
-  const freeStart = !hasFeature(tier, 'training_programs') && !assigned;
   const liters = (glasses: number) => n((glasses * GLASS_ML) / 1000);
-
-  // Antrenman kutusu: bugünün durumu ve bir sonraki adım, kısaltmadan.
-  const workout = trainedToday
-    ? { value: tx('Tamamlandı'), note: tx('Bugünkü antrenman bitti') }
-    : active
-      ? { value: tx('Sürüyor'), note: tx('{0} set yapıldı · devam et', [doneSets(active)]) }
-      : restDay && !freeStart
-        ? { value: tx('Dinlenme'), note: tx('Bugün dinlenme günü') }
-        : { value: tx(todayFocus()), note: tx(freeStart ? 'Sıradaki antrenman' : 'Antrenman günü · başla') };
-
-  // Ücretsiz üye örnek programı değil başlangıç programının sıradaki gününü yapar.
-  function todayFocus() {
-    if (freeStart) {
-      const s = starterProgress(history);
-      return s.next ? starterDay(s.next, s.week).focus : 'Serbest antrenman';
-    }
-    return program.days[todaysDayIndex(program)]?.focus ?? 'Serbest antrenman';
-  }
 
   // Kilo kutusu: bugünkü ya da son tartı; hiç yoksa ilk tartıya çağır.
   const daysSince = lastWeight ? Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${lastWeight.day}T12:00:00`).getTime()) / 86400000) : 0;
   const weightValue = lastWeight ? `${n(lastWeight.kg)} kg` : tx('+ Kilo gir');
   const weightNote = todayWeight ? tx('Bugün girildi') : lastWeight ? tx('{0} gün önce · güncelle', [daysSince]) : tx('İlk tartını ekle');
-
-  // Seri kutusu: bugün sayıldı mı (öğün ya da antrenman girildiyse sayılır).
-  const t = activity[today];
-  const countedToday = Boolean(t && ((t.m ?? 0) > 0 || (t.w ?? 0) > 0));
-  const streakNote = countedToday ? tx('Bugün sayıldı') : stats.streak > 0 ? tx('Bugün bir kayıt gir') : tx('Bugün kayıtla başla');
 
   // Kalori, protein, su ve antrenman birlikte dolunca günde bir kez kutlama.
   const allDone =
@@ -89,11 +59,11 @@ export function TodaySummary() {
   return (
     <Card>
       <PressScale onPress={() => router.push('/macros')} accessibilityLabel={tx('Beslenmeye git')}>
-        <Row gap={spacing.lg} style={{ alignItems: 'center' }}>
+        <Row gap={spacing.md} style={{ alignItems: 'center' }}>
           <Ring
             value={totals.kcal / goals.kcal}
-            size={140}
-            stroke={13}
+            size={124}
+            stroke={12}
             color={colors.textMuted}
             gradient={kcal.over ? undefined : [colors.accent, colors.water]}>
             <Text raw maxFontSizeMultiplier={1.2} style={styles.big}>
@@ -112,9 +82,9 @@ export function TodaySummary() {
                   <Row style={{ justifyContent: 'space-between' }}>
                     <Row gap={6}>
                       <View style={[styles.dot, { backgroundColor: m.color }]} />
-                      <Text style={styles.macroLabel}>{m.label}</Text>
+                      <Text numberOfLines={1} style={styles.macroLabel}>{m.label}</Text>
                     </Row>
-                    <Text raw style={styles.macroValue}>
+                    <Text raw numberOfLines={1} style={styles.macroValue}>
                       {r.over ? tx('+{0} g', [r.over]) : tx('{0} g kaldı', [r.left])}
                     </Text>
                   </Row>
@@ -126,50 +96,29 @@ export function TodaySummary() {
         </Row>
       </PressScale>
       <View style={styles.rule} />
-      <View style={styles.grid}>
-        {/* Yan yana kutular aynı yükseklikte (su kutusunda çubuk, seri kutusunda not var). */}
-        <Row gap={spacing.sm} style={styles.tileRow}>
-          <Tile
-            icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
-            label="Kilo"
-            tint={colors.silver}
-            value={weightValue}
-            accent={!lastWeight}
-            note={weightNote}
-            onPress={() => (session ? setWeightOpen(true) : askAccount())}
-          />
-          <Tile
-            icon={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }}
-            label="Antrenman"
-            tint={trainedToday ? colors.success : colors.accentBright}
-            value={workout.value}
-            note={workout.note}
-            onPress={() => router.push(active ? '/workout' : '/training')}
-          />
-        </Row>
-        <Row gap={spacing.sm} style={styles.tileRow}>
-          <Tile
-            icon={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }}
-            label="Su"
-            tint={colors.water}
-            value={`${liters(water)} / ${liters(waterGoal)} L`}
-            fill={water / waterGoal}
-            badge={tx('+{0} ml', [GLASS_ML])}
-            onPress={() => setWater(water + 1)}
-            onLongPress={() => water > 0 && setWater(water - 1)}
-            a11y={tx('Su: {0} / {1} litre. Dokun: +{2} ml, basılı tut: geri al', [liters(water), liters(waterGoal), GLASS_ML])}
-          />
-          <Tile
-            icon={{ ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' }}
-            label="Seri"
-            tint={colors.gold}
-            value={tx('{0} gün', [stats.streak])}
-            note={streakNote}
-            done={countedToday}
-            onPress={() => router.push('/progress')}
-          />
-        </Row>
-      </View>
+      {/* Antrenman üstteki kartta, seri başlıkta; burada yalnız girilecek iki sayı durur. */}
+      <Row gap={spacing.sm} style={styles.tileRow}>
+        <Tile
+          icon={{ ios: 'scalemass.fill', android: 'monitor_weight', web: 'monitor_weight' }}
+          label="Kilo"
+          tint={colors.silver}
+          value={weightValue}
+          accent={!lastWeight}
+          note={weightNote}
+          onPress={() => (session ? setWeightOpen(true) : askAccount())}
+        />
+        <Tile
+          icon={{ ios: 'drop.fill', android: 'water_drop', web: 'water_drop' }}
+          label="Su"
+          tint={colors.water}
+          value={`${liters(water)} / ${liters(waterGoal)} L`}
+          fill={water / waterGoal}
+          badge={tx('+{0} ml', [GLASS_ML])}
+          onPress={() => setWater(water + 1)}
+          onLongPress={() => water > 0 && setWater(water - 1)}
+          a11y={tx('Su: {0} / {1} litre. Dokun: +{2} ml, basılı tut: geri al', [liters(water), liters(waterGoal), GLASS_ML])}
+        />
+      </Row>
       {/* Öğün eklemenin iki hızlı yolu: barkod ve arama (bu saatin öğününe eklenir). */}
       <Row gap={spacing.sm}>
         <FoodButton
@@ -211,7 +160,6 @@ function Tile({
   fill,
   badge,
   accent,
-  done,
   onPress,
   onLongPress,
   a11y,
@@ -227,8 +175,6 @@ function Tile({
   badge?: string;
   /** Değer bir eylemse (ör. "+ Kilo gir") vurgulu renkte yazılır. */
   accent?: boolean;
-  /** Not yeşil tik ile gösterilir. */
-  done?: boolean;
   onPress: () => void;
   onLongPress?: () => void;
   a11y?: string;
@@ -260,26 +206,22 @@ function Tile({
       </View>
       {fill !== undefined && <ProgressBar value={fill} color={tint} height={5} />}
       {note && (
-        <Row gap={4}>
-          {done && <Icon name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={12} color={colors.success} />}
-          <Text raw numberOfLines={1} style={[styles.tileNote, done && { color: colors.success }]}>
-            {note}
-          </Text>
-        </Row>
+        <Text raw numberOfLines={1} style={styles.tileNote}>
+          {note}
+        </Text>
       )}
     </PressScale>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  big: { fontFamily: fonts.display, fontSize: 34, lineHeight: 44, color: colors.text },
+  big: { fontFamily: fonts.display, fontSize: 30, lineHeight: 39, color: colors.text },
   small: { fontFamily: fonts.body, fontSize: 12, color: colors.textMuted },
   ringSub: { fontFamily: fonts.mono, fontSize: 11, color: colors.textDim, marginTop: 2 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   macroLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   macroValue: { fontFamily: fonts.mono, fontSize: 12, color: colors.text },
   rule: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
-  grid: { gap: spacing.sm },
   tileRow: { alignItems: 'stretch' },
   tile: {
     flexGrow: 1,
@@ -292,7 +234,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.sheen,
   },
   tileLabel: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
-  tileNote: { flexShrink: 1, fontFamily: fonts.body, fontSize: 12, color: colors.textDim },
+  tileNote: { fontFamily: fonts.body, fontSize: 12, color: colors.textDim },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 11 },
   food: {

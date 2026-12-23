@@ -856,7 +856,7 @@ export function Stepper({
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   const colors = useColors();
   return (
-    <Row style={{ justifyContent: 'space-between', marginTop: spacing.xs }}>
+    <Row style={{ justifyContent: 'space-between', marginTop: spacing.sm }}>
       <Heading style={{ fontSize: textSize.section }}>{title}</Heading>
       {action && (
         <PressScale onPress={onAction}>

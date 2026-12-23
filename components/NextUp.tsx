@@ -75,6 +75,21 @@ export function NextUp() {
         onPress: () => setWater(water + 1),
       };
 
+    // Gün kapatma önerisi akşam gelir; öğleden sonra "yatmadan" demek erken.
+    if (kcalLeft > 0 && h < 18)
+      return {
+        icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
+        label: 'Sıradaki',
+        title: proteinLeft > 0 ? 'Ara öğünde protein ekle' : 'Protein tamam, akşama yer var',
+        body:
+          proteinLeft > 0
+            ? tx('Bugün {0} g protein daha gerekiyor: ör. 200 g süzme yoğurt ya da 1 ölçek whey.', [proteinLeft])
+            : tx('Kalan {0} kcal. Ara öğünde 200 g süzme yoğurt iyi gider.', [kcalLeft]),
+        cta: 'Öğün ekle',
+        ctaIcon: PLUS,
+        onPress: () => router.push({ pathname: '/macros', params: { meal: slot } }),
+      };
+
     if (kcalLeft > 0)
       return {
         icon: { ios: 'moon.stars.fill', android: 'bedtime', web: 'bedtime' },
@@ -116,7 +131,8 @@ export function NextUp() {
           </Body>
         </View>
       </Row>
-      <Button title={next.cta} icon={next.ctaIcon} onPress={next.onPress} />
+      {/* Ekranın tek dolu düğmesi üstteki antrenman kartında. */}
+      <Button title={next.cta} icon={next.ctaIcon} variant={session ? 'outline' : 'primary'} onPress={next.onPress} />
     </GradientCard>
   );
 }

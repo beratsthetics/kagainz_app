@@ -132,17 +132,13 @@ function MemberProfile() {
           </Row>
           <Row gap={6} style={{ flexWrap: 'wrap' }}>
             <TierBadge tier={tier} />
-            <LevelBadge xp={xp} size="md" />
             {me && (
               <Tag color={DIVISION_COLORS[me.division]} bg={`${DIVISION_COLORS[me.division]}22`}>
                 {tx('{0} lig · {1}.', [tx(DIVISIONS[me.division]), me.rank])}
               </Tag>
             )}
           </Row>
-          {program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Haftada {0} gün antrenman · {1}', [program.days.length, tx(program.name)])}</Body>}
-          <Mono style={{ color: colors.textMuted }}>
-            {session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : (session.user.email ?? '')}
-          </Mono>
+          {program.days.length > 0 && <Body muted style={{ fontSize: 14 }}>{tx('Program: {0}', [tx(program.name)])}</Body>}
           {profile?.username ? (
             <Row gap={spacing.sm}>
               <View style={{ flex: 1 }}>
