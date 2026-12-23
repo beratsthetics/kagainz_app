@@ -29,3 +29,6 @@ export const supabase = isPreview
   ? // eslint-disable-next-line @typescript-eslint/no-require-imports
     ((require('./preview/mockSupabase') as typeof import('./preview/mockSupabase')).mockSupabase as unknown as ReturnType<typeof realClient>)
   : realClient();
+
+// Başka üyelerin profilinden okunabilen alanlar (0062). select('*') gizli sütunlar yüzünden reddedilir.
+export const PUBLIC_PROFILE = 'id, username, avatar_url, tier, role, xp, created_at';

@@ -41,12 +41,12 @@ export default function CoachMember() {
 
   useEffect(() => {
     if (!isCoach || !isSupabaseConfigured || !id) return;
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle()
-      .then(({ data }) => (data ? setMember(data as Member) : setMissing(true)));
+    // Mağaza ve koç paketi yalnız koça döner (0062); fonksiyon kurulmadıysa tablodan okunur.
+    supabase.rpc('coach_profile', { p_user: id }).then(async ({ data }) => {
+      const row = (data as Member[] | null)?.[0] ?? (await supabase.from('profiles').select('*').eq('id', id).maybeSingle()).data;
+      if (row) setMember(row as Member);
+      else setMissing(true);
+    });
     supabase
       .from('assigned_programs')
       .select('program')

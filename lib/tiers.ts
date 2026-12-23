@@ -164,7 +164,7 @@ export const MAX_GROUPS: PerkGroup[] = [
     items: [
       'Haftalık lig, sınırsız düello ve ayda 1 lig kalkanı',
       'Tüm kanallar: Pro, Plus ve Max kanalları dahil',
-      "Chat'te fotoğraf, GIF ve sesli mesaj seviye beklemeden açık",
+      "Chat'te fotoğraf ve sesli mesaj seviye beklemeden açık",
       'Tüm rozetler ve Max üyelere özel rozetler',
     ],
   },

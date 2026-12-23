@@ -8,7 +8,7 @@ import { fonts, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { CHECKIN_SELECT, fmt, weekTitle, type Checkin } from '@/lib/checkins';
 import { FORM_CHECK_SELECT, formCheckTitle, type FormCheck } from '@/lib/formcheck';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { TIER_RANK, type Tier } from '@/lib/tiers';
 import { locale, tx } from '@/lib/i18n';
@@ -65,7 +65,7 @@ export default function CoachPanel() {
       .then(({ data }) => setReports((data ?? []) as unknown as Report[]));
     supabase
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE)
       .not('username', 'is', null)
       .order('created_at', { ascending: false })
       .limit(500)

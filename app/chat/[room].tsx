@@ -57,7 +57,7 @@ import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
 import { useProgress } from '@/lib/progress';
 import { readItem, useStored, writeItem } from '@/lib/store';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
 import { type NotifyMode, refreshUnread, setRoomLocal, useUnread } from '@/lib/unread';
 import { makeStyles, useColors } from '@/lib/theme';
 import type { WorkoutMeta } from '@/lib/workouts';
@@ -96,7 +96,7 @@ type Message = {
 type Reaction = { message_id: number; user_id: string; emoji: string };
 
 // * : 0009 çalışmadan da (ses sütunları yokken) chat açılsın.
-const SELECT = '*, profiles:profiles!messages_user_id_fkey(*)';
+const SELECT = `*, profiles:profiles!messages_user_id_fkey(${PUBLIC_PROFILE})`;
 const PAGE = 50;
 const EMOJIS = ['💪', '🔥', '👏', '❤️', '😂'];
 

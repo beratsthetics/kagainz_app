@@ -8,7 +8,7 @@ import { fonts, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { challengeProgress, CHALLENGES, currentChallenge, weekDays } from '@/lib/challenges';
 import { useProgress } from '@/lib/progress';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
@@ -38,7 +38,7 @@ export default function ChallengesScreen() {
     const load = () =>
       supabase
         .from('challenge_completions')
-        .select('user_id, created_at, profiles:profiles!challenge_completions_user_id_fkey(*)')
+        .select(`user_id, created_at, profiles:profiles!challenge_completions_user_id_fkey(${PUBLIC_PROFILE})`)
         .eq('challenge_key', ch.key)
         .order('created_at', { ascending: true })
         .limit(100)

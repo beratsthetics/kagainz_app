@@ -112,8 +112,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) return setProfile(null);
-    // select('*'): yeni sütunlar (role, muted_until) veritabanına eklenmeden önce de çalışsın.
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    // Üyenin kendi gizli alanları (hediye süresi, susturma) yalnız my_profile ile gelir (0062); kurulmadıysa tablodan okunur.
+    const own = await supabase.rpc('my_profile');
+    const data = (own.data as Profile[] | null)?.[0] ?? (await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()).data;
     setProfile((data as Profile | null) ?? { id: userId, username: null, tier: 'free' });
   }, []);
 

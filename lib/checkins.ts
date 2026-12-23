@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { uploadBase64 } from './media';
-import { isSupabaseConfigured, supabase } from './supabase';
+import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from './supabase';
 import type { Tier } from './tiers';
 import { locale } from './i18n';
 import { userError } from '@/lib/userError';
@@ -30,7 +30,7 @@ export const MEASURES: { key: Measure; label: string }[] = [
   { key: 'thigh', label: 'Bacak' },
 ];
 
-export const CHECKIN_SELECT = '*, profiles:profiles!checkins_user_id_fkey(*)';
+export const CHECKIN_SELECT = `*, profiles:profiles!checkins_user_id_fkey(${PUBLIC_PROFILE})`;
 
 // Uygulamadaki hafta başlangıcı (yerel saat, pazartesi) "2026-10-19" biçiminde.
 export function thisWeekKey(now = new Date()) {

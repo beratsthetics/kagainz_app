@@ -1,4 +1,5 @@
 import { exerciseById } from './exercises';
+import { PUBLIC_PROFILE } from './supabase';
 import { LIMITS, type Tier } from './tiers';
 
 export type FormCheck = {
@@ -24,7 +25,7 @@ export type FormComment = {
   profiles?: { username: string | null; role: string | null; avatar_url?: string | null } | null;
 };
 
-export const FORM_CHECK_SELECT = 'id, user_id, exercise_id, note, photos, video_path, status, created_at, reviewed_at, profiles:profiles!form_checks_user_id_fkey(*)';
+export const FORM_CHECK_SELECT = `id, user_id, exercise_id, note, photos, video_path, status, created_at, reviewed_at, profiles:profiles!form_checks_user_id_fkey(${PUBLIC_PROFILE})`;
 
 // Form check = vücut formu: önden, yandan, arkadan birer fotoğraf (0015). Eski kayıtlar hareket videosuydu.
 export const POSES = [

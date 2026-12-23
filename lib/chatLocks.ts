@@ -4,15 +4,14 @@
 import { levelOf, xpFor } from './levels';
 import type { Tier } from './tiers';
 
-export type ChatFeature = 'reply' | 'photo' | 'gif' | 'voice';
+export type ChatFeature = 'reply' | 'photo' | 'voice';
 export type FeatureLevels = Record<ChatFeature, number>;
 
-export const FEATURES: ChatFeature[] = ['reply', 'photo', 'gif', 'voice'];
-export const FEATURE_LEVELS: FeatureLevels = { reply: 2, photo: 3, gif: 5, voice: 7 };
+export const FEATURES: ChatFeature[] = ['reply', 'photo', 'voice'];
+export const FEATURE_LEVELS: FeatureLevels = { reply: 2, photo: 3, voice: 7 };
 export const FEATURE_LABELS: Record<ChatFeature, string> = {
   reply: 'Yanıt, alıntı ve @bahsetme',
   photo: 'Fotoğraf',
-  gif: 'GIF ve çıkartma',
   voice: 'Sesli mesaj',
 };
 
