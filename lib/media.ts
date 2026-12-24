@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { isSupabaseConfigured, supabase } from './supabase';
+import { tx } from './i18n';
+import { scanPhoto } from './moderation';
 import { userError } from '@/lib/userError';
 
 // Özel (private) depolama kovaları: dosyalar sadece imzalı, süreli bağlantıyla görülür.
@@ -63,6 +65,13 @@ export async function uploadAvatar(userId: string, base64: string, mime: string 
   const up = await supabase.storage.from('avatars').upload(path, decode(base64), { contentType: type, upsert: false });
   if (up.error) return userError(up.error.message);
   const { error } = await supabase.from('profiles').update({ avatar_url: path }).eq('id', userId);
+  if (error?.message.includes('AVATAR_SCAN')) {
+    // Tarama açık: fotoğrafı sunucu kontrol edip profile kendisi yazar.
+    const result = await scanPhoto({ avatar: path });
+    if (result === 'ok') return null;
+    await supabase.storage.from('avatars').remove([path]);
+    return tx(result === 'error' || result === 'skip' ? 'Fotoğraf şu an kontrol edilemedi, biraz sonra tekrar dene.' : 'Bu fotoğraf kullanılamıyor.');
+  }
   if (error) {
     await supabase.storage.from('avatars').remove([path]);
     return userError(error.message);

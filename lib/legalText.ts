@@ -33,6 +33,7 @@ export const PRIVACY: LegalText = {
         {
           title: 'Kimlerle paylaşıyoruz',
           body: [
+            'Sohbet ve profil fotoğrafların, uygunsuz içeriği engellemek için yayınlanmadan önce OpenAI tarafından otomatik olarak taranır; OpenAI sunucuları yurt dışındadır. Form check ve check-in fotoğrafları taranmaz.',
             'Hizmeti çalıştırmak için şu hizmet sağlayıcıları kullanıyoruz: Supabase (veritabanı, giriş ve dosya depolama), RevenueCat (abonelik takibi), Sentry (hata kayıtları), Expo (bildirim gönderimi), Apple ve Google (giriş, ödeme ve sağlık verisi). Bu şirketlerin sunucuları yurt dışında olabilir.',
             'Kullanıcı adın, profil fotoğrafın, seviyen, puanların, sezon kupaların ve sohbet mesajların diğer üyelere görünür.',
             'Hayalet modu için son antrenmanlarının hareketleri, ağırlıkları ve tekrarları, karşılıklı takipleştiğin üyelere görünür.',
@@ -49,7 +50,7 @@ export const PRIVACY: LegalText = {
         {
           title: 'Hakların',
           body: [
-            'KVKK kapsamında verilerinin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme ve itiraz etme hakkın var. Bunun için mağaza sayfamızdaki destek adresinden bize yazabilirsin.',
+            'KVKK kapsamında verilerinin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme ve itiraz etme hakkın var. Bunun için destek@kagainz.com adresinden bize yazabilirsin.',
           ],
         },
         {
@@ -104,6 +105,7 @@ export const TERMS: LegalText = {
           body: [
             'Sohbette ve profilinde hakaret, taciz, nefret söylemi, cinsel içerik, spam, yanıltıcı sağlık iddiaları ve başkasına ait içerik paylaşmak yasaktır.',
             'Uygunsuz içeriği şikâyet edebilirsin. Şikâyet edilen içerikleri inceler, kuralları çiğneyen içerikleri kaldırır ve gerekirse hesabı kapatırız.',
+            'Fotoğraflar otomatik taranır; +18 fotoğraf paylaşan hesap anında kapatılır. Küfürde ısrar edenler geçici olarak susturulur. Karara uygulamadan itiraz edebilir ya da destek@kagainz.com adresine yazabilirsin.',
           ],
         },
         {

@@ -45,3 +45,20 @@ export function useIsBlocked(me: string | undefined, target: string | undefined)
   }, [load]);
   return [blocked, setState] as const;
 }
+
+export const SUPPORT_EMAIL = 'destek@kagainz.com';
+
+// Fotoğraf taraması (supabase/functions/moderate, 0063). Fonksiyon yoksa ya da hata verirse fotoğraf gizli kalır;
+// tarama kapalıysa fonksiyona gerek yoktur ve 'skip' döner.
+export type ScanResult = 'ok' | 'review' | 'blocked' | 'skip' | 'error';
+
+export async function scanPhoto(target: { message: number } | { avatar: string }): Promise<ScanResult> {
+  const { data, error } = await supabase.functions.invoke<{ result: ScanResult }>('moderate', { body: target });
+  return error || !data ? 'error' : data.result;
+}
+
+// Küfür filtresine takılan mesajı bildirir; sunucu tekrarında susturur. Susturma süresi (dakika) ya da 0.
+export async function reportProfanity(body: string) {
+  const { data } = await supabase.rpc('report_profanity', { body });
+  return typeof data === 'number' ? data : 0;
+}

@@ -20,6 +20,8 @@ export type Profile = {
   tier: Tier;
   role?: Role;
   muted_until?: string | null;
+  // +18 fotoğraf taraması hesabı kapattıysa (0063).
+  banned_at?: string | null;
   avatar_url?: string | null;
   created_at?: string;
   // Davet ödülü: ücretsiz üye bu tarihe kadar Pro sayılır (0008).
