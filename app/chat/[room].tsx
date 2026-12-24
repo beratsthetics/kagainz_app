@@ -55,6 +55,7 @@ import { canWriteChannel, channelById, channelTitle } from '@/lib/channels';
 import { type ChatFeature, hasMention, isStaff } from '@/lib/chatLocks';
 import { parseMeal, sumMacros, type Macros } from '@/lib/macros';
 import { pickImage, uploadBase64, uploadFile, useSignedUrl } from '@/lib/media';
+import { reportProfanity, scanPhoto } from '@/lib/moderation';
 import { useProgress } from '@/lib/progress';
 import { readItem, useStored, writeItem } from '@/lib/store';
 import { isSupabaseConfigured, PUBLIC_PROFILE, supabase } from '@/lib/supabase';
@@ -135,7 +136,7 @@ export default function ChatRoomScreen() {
   const styles = useStyles();
   const headerHeight = useHeaderHeight();
   const { room } = useLocalSearchParams<{ room: string }>();
-  const { session, profile, canPost, isCoach, tier } = useAuth();
+  const { session, profile, canPost, isCoach, tier, refreshProfile } = useAuth();
   const { lock } = useChatLocks();
   const photoLock = lock('photo');
   const [locked, setLocked] = useState<ChatFeature | null>(null);
@@ -313,6 +314,8 @@ export default function ChatRoomScreen() {
       // Okunmamış varsa en alta değil, okunmamış çizgisine gidilir.
       if (firstUnread) atBottom.current = false;
       if (pending.length) pending.forEach((m) => deliver(m));
+      // Taraması yarıda kalmış kendi fotoğrafların yeniden denenir (sunucu bekleyen değilse dokunmaz).
+      rows.filter((m) => m.user_id === me && m.hidden && m.image_path).forEach((m) => scanPhoto({ message: m.id }));
     });
 
     if (me) {
@@ -349,7 +352,11 @@ export default function ChatRoomScreen() {
         if (!atBottom.current && m.user_id !== me) setNewBelow((n) => n + 1);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `room_id=eq.${room}` }, (p) => {
-        const n = p.new as Partial<Message> & { id: number };
+        const n = p.new as Partial<Message> & { id: number; scan?: string | null };
+        // Taramadan geçen fotoğraf başkalarına ilk kez güncelleme olarak gelir.
+        if (n.scan === 'ok' && !n.hidden && Date.now() - new Date(n.created_at!).getTime() < 10 * 60_000) {
+          fetchOne(n.id).then((m) => m && upsert(m));
+        }
         setMessages((prev) =>
           prev.map((x) =>
             x.id === n.id
@@ -497,7 +504,14 @@ export default function ChatRoomScreen() {
     // Sunucu da reddeder; burada önce kilit ekranını gösterelim.
     if ((replyTo || hasMention(body)) && !lock('reply').open) return setLocked('reply');
     // Sunucu da reddeder (0041); burada önce uyarı çıksın, yazılan metin kutuda kalsın.
-    if (hasProfanity(body)) return setError(tx(PROFANITY_MESSAGE));
+    if (hasProfanity(body)) {
+      setError(tx(PROFANITY_MESSAGE));
+      if (await reportProfanity(body)) {
+        setError(tx('Tekrarlanan küfür yüzünden susturuldun.'));
+        refreshProfile();
+      }
+      return;
+    }
     setError(null);
 
     if (editing) {
@@ -561,7 +575,9 @@ export default function ChatRoomScreen() {
         .select(SELECT)
         .single();
       if (err) throw err;
-      upsert(sent as unknown as Message);
+      const row = sent as unknown as Message;
+      upsert(row);
+      if (row.hidden) checkPhoto(row.id);
       atBottom.current = true;
       bump('posts');
       setText('');
@@ -573,6 +589,15 @@ export default function ChatRoomScreen() {
     } finally {
       setSending(false);
     }
+  }
+
+  // Gizli yazılan fotoğraf taramadan geçince herkese açılır; geçmezse gönderene nedeni söylenir.
+  async function checkPhoto(id: number) {
+    const result = await scanPhoto({ message: id });
+    if (result === 'ok') upsert({ ...(await supabase.from('messages').select(SELECT).eq('id', id).single()).data } as unknown as Message);
+    else if (result === 'blocked') refreshProfile();
+    else if (result === 'review') setNotice(tx('Fotoğraf yayınlanmadı. Koç inceleyebilir.'));
+    else if (result === 'error') setNotice(tx('Fotoğraf şu an kontrol edilemedi, şimdilik sadece sen görüyorsun.'));
   }
 
   async function sendVoice(uri: string, ms: number) {
@@ -1505,7 +1530,7 @@ const MessageBubble = memo(function MessageBubble({
             )}
             {message.hidden && (
               <Tag color={colors.danger} bg={colors.dangerSoft}>
-                Şikayetle gizlendi
+                {message.image_path ? 'Yayında değil' : 'Şikayetle gizlendi'}
               </Tag>
             )}
           </Row>

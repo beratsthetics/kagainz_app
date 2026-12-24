@@ -15,6 +15,7 @@ import { locale, tx } from '@/lib/i18n';
 import { REPORT_REASONS } from '@/lib/moderation';
 import { userError } from '@/lib/userError';
 
+type Banned = { user_id: string; username: string | null; score: number | null; appeal: string | null };
 type Tab = 'forms' | 'checkins' | 'reports' | 'members';
 type Report = {
   id: number;
@@ -100,6 +101,17 @@ export default function CoachPanel() {
     setReports((prev) => prev?.filter((x) => x.id !== r.id) ?? null);
   }
 
+  const [banned, setBanned] = useState<Banned[]>([]);
+  const loadBanned = useCallback(() => {
+    if (isCoach && isSupabaseConfigured) supabase.rpc('ban_list').then(({ data }) => setBanned((data ?? []) as Banned[]));
+  }, [isCoach]);
+  useFocusEffect(loadBanned);
+  async function unban(userId: string) {
+    const { error } = await supabase.rpc('unban_user', { target: userId });
+    if (error) return setReportError(userError(error.message));
+    loadBanned();
+  }
+
   if (!isCoach) {
     return (
       <Screen edges={[]}>
@@ -110,7 +122,7 @@ export default function CoachPanel() {
 
   const waitingCheckins = checkins?.filter((c) => !c.coach_note).length ?? 0;
   const paid = members?.filter((m) => m.tier !== 'free').length ?? 0;
-  const todo = pending.length + waitingCheckins + (reports?.length ?? 0);
+  const todo = pending.length + waitingCheckins + (reports?.length ?? 0) + banned.filter((b) => b.appeal).length;
   const TITLES: Record<Tab, string> = { forms: 'Form check', checkins: "Check-in'ler", reports: 'Şikayetler', members: 'Üyeler' };
 
   return (
@@ -272,6 +284,22 @@ export default function CoachPanel() {
               </Row>
             </Card>
           ))
+        ))}
+
+      {/* Fotoğraf taramasının kapattığı hesaplar. Fotoğraf burada bilerek gösterilmez. */}
+      {tab === 'reports' && banned.length > 0 && <Label>Banlananlar</Label>}
+      {tab === 'reports' &&
+        banned.map((b) => (
+          <Card key={b.user_id}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>@{b.username}</Text>
+            <Body muted style={{ fontSize: 13 }}>
+              {tx('+18 fotoğraf taraması, güven %{0}', [Math.round((b.score ?? 0) * 100)])}
+            </Body>
+            {b.appeal != null && <Body style={{ fontSize: 14 }}>{tx('İtiraz: {0}', [b.appeal || '-'])}</Body>}
+            <Row>
+              <ReportAction label="Banı kaldır" onPress={() => unban(b.user_id)} />
+            </Row>
+          </Card>
         ))}
 
       {tab === 'members' && (

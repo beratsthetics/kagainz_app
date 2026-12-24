@@ -1,3 +1,4 @@
+import { BannedScreen } from '@/components/BannedScreen';
 import { useAppOpenTracking } from '@/lib/analytics';
 import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
@@ -193,6 +194,7 @@ function Navigation() {
       <RestWatcher />
       <WelcomeTasks />
       <AccountPrompt />
+      <BannedScreen />
       <AppSplash ready={!loading} />
     </ThemeProvider>
   );
