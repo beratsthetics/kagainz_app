@@ -8,7 +8,6 @@ import { shownXp } from '@/lib/levels';
 import { AvatarRing, LevelMedals } from '@/components/BadgeMedal';
 import { AthleteSections } from '@/components/AthleteSections';
 import { PostGrid, StoryHalo } from '@/components/Social';
-import { VersusCard } from '@/components/VersusCard';
 import { TrophyShelf } from '@/components/TrophyShelf';
 import { Avatar, Body, Button, Card, EmptyState, ErrorState, Icon, Label, PressScale, Reveal, Row, Screen, SectionHeader, Sheet, SkeletonList, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, readable, spacing } from '@/constants/theme';
@@ -221,8 +220,6 @@ export default function UserProfile() {
           </Row>
         </Card>
       </Reveal>
-
-      {!self && me && !blocked && <VersusCard me={me} username={profile.username} theirs={stats} />}
 
       {me && !blocked && (
         <Reveal index={3}>
