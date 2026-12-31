@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { BadgeMedal, LevelMedals } from '@/components/BadgeMedal';
-import { Body, Button, Card, Label, Mono, PressScale, ProgressBar, Reveal, Row, Screen, Sheet, TierBadge } from '@/components/ui';
+import { Body, Button, Card, Label, PressScale, ProgressBar, Reveal, Row, Screen, Sheet, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { shownXp } from '@/lib/levels';
@@ -29,9 +29,9 @@ export default function BadgesScreen() {
         <Card glow>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Koleksiyon</Label>
-            <Mono style={{ color: colors.textMuted }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>
               {earned}/{BADGES.length}
-            </Mono>
+            </Text>
           </Row>
           <ProgressBar value={earned / BADGES.length} color={colors.accent} />
         </Card>
@@ -72,7 +72,7 @@ export default function BadgesScreen() {
             </Body>
             {unlocked[open.id] ? (
               <>
-                <Mono style={{ color: colors.success }}>{tx('Kazanıldı · {0}', [new Date(unlocked[open.id]).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })])}</Mono>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success }}>{tx('Kazanıldı · {0}', [new Date(unlocked[open.id]).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })])}</Text>
                 <Button
                   title="Hikâyede paylaş"
                   arrow
@@ -94,7 +94,7 @@ export default function BadgesScreen() {
                 }}
               />
             ) : (
-              <Mono style={{ color: colors.textMuted }}>Henüz kazanılmadı</Mono>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>Henüz kazanılmadı</Text>
             )}
           </View>
         )}
