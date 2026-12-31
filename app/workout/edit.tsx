@@ -22,7 +22,8 @@ export default function EditWorkoutScreen() {
   if (!session) {
     return (
       <Screen edges={[]}>
-        <EmptyState icon={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }} title="Antrenman bulunamadı" />
+        <EmptyState icon={{ ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' }} title="Antrenman bulunamadı" body="Bu antrenman kaydı bu telefonda yok." />
+        <Button title="Kapat" onPress={() => router.back()} />
       </Screen>
     );
   }
