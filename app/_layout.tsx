@@ -20,6 +20,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { CelebrateProvider } from '@/lib/celebrate';
 import { DailyProvider } from '@/lib/daily';
 import { useCompetitionSync } from '@/lib/competition';
+import { useCompetitionBadges } from '@/lib/competitionBadges';
 import { useLeaderboardSync } from '@/lib/leaderboard';
 import { useCommunityPresence } from '@/lib/presence';
 import { useNotificationRouting } from '@/lib/notifications';
@@ -97,6 +98,7 @@ function Navigation() {
   applyLang(lang);
   useLeaderboardSync();
   useCompetitionSync();
+  useCompetitionBadges();
   useCommunityPresence();
   useAppOpenTracking();
   useWidgetSync();
