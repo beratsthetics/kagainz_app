@@ -8,6 +8,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { AnalyticsAdmin } from '@/components/panel/AnalyticsAdmin';
 import { BroadcastAdmin } from '@/components/panel/BroadcastAdmin';
 import { MembersAdmin } from '@/components/panel/MembersAdmin';
+import { ModerationAdmin } from '@/components/panel/ModerationAdmin';
 import { RevenueAdmin } from '@/components/panel/RevenueAdmin';
 import { LiveBar } from '@/components/panel/LiveBar';
 import { ChatLevelsAdmin } from '@/components/panel/ChatLevelsAdmin';
@@ -26,11 +27,12 @@ import InfluencersScreen from './coach/influencers';
 import TemplatesScreen from './coach/templates';
 import LibraryScreen from './library';
 
-type Section = 'analytics' | 'revenue' | 'members' | 'push' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat' | 'setup';
+type Section = 'analytics' | 'revenue' | 'members' | 'moderation' | 'push' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat' | 'setup';
 const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = [
   { id: 'analytics', label: 'Analiz', sub: 'Kaç kişi, ne kadar düzenli, en çok ne kullanılıyor', icon: { ios: 'chart.bar.xaxis', android: 'insights', web: 'insights' } },
   { id: 'revenue', label: 'Gelir ve dönüşüm', sub: 'Satışlar, abonelikler, kayıttan satın almaya huni', icon: { ios: 'chart.line.uptrend.xyaxis', android: 'payments', web: 'payments' } },
   { id: 'members', label: 'Üyeler', sub: 'Üye bul, aktifliği, kullanımı, ödemeleri', icon: { ios: 'person.2.fill', android: 'group', web: 'group' } },
+  { id: 'moderation', label: 'Şikayetler', sub: 'Şikayet edilen gönderi ve hikayeler, kaldır ya da yayında tut', icon: { ios: 'exclamationmark.shield.fill', android: 'report', web: 'report' } },
   { id: 'push', label: 'Bildirim gönder', sub: 'Herkese ya da bir gruba duyuru, planlı gönderim', icon: { ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' } },
   { id: 'inbox', label: 'Bekleyenler ve üyeler', sub: 'Form check, check-in, mesaj, şikayet, üye paketi', icon: { ios: 'tray.full.fill', android: 'inbox', web: 'inbox' } },
   { id: 'season', label: 'Sezon ve ödüller', sub: 'Aylık ödüller, kazananlar, kargo, sıralama kuralları', icon: { ios: 'gift.fill', android: 'redeem', web: 'redeem' } },
@@ -116,6 +118,8 @@ export default function PanelScreen() {
             <RevenueAdmin wide={wide} />
           ) : section === 'members' ? (
             <MembersAdmin wide={wide} />
+          ) : section === 'moderation' ? (
+            <ModerationAdmin wide={wide} />
           ) : section === 'push' ? (
             <BroadcastAdmin wide={wide} />
           ) : section === 'season' ? (

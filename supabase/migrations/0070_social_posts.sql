@@ -1,11 +1,12 @@
--- Kagainz 0070: profilde gönderi, hareket videosu ve 24 saatlik hikaye; beğeni, hikaye görüntüleme, arkadaşlık.
+-- Kagainz 0070: profilde fotoğraf/video gönderisi ve 24 saatlik hikaye; beğeni, hikaye görüntüleme, arkadaşlık.
 -- 0063'ten sonra çalıştır. Tekrar çalıştırılabilir.
 --
 -- Arkadaşlık mevcut takip tablosunun (follows) üstünde durur: biri eklediğinde karşı tarafa istek gider,
 -- karşı taraf da geri eklerse arkadaş olurlar. Sıralama ve düello aynı tabloyu kullanmaya devam eder.
 --
 -- Fotoğraf taraması açıksa (0063) fotoğraflı gönderi ve hikaye, `moderate` fonksiyonu kontrol edene kadar gizli kalır.
--- Video otomatik taranmaz; 3 farklı üyeden şikayet alan gönderi kendiliğinden gizlenir ve koça bildirim gider.
+-- Video otomatik taranmaz; 3 farklı üyeden şikayet alan gönderi kendiliğinden gizlenir.
+-- Şikayetler koça gitmez: yönetim panelindeki "Şikayetler" listesine düşer, oradan kaldırılır ya da geri açılır.
 
 -- ─────────────── Tablolar ───────────────
 
@@ -16,7 +17,6 @@ create table if not exists public.posts (
   media_path text not null check (char_length(media_path) <= 200),
   media_type text not null check (media_type in ('image', 'video')),
   caption text check (caption is null or char_length(caption) <= 300),
-  exercise_id text check (exercise_id is null or char_length(exercise_id) <= 80),
   hidden boolean not null default false,
   scan text check (scan is null or scan in ('pending', 'ok', 'review', 'blocked')),
   expires_at timestamptz,
@@ -85,7 +85,6 @@ create policy "gönderi paylaş" on public.posts for insert to authenticated wit
   and media_path like auth.uid()::text || '/%'
   and media_path not like '%..%'
   and (not hidden or scan = 'pending')
-  and (exercise_id is null or kind = 'post')
 );
 
 -- Yalnız açıklama düzenlenir; medya ve tür değişmez (bkz. guard_post).
@@ -189,18 +188,17 @@ create trigger notify_post_like after insert on public.post_likes for each row e
 
 -- ─────────────── Okuma fonksiyonları (RLS geçerli) ───────────────
 
--- Profil ızgarası: gönderiler (kind = post) ya da yalnız hareket videoları.
-create or replace function public.profile_posts(p_user uuid, p_moves boolean default false, p_before bigint default null)
-returns table (id bigint, user_id uuid, kind text, media_path text, media_type text, caption text, exercise_id text,
+-- Profil ızgarası: fotoğraf ve video gönderileri, yeniden eskiye.
+create or replace function public.profile_posts(p_user uuid, p_before bigint default null)
+returns table (id bigint, user_id uuid, kind text, media_path text, media_type text, caption text,
                created_at timestamptz, likes bigint, liked boolean, pending boolean)
 language sql stable set search_path = public as $$
-  select p.id, p.user_id, p.kind, p.media_path, p.media_type, p.caption, p.exercise_id, p.created_at,
+  select p.id, p.user_id, p.kind, p.media_path, p.media_type, p.caption, p.created_at,
          (select count(*) from public.post_likes l where l.post_id = p.id),
          exists (select 1 from public.post_likes l where l.post_id = p.id and l.user_id = auth.uid()),
          p.hidden
   from public.posts p
   where p.user_id = p_user and p.kind = 'post'
-    and (not p_moves or p.exercise_id is not null)
     and (p_before is null or p.id < p_before)
   order by p.id desc
   limit 30
@@ -208,9 +206,9 @@ $$;
 
 create or replace function public.post_detail(p_id bigint)
 returns table (id bigint, user_id uuid, username text, avatar_url text, tier text, kind text, media_path text, media_type text,
-               caption text, exercise_id text, created_at timestamptz, likes bigint, liked boolean, pending boolean)
+               caption text, created_at timestamptz, likes bigint, liked boolean, pending boolean)
 language sql stable set search_path = public as $$
-  select p.id, p.user_id, u.username, u.avatar_url, u.tier, p.kind, p.media_path, p.media_type, p.caption, p.exercise_id, p.created_at,
+  select p.id, p.user_id, u.username, u.avatar_url, u.tier, p.kind, p.media_path, p.media_type, p.caption, p.created_at,
          (select count(*) from public.post_likes l where l.post_id = p.id),
          exists (select 1 from public.post_likes l where l.post_id = p.id and l.user_id = auth.uid()),
          p.hidden
@@ -288,11 +286,10 @@ grant execute on function public.friend_suggestions() to authenticated;
 
 -- Profildeki sayılar.
 create or replace function public.profile_counts(p_user uuid)
-returns table (posts bigint, moves bigint, friends bigint, has_story boolean, story_unseen boolean)
+returns table (posts bigint, friends bigint, has_story boolean, story_unseen boolean)
 language sql stable set search_path = public as $$
   select
     (select count(*) from public.posts p where p.user_id = p_user and p.kind = 'post'),
-    (select count(*) from public.posts p where p.user_id = p_user and p.kind = 'post' and p.exercise_id is not null),
     (select count(*) from public.follows a join public.follows b on b.follower_id = a.followee_id and b.followee_id = a.follower_id where a.follower_id = p_user),
     exists (select 1 from public.posts p where p.user_id = p_user and p.kind = 'story' and p.expires_at > now() and not p.hidden),
     exists (select 1 from public.posts p where p.user_id = p_user and p.kind = 'story' and p.expires_at > now() and not p.hidden
@@ -302,7 +299,7 @@ $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['profile_posts(uuid, boolean, bigint)', 'post_detail(bigint)', 'user_stories(uuid)', 'story_rings()', 'story_viewers(bigint)', 'profile_counts(uuid)'] loop
+  foreach f in array array['profile_posts(uuid, bigint)', 'post_detail(bigint)', 'user_stories(uuid)', 'story_rings()', 'story_viewers(bigint)', 'profile_counts(uuid)'] loop
     execute format('revoke execute on function public.%s from anon, public', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -354,7 +351,7 @@ begin
   return new;
 end $$;
 
--- 3 farklı, en az 3 günlük üyeden şikayet alan gönderi gizlenir; koça haber gider.
+-- 3 farklı, en az 3 günlük üyeden şikayet alan gönderi gizlenir ve panelde incelemeyi bekler.
 create or replace function public.auto_hide_reported_post() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -364,12 +361,49 @@ begin
           where r.post_id = new.post_id and r.status = 'open' and u.username is not null and u.created_at < now() - interval '3 days') >= 3
      and exists (select 1 from public.posts where id = new.post_id and not hidden) then
     update public.posts set hidden = true where id = new.post_id;
-    perform public.notify_coaches('Gönderi gizlendi', 'Bir gönderi 3 şikayet aldı ve gizlendi. Şikayetlerden bakabilirsin.');
   end if;
   return new;
 end $$;
 drop trigger if exists auto_hide_reported_post on public.reports;
 create trigger auto_hide_reported_post after insert on public.reports for each row execute function public.auto_hide_reported_post();
+
+-- ─────────────── Panel: şikayet ve kontrol bekleyen gönderiler ───────────────
+
+-- Açık şikayeti olan, şikayetle gizlenmiş ya da fotoğraf taramasında emin olunamamış gönderiler. Yalnız yönetim.
+create or replace function public.moderation_queue()
+returns table (id bigint, user_id uuid, username text, kind text, media_path text, media_type text, caption text,
+               created_at timestamptz, hidden boolean, scan text, reports bigint, reasons text[], last_report_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.user_id, u.username, p.kind, p.media_path, p.media_type, p.caption, p.created_at, p.hidden, p.scan,
+         count(r.id), coalesce(array_agg(distinct r.reason) filter (where r.id is not null), '{}'), max(r.created_at)
+  from public.posts p
+  join public.profiles u on u.id = p.user_id
+  left join public.reports r on r.post_id = p.id and r.status = 'open'
+  where public.is_staff()
+  group by p.id, u.username
+  having count(r.id) > 0 or p.scan = 'review'
+  order by p.hidden desc, count(r.id) desc, max(r.created_at) desc nulls last
+  limit 100
+$$;
+revoke execute on function public.moderation_queue() from anon, public;
+grant execute on function public.moderation_queue() to authenticated;
+
+-- remove: gönderiyi siler (dosyayı panel ayrıca siler). keep: yayında tutar / geri açar. Her ikisinde şikayetler kapanır.
+create or replace function public.moderate_post(p_id bigint, p_action text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_staff() then raise exception 'Bunu yapmaya iznin yok.' using errcode = 'P0001'; end if;
+  update public.reports set status = 'resolved' where post_id = p_id and status = 'open';
+  if p_action = 'remove' then
+    delete from public.posts where id = p_id;
+  elsif p_action = 'keep' then
+    update public.posts set hidden = false, scan = case when scan in ('review', 'pending') then 'ok' else scan end where id = p_id;
+  else
+    raise exception 'Bilinmeyen işlem.' using errcode = 'P0001';
+  end if;
+end $$;
+revoke execute on function public.moderate_post(bigint, text) from anon, public;
+grant execute on function public.moderate_post(bigint, text) to authenticated;
 
 -- ─────────────── Dosyalar ───────────────
 
@@ -385,7 +419,7 @@ create policy "sosyal dosyayı gör" on storage.objects for select to authentica
   using (bucket_id = 'social' and ((storage.foldername(name))[1] = auth.uid()::text or exists (select 1 from public.posts p where p.media_path = objects.name)));
 drop policy if exists "sosyal dosyanı sil" on storage.objects;
 create policy "sosyal dosyanı sil" on storage.objects for delete to authenticated
-  using (bucket_id = 'social' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'social' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_staff()));
 
 -- 0063: kullanılan dosyanın üstüne yazılmasın (taranmış fotoğraf değiştirilemez).
 create or replace function public.file_in_use(p_bucket text, p_name text) returns boolean

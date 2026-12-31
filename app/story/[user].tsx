@@ -200,7 +200,7 @@ export default function StoryViewer() {
             <Button title="Şikayet et" variant="outline" onPress={report} />
           )}
           <Body muted style={{ fontSize: 12, textAlign: 'center' }}>
-            {own ? 'Hikayeler 24 saat sonra kendiliğinden kaybolur.' : 'Şikayetler koça gider; kime şikayet ettiğin karşı tarafa gösterilmez.'}
+            {own ? 'Hikayeler 24 saat sonra kendiliğinden kaybolur.' : 'Şikayetler yönetime iletilir; kime şikayet ettiğin karşı tarafa gösterilmez.'}
           </Body>
         </View>
       </Sheet>

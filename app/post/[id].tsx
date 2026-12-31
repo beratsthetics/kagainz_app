@@ -9,7 +9,6 @@ import { Text } from '@/components/T';
 import { Avatar, Body, Button, EmptyState, ErrorState, Icon, PressScale, Reveal, Row, Screen, Sheet, SkeletonList, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { exerciseById } from '@/lib/exercises';
 import { shortAgo } from '@/lib/friendship';
 import { useSignedUrl } from '@/lib/media';
 import { REPORT_REASONS } from '@/lib/moderation';
@@ -47,7 +46,6 @@ export default function PostScreen() {
   }
 
   const own = post.user_id === me;
-  const exercise = post.exercise_id ? exerciseById(post.exercise_id) : null;
 
   async function like() {
     if (!me || !post || own) return;
@@ -76,7 +74,7 @@ export default function PostScreen() {
     <Screen edges={[]}>
       <Stack.Screen
         options={{
-          title: tx(exercise ? 'HAREKET' : 'GÖNDERİ'),
+          title: tx('GÖNDERİ'),
           headerRight: me
             ? () => (
                 <PressScale accessibilityLabel="Diğer" onPress={() => setMenuOpen(true)} style={{ padding: 4 }}>
@@ -123,17 +121,6 @@ export default function PostScreen() {
             </Tag>
           )}
         </Row>
-        {exercise && (
-          <PressScale onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: exercise.id } })} accessibilityLabel={tx('{0} hareketini aç', [exercise.trName])}>
-            <Row gap={spacing.sm} style={{ padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-              <Icon name={{ ios: 'figure.strengthtraining.traditional', android: 'fitness_center', web: 'fitness_center' }} size={18} color={colors.accentBright} />
-              <Text raw style={{ flex: 1, fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text }}>
-                {exercise.trName}
-              </Text>
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.accentBright }}>Hareketi aç</Text>
-            </Row>
-          </PressScale>
-        )}
         {!!post.caption && (
           <Body raw style={{ fontSize: 15, lineHeight: 22 }}>
             {post.caption}
@@ -154,7 +141,7 @@ export default function PostScreen() {
             <Button key={key} title={label} variant="outline" onPress={() => report(key)} />
           ))}
           <Body muted style={{ fontSize: 12, textAlign: 'center' }}>
-            Şikayetler koça gider; kime şikayet ettiğin karşı tarafa gösterilmez.
+            Şikayetler yönetime iletilir; kime şikayet ettiğin karşı tarafa gösterilmez.
           </Body>
         </View>
       </Sheet>

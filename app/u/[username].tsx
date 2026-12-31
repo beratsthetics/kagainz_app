@@ -226,7 +226,7 @@ export default function UserProfile() {
 
       {me && !blocked && (
         <Reveal index={3}>
-          <PostGrid userId={profile.id} self={self} counts={counts} />
+          <PostGrid userId={profile.id} self={self} />
         </Reveal>
       )}
 
@@ -299,7 +299,7 @@ export default function UserProfile() {
               </View>
             </PressScale>
           ))}
-          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler koça gider; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
+          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler yönetime iletilir; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
         </View>
       </Sheet>
 

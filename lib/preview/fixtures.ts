@@ -337,14 +337,14 @@ const league = people
 
 // Profil ızgarası için örnek gönderiler (fotoğraf: yerel çizim, video: oynatma simgeli kutu).
 const samplePosts = [
-  { id: 51, user_id: 'u-2', media_type: 'video', exercise_id: 'squat', caption: '140 kg, 3 tekrar. Derinlik yeterli mi?', likes: 18, liked: true, created_at: minsAgo(60 * 5) },
-  { id: 52, user_id: 'u-2', media_type: 'image', exercise_id: null, caption: 'Push günü bitti.', likes: 42, liked: false, created_at: minsAgo(60 * 26) },
-  { id: 53, user_id: 'u-2', media_type: 'video', exercise_id: 'bench_press', caption: 'Duraklamalı bench, 100 kg.', likes: 9, liked: false, created_at: minsAgo(60 * 50) },
-  { id: 54, user_id: 'u-2', media_type: 'image', exercise_id: null, caption: '12 haftanın farkı.', likes: 77, liked: true, created_at: minsAgo(60 * 80) },
-  { id: 55, user_id: 'u-2', media_type: 'video', exercise_id: 'deadlift', caption: null, likes: 25, liked: false, created_at: minsAgo(60 * 120) },
-  { id: 56, user_id: 'u-2', media_type: 'image', exercise_id: null, caption: 'Hazırlık öğünü.', likes: 13, liked: false, created_at: minsAgo(60 * 170) },
-  { id: 61, user_id: ME, media_type: 'image', exercise_id: null, caption: 'Bacak günü.', likes: 11, liked: false, created_at: minsAgo(60 * 30) },
-  { id: 62, user_id: ME, media_type: 'video', exercise_id: 'barbell_row', caption: 'Row formum nasıl?', likes: 6, liked: false, created_at: minsAgo(60 * 72) },
+  { id: 51, user_id: 'u-2', media_type: 'video', caption: '140 kg, 3 tekrar. Derinlik yeterli mi?', likes: 18, liked: true, created_at: minsAgo(60 * 5) },
+  { id: 52, user_id: 'u-2', media_type: 'image', caption: 'Push günü bitti.', likes: 42, liked: false, created_at: minsAgo(60 * 26) },
+  { id: 53, user_id: 'u-2', media_type: 'video', caption: 'Duraklamalı bench, 100 kg.', likes: 9, liked: false, created_at: minsAgo(60 * 50) },
+  { id: 54, user_id: 'u-2', media_type: 'image', caption: '12 haftanın farkı.', likes: 77, liked: true, created_at: minsAgo(60 * 80) },
+  { id: 55, user_id: 'u-2', media_type: 'video', caption: null, likes: 25, liked: false, created_at: minsAgo(60 * 120) },
+  { id: 56, user_id: 'u-2', media_type: 'image', caption: 'Hazırlık öğünü.', likes: 13, liked: false, created_at: minsAgo(60 * 170) },
+  { id: 61, user_id: ME, media_type: 'image', caption: 'Bacak günü.', likes: 11, liked: false, created_at: minsAgo(60 * 30) },
+  { id: 62, user_id: ME, media_type: 'video', caption: 'Row formum nasıl?', likes: 6, liked: false, created_at: minsAgo(60 * 72) },
 ].map((x, i) => ({ ...x, kind: 'post', media_path: x.media_type === 'image' ? `social-sample-${i % 4}` : `social-video-${i}`, pending: false }));
 
 export function previewRpc(name: string, args?: Record<string, unknown>): unknown {
@@ -370,10 +370,8 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
       const p = people.find((x) => x.username === args?.uname) ?? people[1];
       return [{ ...p, streak: 23, week_workouts: 4, followers: 182, following: 64, is_following: p.id !== 'u-6', follows_me: ['u-2', 'u-3', 'u-6'].includes(p.id), kudos_today: false }];
     }
-    case 'profile_posts': {
-      const mine = samplePosts.filter((x) => x.user_id === args?.p_user);
-      return args?.p_moves ? mine.filter((x) => x.exercise_id) : mine;
-    }
+    case 'profile_posts':
+      return samplePosts.filter((x) => x.user_id === args?.p_user);
     case 'post_detail': {
       const x = samplePosts.find((r) => r.id === Number(args?.p_id));
       const u = people.find((p) => p.id === x?.user_id);
@@ -381,7 +379,7 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
     }
     case 'profile_counts': {
       const mine = samplePosts.filter((x) => x.user_id === args?.p_user);
-      return [{ posts: mine.length, moves: mine.filter((x) => x.exercise_id).length, friends: args?.p_user === ME ? 2 : 38, has_story: args?.p_user !== 'u-6', story_unseen: args?.p_user === 'u-2' }];
+      return [{ posts: mine.length, friends: args?.p_user === ME ? 2 : 38, has_story: args?.p_user !== 'u-6', story_unseen: args?.p_user === 'u-2' }];
     }
     case 'story_rings':
       return ['u-2', 'u-3', 'u-5', 'u-4']
@@ -411,6 +409,12 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
     }
     case 'story_viewers':
       return people.filter((p) => p.id !== ME).map((p, i) => ({ user_id: p.id, username: p.username, avatar_url: null, tier: p.tier, liked: i < 2, seen_at: minsAgo(20 + i * 7) }));
+    case 'moderation_queue':
+      return [
+        { id: 71, user_id: 'u-6', username: 'baris_gym', kind: 'post', media_path: 'social-sample-3', media_type: 'image', caption: 'Takviye indirim kodu profilimde!', created_at: minsAgo(60 * 3), hidden: true, scan: null, reports: 3, reasons: ['spam'] },
+        { id: 72, user_id: 'u-5', username: 'zeynep.run', kind: 'story', media_path: 'social-video-72', media_type: 'video', caption: null, created_at: minsAgo(60 * 6), hidden: false, scan: null, reports: 1, reasons: ['uygunsuz'] },
+        { id: 73, user_id: 'u-3', username: 'elif_fit', kind: 'post', media_path: 'social-sample-1', media_type: 'image', caption: 'Plaj öncesi son hafta.', created_at: minsAgo(60 * 9), hidden: true, scan: 'review', reports: 0, reasons: [] },
+      ];
     case 'friend_suggestions':
       return [
         { id: 'x-1', username: 'can_lifts', avatar_url: null, tier: 'pro', mutuals: 2 },
@@ -424,9 +428,9 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
           division: 3,
           week_points: 248,
           bests: [
-            { exercise_id: 'squat', e1rm: 147.5, updated_at: iso(2) },
-            { exercise_id: 'bench_press', e1rm: 105, updated_at: iso(4) },
-            { exercise_id: 'deadlift', e1rm: 180, updated_at: iso(12) },
+            { e1rm: 147.5, updated_at: iso(2) },
+            { e1rm: 105, updated_at: iso(4) },
+            { e1rm: 180, updated_at: iso(12) },
           ],
           volume: Array.from({ length: 12 }, (_, i) => ({ week: dayKey(daysAgo((11 - i) * 7)), volume: 16000 + ((i * 3119) % 8000), workouts: 3 + (i % 2) })),
         };
@@ -436,9 +440,9 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
         division: 3,
         week_points: 286,
         bests: [
-          { exercise_id: 'squat', e1rm: 140, updated_at: iso(1) },
-          { exercise_id: 'bench_press', e1rm: 112.5, updated_at: iso(6) },
-          { exercise_id: 'deadlift', e1rm: 185, updated_at: iso(10) },
+          { e1rm: 140, updated_at: iso(1) },
+          { e1rm: 112.5, updated_at: iso(6) },
+          { e1rm: 185, updated_at: iso(10) },
         ],
         volume: Array.from({ length: 12 }, (_, i) => ({ week: dayKey(daysAgo((11 - i) * 7)), volume: 18000 + ((i * 3779) % 9000), workouts: 3 + (i % 3) })),
       };
