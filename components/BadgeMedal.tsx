@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Emoji } from '@/components/Emoji';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -140,7 +140,7 @@ function Spark({ size, color, x, y, delay }: { size: number; color: string; x: n
 // Max'ta kalkanın üstünde kıvılcımlar oynar. Kazanılmamış rozet gri çizimle, paketi kilitli olan kilit işaretiyle görünür.
 const ART_SCALE = 1.36;
 
-export function Shield({ source, size, sparkle, delay = 0, children }: { source: ImageSourcePropType; size: number; sparkle?: string | null; delay?: number; children?: ReactNode }) {
+export function Shield({ source, size, sparkle, delay = 0, children }: { source: number; size: number; sparkle?: string | null; delay?: number; children?: ReactNode }) {
   const art = size * ART_SCALE;
   const off = (art - size) / 2;
   return (

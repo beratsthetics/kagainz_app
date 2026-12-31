@@ -319,7 +319,7 @@ const useStyles = makeStyles((colors) => ({
   linkBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
   linkText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   linkSub: { fontFamily: fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 4 },
-  moreBadges: { width: 52, height: 52, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  moreBadges: { width: 56, height: 56, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   moreBadgesText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   strip: { flexDirection: 'row', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   stripCell: { alignItems: 'center', paddingVertical: spacing.sm + 2, gap: 2 },
@@ -405,9 +405,9 @@ function Showcase({ showPrs = true }: { showPrs?: boolean }) {
         </PressScale>
       </Row>
       {badges.length > 0 && (
-        <Row gap={spacing.sm} style={{ flexWrap: 'wrap' }}>
+        <Row gap={spacing.md} style={{ flexWrap: 'wrap', paddingVertical: 6 }}>
           {badges.map((b, i) => (
-            <BadgeMedal key={b.id} badge={b} earned size={52} delay={i * 200} />
+            <BadgeMedal key={b.id} badge={b} earned size={56} delay={i * 200} />
           ))}
           {more > 0 && (
             <PressScale onPress={() => router.push('/badges')} style={styles.moreBadges}>

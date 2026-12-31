@@ -65,7 +65,10 @@ export default function BadgesScreen() {
       <Sheet visible={open != null} onClose={() => setOpen(null)}>
         {open && (
           <View style={{ alignItems: 'center', gap: spacing.sm }}>
-            <BadgeMedal badge={open} earned={Boolean(unlocked[open.id])} size={110} />
+            {/* Kalkan çizimi kutudan taşar (kanat, taç): üstte ve altta yer aç. */}
+            <View style={{ marginVertical: 22 }}>
+              <BadgeMedal badge={open} earned={Boolean(unlocked[open.id])} size={110} />
+            </View>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: colors.text }}>{open.title}</Text>
             <Body muted style={{ textAlign: 'center' }}>
               {open.description}
@@ -109,7 +112,7 @@ function BadgeTile({ badge, earned, locked, delay, onPress }: { badge: Badge; ea
   return (
     <View style={styles.cell}>
       <PressScale onPress={onPress} style={[styles.tile, earned && { borderColor: tierColors[badge.tier][0] }]}>
-        <BadgeMedal badge={badge} earned={earned} locked={locked} size={58} delay={delay} />
+        <BadgeMedal badge={badge} earned={earned} locked={locked} size={64} delay={delay} />
         <Text numberOfLines={2} style={[styles.tileText, { color: earned ? colors.text : colors.textMuted }]}>
           {badge.title}
         </Text>

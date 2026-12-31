@@ -1,8 +1,7 @@
 // Rozet çizimleri (Kalkan tarzı). Kaynak: /mnt/project-files/.task-notes/.../gen (art.mjs, gen2.mjs) ile üretilir, webp'ye çevrilir.
 // on: kazanılmış, off: kazanılmamış (gri). Metro statik require ister, bu yüzden liste elle açık yazılı.
-import type { ImageSourcePropType } from 'react-native';
-
-type Art = { on: ImageSourcePropType; off: ImageSourcePropType };
+// require() bir görsel için asset numarası döner.
+type Art = { on: number; off: number };
 
 export const BADGE_ART: Record<string, Art> = {
   checkins_4: { on: require('@/assets/badges/checkins_4.webp'), off: require('@/assets/badges/checkins_4-off.webp') },
