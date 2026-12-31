@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Emoji } from '@/components/Emoji';
 import { useEffect, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ import Animated, {
 
 import { Text } from '@/components/T';
 import { fonts, radius as radii, readable, tierColors } from '@/constants/theme';
+import { BADGE_ART, LEVEL_ART } from '@/lib/badgeArt';
 import type { Badge } from '@/lib/progress';
 import { tx } from '@/lib/i18n';
 import { bandOf, LEVEL_BANDS, levelOf, type LevelBand } from '@/lib/levels';
@@ -26,13 +28,6 @@ type Ring = readonly [string, string, ...string[]];
 export type MedalFx = 'none' | 'shine' | 'spin' | 'royal';
 
 export const TIER_FX: Record<Tier, MedalFx> = { free: 'none', pro: 'shine', plus: 'spin', max: 'royal' };
-
-function bandFx(band: LevelBand): MedalFx {
-  if (band.flow) return 'royal';
-  if (band.frame) return 'spin';
-  if (band.glow) return 'shine';
-  return 'none';
-}
 
 function bandRing(band: LevelBand): Ring {
   return (band.flow as unknown as Ring) ?? band.frame ?? [band.color, band.color + '88'];
@@ -141,30 +136,66 @@ function Spark({ size, color, x, y, delay }: { size: number; color: string; x: n
   );
 }
 
-// Rozet madalyası: halka rengi ve efekti rozetin paketinden gelir (Pro, Plus, Max giderek daha canlı).
-export function BadgeMedal({ badge, earned, locked, size = 52, delay }: { badge: Badge; earned: boolean; locked?: boolean; size?: number; delay?: number }) {
+// Kalkan rozeti: çizim, ışık hüzmesi, kanat ve tacıyla kutudan taşar; kutu yine size × size yer kaplar.
+// Max'ta kalkanın üstünde kıvılcımlar oynar. Kazanılmamış rozet gri çizimle, paketi kilitli olan kilit işaretiyle görünür.
+const ART_SCALE = 1.36;
+
+export function Shield({ source, size, sparkle, delay = 0, children }: { source: number; size: number; sparkle?: string | null; delay?: number; children?: ReactNode }) {
+  const art = size * ART_SCALE;
+  const off = (art - size) / 2;
   return (
-    <Medal ring={tierColors[badge.tier]} fx={TIER_FX[badge.tier]} size={size} dim={!earned} delay={delay}>
-      <Emoji char={locked ? '🔒' : badge.emoji} size={Math.round(size * 0.52)} />
-    </Medal>
+    <View style={{ width: size, height: size }}>
+      <Image source={source} style={{ position: 'absolute', width: art, height: art, left: -off, top: -off }} contentFit="contain" />
+      {sparkle && <Sparkles size={size} color={sparkle} delay={delay} />}
+      {children}
+    </View>
   );
 }
 
-// Seviye rozetleri: her seviye aralığı (Acemi, Düzenli, Disiplinli, Canavar, Kagainz) bir madalya; ulaşılanlar kendi efektiyle oynar.
+function LockChip({ size }: { size: number }) {
+  const colors = useColors();
+  const d = Math.max(18, Math.round(size * 0.36));
+  return (
+    <View style={[styles.lock, { width: d, height: d, borderRadius: d / 2, backgroundColor: colors.surfaceHigh, borderColor: colors.background }]}>
+      <Emoji char="🔒" size={Math.round(d * 0.58)} />
+    </View>
+  );
+}
+
+export function BadgeMedal({ badge, earned, locked, size = 52, delay }: { badge: Badge; earned: boolean; locked?: boolean; size?: number; delay?: number }) {
+  const art = BADGE_ART[badge.id];
+  if (!art) {
+    return (
+      <Medal ring={tierColors[badge.tier]} fx={TIER_FX[badge.tier]} size={size} dim={!earned} delay={delay}>
+        <Emoji char={locked ? '🔒' : badge.emoji} size={Math.round(size * 0.52)} />
+      </Medal>
+    );
+  }
+  return (
+    <Shield source={earned ? art.on : art.off} size={size} sparkle={earned && badge.tier === 'max' ? tierColors.max[0] : null} delay={delay}>
+      {locked && !earned && <LockChip size={size} />}
+    </Shield>
+  );
+}
+
+// Seviye rozeti: seviye aralığının kalkanı (Acemi, Düzenli, Disiplinli, Canavar, Kagainz).
+export function LevelShield({ band, reached = true, size }: { band: LevelBand; reached?: boolean; size: number }) {
+  const art = LEVEL_ART[band.from];
+  if (!art) return null;
+  return <Shield source={reached ? art.on : art.off} size={size} sparkle={reached && band.flow ? band.color : null} />;
+}
+
+// Seviye rozetleri: her seviye aralığı bir kalkan; ulaşılanlar renkli, kalanlar gri.
 export function LevelMedals({ xp, size = 46 }: { xp: number | null | undefined; size?: number }) {
   const colors = useColors();
   const level = levelOf(xp);
   return (
     <View style={styles.levelRow}>
-      {LEVEL_BANDS.map((band, i) => {
+      {LEVEL_BANDS.map((band) => {
         const reached = level >= band.from;
         return (
           <View key={band.from} style={styles.levelCell}>
-            <Medal ring={bandRing(band)} fx={bandFx(band)} size={size} dim={!reached} delay={i * 400}>
-              <Text raw style={{ fontFamily: fonts.display, fontSize: size * 0.36, color: reached ? readable(band.color, colors) : colors.textDim }}>
-                {band.mark ?? band.from}
-              </Text>
-            </Medal>
+            <LevelShield band={band} reached={reached} size={size} />
             <Text numberOfLines={1} style={[styles.levelName, { color: reached ? readable(band.color, colors) : colors.textDim }]}>
               {tx(band.name)}
             </Text>
@@ -189,11 +220,7 @@ export function LevelCard({ xp }: { xp: number | null | undefined }) {
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Medal ring={bandRing(band)} fx={bandFx(band)} size={60}>
-          <Text raw style={{ fontFamily: fonts.display, fontSize: 22, color: tint }}>
-            {band.mark ?? band.from}
-          </Text>
-        </Medal>
+        <LevelShield band={band} size={60} />
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
             <Text style={{ fontFamily: fonts.display, fontSize: 22, color: tint }}>{tx(band.name)}</Text>
@@ -245,7 +272,8 @@ const styles = StyleSheet.create({
   face: { position: 'absolute', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   shine: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.22)' },
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  levelCell: { alignItems: 'center', gap: 4, flex: 1 },
+  levelCell: { alignItems: 'center', gap: 4, flex: 1, paddingTop: 6 },
   levelName: { fontFamily: fonts.bodyBold, fontSize: 12, marginTop: 4 },
-  levelFrom: { fontFamily: fonts.mono, fontSize: 10 },
+  levelFrom: { fontFamily: fonts.bodyBold, fontSize: 10 },
+  lock: { position: 'absolute', right: -4, bottom: -4, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
 });

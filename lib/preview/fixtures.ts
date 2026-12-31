@@ -169,9 +169,9 @@ export function localSeed(): Record<string, unknown> {
     records,
     activity,
     ...(wantActiveWorkout ? { 'workout:active': activeWorkout() } : {}),
-    counters: { prs: 14, posts: 9, formChecks: 2, scans: 11, photos: 4, checkins: 3, kudos: 37 },
+    counters: { prs: 14, posts: 9, formChecks: 2, scans: 11, photos: 4, checkins: 3, kudos: 37, duelWins: 2, leagueUps: 1 },
     badges: Object.fromEntries(
-      ['first_meal', 'first_workout', 'streak_3', 'streak_7', 'protein_day', 'water_day', 'first_post', 'first_scan', 'first_kudos', 'pro_member', 'meals_100', 'workouts_10', 'first_pr', 'prs_10', 'protein_7', 'first_checkin', 'first_form_check'].map((id, i) => [id, iso(110 - i * 6)]),
+      ['first_meal', 'first_workout', 'streak_3', 'streak_7', 'protein_day', 'water_day', 'first_post', 'first_scan', 'first_kudos', 'pro_member', 'meals_100', 'workouts_10', 'first_pr', 'prs_10', 'protein_7', 'first_checkin', 'first_form_check', 'duel_win', 'league_up', 'streak_freeze', 'max_member', 'streak_100'].map((id, i) => [id, iso(110 - i * 6)]),
     ),
     [`log:${today}`]: todayLog,
     [`water:${today}`]: 6,

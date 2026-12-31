@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 
 import { BadgeMedal, LevelMedals } from '@/components/BadgeMedal';
-import { Body, Button, Card, Label, Mono, PressScale, ProgressBar, Reveal, Row, Screen, Sheet, TierBadge } from '@/components/ui';
+import { Body, Button, Card, Label, PressScale, ProgressBar, Reveal, Row, Screen, Sheet, TierBadge } from '@/components/ui';
 import { fonts, radius, spacing, tierColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { shownXp } from '@/lib/levels';
@@ -29,9 +29,9 @@ export default function BadgesScreen() {
         <Card glow>
           <Row style={{ justifyContent: 'space-between' }}>
             <Label>Koleksiyon</Label>
-            <Mono style={{ color: colors.textMuted }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>
               {earned}/{BADGES.length}
-            </Mono>
+            </Text>
           </Row>
           <ProgressBar value={earned / BADGES.length} color={colors.accent} />
         </Card>
@@ -65,14 +65,17 @@ export default function BadgesScreen() {
       <Sheet visible={open != null} onClose={() => setOpen(null)}>
         {open && (
           <View style={{ alignItems: 'center', gap: spacing.sm }}>
-            <BadgeMedal badge={open} earned={Boolean(unlocked[open.id])} size={110} />
+            {/* Kalkan çizimi kutudan taşar (kanat, taç): üstte ve altta yer aç. */}
+            <View style={{ marginVertical: 22 }}>
+              <BadgeMedal badge={open} earned={Boolean(unlocked[open.id])} size={110} />
+            </View>
             <Text style={{ fontFamily: fonts.bodyBold, fontSize: 22, color: colors.text }}>{open.title}</Text>
             <Body muted style={{ textAlign: 'center' }}>
               {open.description}
             </Body>
             {unlocked[open.id] ? (
               <>
-                <Mono style={{ color: colors.success }}>{tx('Kazanıldı · {0}', [new Date(unlocked[open.id]).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })])}</Mono>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.success }}>{tx('Kazanıldı · {0}', [new Date(unlocked[open.id]).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })])}</Text>
                 <Button
                   title="Hikâyede paylaş"
                   arrow
@@ -94,7 +97,7 @@ export default function BadgesScreen() {
                 }}
               />
             ) : (
-              <Mono style={{ color: colors.textMuted }}>Henüz kazanılmadı</Mono>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>Henüz kazanılmadı</Text>
             )}
           </View>
         )}
@@ -109,7 +112,7 @@ function BadgeTile({ badge, earned, locked, delay, onPress }: { badge: Badge; ea
   return (
     <View style={styles.cell}>
       <PressScale onPress={onPress} style={[styles.tile, earned && { borderColor: tierColors[badge.tier][0] }]}>
-        <BadgeMedal badge={badge} earned={earned} locked={locked} size={58} delay={delay} />
+        <BadgeMedal badge={badge} earned={earned} locked={locked} size={64} delay={delay} />
         <Text numberOfLines={2} style={[styles.tileText, { color: earned ? colors.text : colors.textMuted }]}>
           {badge.title}
         </Text>
