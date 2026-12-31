@@ -112,4 +112,7 @@ export const EN_SOCIAL: Record<string, string> = {
   "{0} şikayet": "{0} reports",
   "Geri aç": "Restore",
   "Yayında tut": "Keep live",
+  "{0} rozetine {1} seviye kaldı": "{1} levels to the {0} badge",
+  "En üst rozete ulaştı": "Reached the top badge",
+  "{0}. oldu": "Finished {0}",
 };

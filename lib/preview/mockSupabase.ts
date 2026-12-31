@@ -165,8 +165,7 @@ function sampleScene(path: string) {
 <rect x="30" y="300" width="240" height="8" rx="4" fill="#c9ccd3"/>
 <rect x="44" y="262" width="22" height="84" rx="5" fill="${plate}"/><rect x="70" y="272" width="14" height="64" rx="4" fill="${plate}" opacity="0.8"/>
 <rect x="234" y="262" width="22" height="84" rx="5" fill="${plate}"/><rect x="216" y="272" width="14" height="64" rx="4" fill="${plate}" opacity="0.8"/>
-<circle cx="150" cy="150" r="34" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="10"/>
-<text x="150" y="236" fill="#ffffff55" font-family="sans-serif" font-size="11" text-anchor="middle">örnek fotoğraf</text></svg>`;
+<text x="288" y="488" fill="#ffffff44" font-family="sans-serif" font-size="9" text-anchor="end">örnek</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 const photoUrl = (path: string) => (path.startsWith('http') ? path : path.startsWith('social-sample') ? sampleScene(path) : samplePhoto(path));

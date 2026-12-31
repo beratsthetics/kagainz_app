@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { createVideoPlayer, type VideoThumbnail } from 'expo-video';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/T';
 import { Avatar, Button, EmptyState, ErrorState, Icon, PressScale, Row, Skeleton } from '@/components/ui';
@@ -132,18 +133,50 @@ export function PostGrid({ userId, self }: { userId: string; self: boolean }) {
   );
 }
 
+// Videonun ilk saniyesinden kapak resmi: bir kez üretilir, dosya adına göre saklanır.
+const covers = new Map<string, VideoThumbnail>();
+function useVideoCover(path: string | null) {
+  const url = useSignedUrl('social', path);
+  const [cover, setCover] = useState<VideoThumbnail | null>(() => (path ? (covers.get(path) ?? null) : null));
+  useEffect(() => {
+    // Web'de expo-video kapak üretemiyor; orada oynatma simgeli kutu kalır.
+    if (!path || !url || covers.has(path) || Platform.OS === 'web') return;
+    let alive = true;
+    const player = createVideoPlayer(url);
+    player.muted = true;
+    Promise.resolve()
+      .then(() => player.generateThumbnailsAsync(0.5, { maxWidth: 480 }))
+      .then(([t]) => {
+        if (!t) return;
+        covers.set(path, t);
+        if (alive) setCover(t);
+      })
+      .catch(() => {})
+      .finally(() => player.release());
+    return () => {
+      alive = false;
+    };
+  }, [path, url]);
+  return cover;
+}
+
 function MediaTile({ post, width }: { post: PostRow; width: number }) {
   const colors = useColors();
   const height = width * 1.25;
   const url = useSignedUrl('social', post.media_type === 'image' ? post.media_path : null);
+  const cover = useVideoCover(post.media_type === 'video' ? post.media_path : null);
   return (
     <PressScale accessibilityLabel={post.media_type === 'video' ? 'Video' : 'Gönderi'} onPress={() => router.push({ pathname: '/post/[id]', params: { id: String(post.id) } })}>
       <View style={{ width, height, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.surfaceHigh }}>
         {post.media_type === 'image' ? (
           url && <Image source={{ uri: url }} style={{ width, height }} contentFit="cover" transition={150} />
+        ) : cover ? (
+          <Image source={cover} style={{ width, height }} contentFit="cover" transition={150} />
         ) : (
-          <LinearGradient colors={[colors.surfaceHigh, colors.surface]} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} size={22} color={colors.textMuted} />
+          <LinearGradient colors={['#1F2937', '#0B0F14']} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} size={18} color="#FFFFFF" />
+            </View>
           </LinearGradient>
         )}
         {post.media_type === 'video' && (

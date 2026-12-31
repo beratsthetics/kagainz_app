@@ -5,7 +5,7 @@ import { Text } from '@/components/T';
 import { LevelBadge, LevelName } from '@/components/Level';
 import { shownXp } from '@/lib/levels';
 
-import { AvatarRing, LevelMedals } from '@/components/BadgeMedal';
+import { AvatarRing, LevelCard } from '@/components/BadgeMedal';
 import { AthleteSections } from '@/components/AthleteSections';
 import { PostGrid, StoryHalo } from '@/components/Social';
 import { TrophyShelf } from '@/components/TrophyShelf';
@@ -232,9 +232,9 @@ export default function UserProfile() {
       <Reveal index={5} style={{ gap: spacing.sm }}>
         <SectionHeader title="Rozetler" />
         <Card>
-          <LevelMedals xp={xp} size={44} />
+          <LevelCard xp={xp} />
+          <TrophyShelf userId={profile.id} bare />
         </Card>
-        <TrophyShelf userId={profile.id} />
       </Reveal>
 
       {!self && me && !blocked && (
