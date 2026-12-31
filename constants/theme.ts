@@ -42,22 +42,24 @@ const dark = {
 export type Palette = typeof dark;
 
 const light: Palette = {
-  background: '#F4F4F6',
-  surface: '#FFFFFF',
-  surfaceAlt: '#F0F0F3',
-  surfaceHigh: '#E7E7EC',
-  border: '#E2E2E8',
-  borderStrong: '#CBCBD3',
+  // Kartlar saf beyaz değil: göz yormayan, hafif gri bir beyaz. Zemin bir ton koyu, kartlar onun üstünde ayrılır.
+  background: '#EBECEF',
+  surface: '#F7F7F9',
+  surfaceAlt: '#EEEFF2',
+  surfaceHigh: '#E4E5EA',
+  border: '#DCDDE3',
+  borderStrong: '#C6C7CF',
   grid: 'rgba(8,9,11,0.045)',
-  overlay: 'rgba(244,244,246,0.96)',
+  overlay: 'rgba(235,236,239,0.96)',
   text: '#0B0C0E',
   textMuted: '#5E6069',
   textDim: '#656771',
   silver: '#656770',
   primary: '#0B0C0E',
   primaryText: '#FFFFFF',
-  accent: '#2563EB',
-  accentBright: '#2563EB',
+  // Yazıdaki mavi, gri-beyaz zeminde de 4,5:1 okunsun diye bir ton koyu.
+  accent: '#1F5EDE',
+  accentBright: '#1F5EDE',
   accentSoft: 'rgba(37,99,235,0.10)',
   glow: 'rgba(37,99,235,0.14)',
   success: '#137A39',

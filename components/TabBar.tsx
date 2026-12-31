@@ -44,8 +44,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         style={route.name === 'profile' ? [styles.profile, narrow && { width: 48 }] : styles.tab}>
         {route.name === 'profile' ? (
           <View style={[styles.photo, focused && styles.photoActive]}>
-            <AvatarRing tier={session ? tier : null} xp={shownXp(profile?.xp, profile?.role)} size={34}>
-              <Avatar name={profile?.username ?? 'K'} path={profile?.avatar_url} size={34} />
+            <AvatarRing tier={session ? tier : null} xp={shownXp(profile?.xp, profile?.role)} size={30}>
+              <Avatar name={profile?.username ?? 'K'} path={profile?.avatar_url} size={30} />
             </AvatarRing>
           </View>
         ) : (
@@ -96,7 +96,8 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
-  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  // Etiketler alttan hizalı: profil tuşunun yazısı da kapsüldeki yazılarla aynı çizgide durur.
+  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4, gap: 2 },
   pill: { width: 44, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   pillActive: { backgroundColor: colors.primary },
   label: { fontFamily: fonts.bodyBold, fontSize: 10 },
@@ -115,7 +116,8 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
   badgeText: { fontFamily: fonts.bodyBold, fontSize: 10, color: '#fff' },
-  profile: { width: 58, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  photo: { padding: 2, borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
+  // Kapsülün paddingVertical (6) + sekmenin paddingBottom (4) = 10.
+  profile: { width: 58, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10, gap: 2 },
+  photo: { padding: 1, borderRadius: 24, borderWidth: 2, borderColor: 'transparent' },
   photoActive: { borderColor: colors.text },
 }));

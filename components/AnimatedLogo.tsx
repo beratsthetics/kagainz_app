@@ -46,7 +46,7 @@ export function AnimatedLogo({ height = 48, color = '#F4F4F5', delay = 0 }: { he
 }
 
 // Logodaki mavi kesiğin dev, soluk kopyası: ekranın sağ üstünden içeri süzülür. Sadece süs, dokunulmaz.
-export function BrandSlash({ size = 300, opacity = 0.14 }: { size?: number; opacity?: number }) {
+export function BrandSlash({ size = 240, opacity = 0.14 }: { size?: number; opacity?: number }) {
   const reduced = useReducedMotion();
   const v = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
@@ -57,7 +57,7 @@ export function BrandSlash({ size = 300, opacity = 0.14 }: { size?: number; opac
     transform: [{ translateX: (1 - v.value) * size * 0.4 }, { translateY: (v.value - 1) * size * 0.4 }],
   }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 96, right: -size * 0.45 }, style]}>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 84, right: -size * 0.45 }, style]}>
       <Svg width={size} height={size * 0.5} viewBox="196 0 162 91.5">
         <Polygon points={SLASH} fill={LOGO_BLUE} />
       </Svg>
