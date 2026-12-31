@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/T';
 import { Emoji } from '@/components/Emoji';
 import { AthleteSections } from '@/components/AthleteSections';
+import { PostGrid, StoriesStrip } from '@/components/Social';
 import { MembershipCard } from '@/components/AccountSettings';
 import { AvatarRing, BadgeMedal } from '@/components/BadgeMedal';
 import { EditProfile } from '@/components/EditProfile';
@@ -175,6 +176,13 @@ function MemberProfile() {
         </View>
         <MyPrizes />
       </Reveal>
+
+      {profile?.username && (
+        <Reveal index={2} style={{ gap: spacing.md }}>
+          <StoriesStrip me={session.user.id} myName={profile.username} myAvatar={profile.avatar_url ?? null} />
+          <PostGrid userId={session.user.id} self />
+        </Reveal>
+      )}
 
       <AthleteSections stats={athlete} error={athleteError} self />
 

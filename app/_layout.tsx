@@ -186,6 +186,9 @@ function Navigation() {
         <Stack.Screen name="u/[username]" options={{ title: '' }} />
         <Stack.Screen name="inbox" options={{ title: translate('BİLDİRİMLER') }} />
         <Stack.Screen name="friends" options={{ title: translate('ARKADAŞLAR') }} />
+        <Stack.Screen name="post/new" options={{ title: translate('YENİ GÖNDERİ'), presentation: 'modal' }} />
+        <Stack.Screen name="post/[id]" options={{ title: translate('GÖNDERİ') }} />
+        <Stack.Screen name="story/[user]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="invite" options={{ title: translate('DAVET ET') }} />
         <Stack.Screen name="reminders" options={{ title: translate('HATIRLATMALAR') }} />
         <Stack.Screen name="legal/privacy" options={{ title: translate('GİZLİLİK POLİTİKASI') }} />

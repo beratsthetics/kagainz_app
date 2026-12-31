@@ -296,7 +296,11 @@ function tables(): Record<string, Record<string, unknown>[]> {
       .map(([key, value]) => ({ user_id: ME, key, value })),
     messages: messages.flatMap((m) => [m, ...['genel', 'ogunler', 'koca-sor', 'pro'].map((room) => ({ ...m, room_id: room }))]),
     message_reactions: reactions,
-    follows: people.filter((p) => p.id !== ME).map((p) => ({ follower_id: ME, followee_id: p.id, created_at: iso(30), user: { id: p.id, username: p.username, avatar_url: null, tier: p.tier } })),
+    // Arkadaşlık örneği: mert ve elif arkadaş, baris istek göndermiş, kaan ve zeynep'e istek gitmiş.
+    follows: [
+      ...people.filter((p) => p.id !== ME && p.id !== 'u-6').map((p) => ({ follower_id: ME, followee_id: p.id, created_at: iso(30), user: { id: p.id, username: p.username, avatar_url: null, tier: p.tier } })),
+      ...people.filter((p) => ['u-2', 'u-3', 'u-6'].includes(p.id)).map((p) => ({ follower_id: p.id, followee_id: ME, created_at: iso(20), user: { id: p.id, username: p.username, avatar_url: null, tier: p.tier } })),
+    ],
     blocks: [],
     message_hides: [],
     chat_reads: [],
@@ -331,6 +335,18 @@ const league = people
   .sort((a, b) => b.points - a.points)
   .map((r, i) => ({ ...r, rank: i + 1 }));
 
+// Profil ızgarası için örnek gönderiler (fotoğraf: yerel çizim, video: oynatma simgeli kutu).
+const samplePosts = [
+  { id: 51, user_id: 'u-2', media_type: 'video', exercise_id: 'squat', caption: '140 kg, 3 tekrar. Derinlik yeterli mi?', likes: 18, liked: true, created_at: minsAgo(60 * 5) },
+  { id: 52, user_id: 'u-2', media_type: 'image', exercise_id: null, caption: 'Push günü bitti.', likes: 42, liked: false, created_at: minsAgo(60 * 26) },
+  { id: 53, user_id: 'u-2', media_type: 'video', exercise_id: 'bench_press', caption: 'Duraklamalı bench, 100 kg.', likes: 9, liked: false, created_at: minsAgo(60 * 50) },
+  { id: 54, user_id: 'u-2', media_type: 'image', exercise_id: null, caption: '12 haftanın farkı.', likes: 77, liked: true, created_at: minsAgo(60 * 80) },
+  { id: 55, user_id: 'u-2', media_type: 'video', exercise_id: 'deadlift', caption: null, likes: 25, liked: false, created_at: minsAgo(60 * 120) },
+  { id: 56, user_id: 'u-2', media_type: 'image', exercise_id: null, caption: 'Hazırlık öğünü.', likes: 13, liked: false, created_at: minsAgo(60 * 170) },
+  { id: 61, user_id: ME, media_type: 'image', exercise_id: null, caption: 'Bacak günü.', likes: 11, liked: false, created_at: minsAgo(60 * 30) },
+  { id: 62, user_id: ME, media_type: 'video', exercise_id: 'barbell_row', caption: 'Row formum nasıl?', likes: 6, liked: false, created_at: minsAgo(60 * 72) },
+].map((x, i) => ({ ...x, kind: 'post', media_path: x.media_type === 'image' ? `social-sample-${i % 4}` : `social-video-${i}`, pending: false }));
+
 export function previewRpc(name: string, args?: Record<string, unknown>): unknown {
   if (isNew && ['my_league', 'my_duels', 'my_week_points'].includes(name)) return [];
   switch (name) {
@@ -350,8 +366,56 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
       ];
     case 'room_seen_upto':
       return 109;
-    case 'public_profile':
-      return [{ ...people[1], streak: 23, week_workouts: 4, followers: 182, following: 64, is_following: true, follows_me: true, kudos_today: false }];
+    case 'public_profile': {
+      const p = people.find((x) => x.username === args?.uname) ?? people[1];
+      return [{ ...p, streak: 23, week_workouts: 4, followers: 182, following: 64, is_following: p.id !== 'u-6', follows_me: ['u-2', 'u-3', 'u-6'].includes(p.id), kudos_today: false }];
+    }
+    case 'profile_posts': {
+      const mine = samplePosts.filter((x) => x.user_id === args?.p_user);
+      return args?.p_moves ? mine.filter((x) => x.exercise_id) : mine;
+    }
+    case 'post_detail': {
+      const x = samplePosts.find((r) => r.id === Number(args?.p_id));
+      const u = people.find((p) => p.id === x?.user_id);
+      return x && u ? [{ ...x, username: u.username, avatar_url: null, tier: u.tier }] : [];
+    }
+    case 'profile_counts': {
+      const mine = samplePosts.filter((x) => x.user_id === args?.p_user);
+      return [{ posts: mine.length, moves: mine.filter((x) => x.exercise_id).length, friends: args?.p_user === ME ? 2 : 38, has_story: args?.p_user !== 'u-6', story_unseen: args?.p_user === 'u-2' }];
+    }
+    case 'story_rings':
+      return ['u-2', 'u-3', 'u-5', 'u-4']
+        .map((id, i) => ({ id, i, p: people.find((x) => x.id === id)! }))
+        .map(({ id, i, p }) => ({ user_id: id, username: p.username, avatar_url: null, tier: p.tier, stories: 2, unseen: i < 2 ? 2 : 0, last_at: minsAgo(30 + i * 40), is_me: false }))
+        .concat(params.get('previewNoStory') === '1' ? [] : [{ user_id: ME, username: 'berat', avatar_url: null, tier: myTier, stories: 1, unseen: 0, last_at: minsAgo(120), is_me: true }])
+        .sort((a, b) => Number(b.is_me) - Number(a.is_me));
+    case 'user_stories': {
+      const u = people.find((p) => p.id === args?.p_user) ?? people[1];
+      const own = u.id === ME;
+      return [0, 1].slice(0, own ? 1 : 2).map((i) => ({
+        id: 900 + i,
+        user_id: u.id,
+        username: u.username,
+        avatar_url: null,
+        media_path: `social-sample-${own ? 2 : i}`,
+        media_type: 'image',
+        caption: own ? 'Bacak günü bitti, yarın dinlenme.' : i === 0 ? 'Sabah 6, salon boş 💪' : 'Yeni rekor: 140 kg squat',
+        created_at: minsAgo(own ? 120 : 90 - i * 50),
+        expires_at: minsAgo(-600),
+        likes: own ? 7 : 3,
+        liked: i === 1,
+        seen: own,
+        views: own ? 24 : null,
+        pending: false,
+      }));
+    }
+    case 'story_viewers':
+      return people.filter((p) => p.id !== ME).map((p, i) => ({ user_id: p.id, username: p.username, avatar_url: null, tier: p.tier, liked: i < 2, seen_at: minsAgo(20 + i * 7) }));
+    case 'friend_suggestions':
+      return [
+        { id: 'x-1', username: 'can_lifts', avatar_url: null, tier: 'pro', mutuals: 2 },
+        { id: 'x-2', username: 'deniz.fit', avatar_url: null, tier: 'free', mutuals: 1 },
+      ];
     case 'athlete_stats':
       if (args?.uid === ME)
         return {

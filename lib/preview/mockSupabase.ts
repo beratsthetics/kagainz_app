@@ -148,7 +148,28 @@ ${side ? '' : `<rect x="${150 - body - 22}" y="116" width="20" height="120" rx="
 <text x="150" y="392" fill="#ffffff66" font-family="sans-serif" font-size="11" text-anchor="middle">örnek fotoğraf</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
-const photoUrl = (path: string) => (path.startsWith('http') ? path : samplePhoto(path));
+// Gönderi ve hikaye örnekleri: salon sahnesi (bar, plakalar), dört farklı renk tonu.
+function sampleScene(path: string) {
+  const n = Number(/social-sample-(\d+)/.exec(path)?.[1] ?? 0) % 4;
+  const [a, b, plate] = [
+    ['#1e3a5f', '#0b1422', '#3B82F6'],
+    ['#134e4a', '#071816', '#2DD4BF'],
+    ['#4a3412', '#160f05', '#FBBF24'],
+    ['#2b2f36', '#0d0f12', '#A9AAB2'],
+  ][n];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000" viewBox="0 0 300 500">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
+<radialGradient id="l" cx="0.5" cy="0.15" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+<rect width="300" height="500" fill="url(#g)"/><rect width="300" height="500" fill="url(#l)"/>
+<rect x="0" y="370" width="300" height="130" fill="#000" opacity="0.35"/>
+<rect x="30" y="300" width="240" height="8" rx="4" fill="#c9ccd3"/>
+<rect x="44" y="262" width="22" height="84" rx="5" fill="${plate}"/><rect x="70" y="272" width="14" height="64" rx="4" fill="${plate}" opacity="0.8"/>
+<rect x="234" y="262" width="22" height="84" rx="5" fill="${plate}"/><rect x="216" y="272" width="14" height="64" rx="4" fill="${plate}" opacity="0.8"/>
+<circle cx="150" cy="150" r="34" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="10"/>
+<text x="150" y="236" fill="#ffffff55" font-family="sans-serif" font-size="11" text-anchor="middle">örnek fotoğraf</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+const photoUrl = (path: string) => (path.startsWith('http') ? path : path.startsWith('social-sample') ? sampleScene(path) : samplePhoto(path));
 
 const bucket = () => ({
   list: async () => ({ data: [], error: null }),

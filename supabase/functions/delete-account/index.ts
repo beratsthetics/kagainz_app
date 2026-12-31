@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   if (authError || !uid) return json({ error: 'Giriş yapılmamış.' }, 401);
 
   try {
-    for (const bucket of ['avatars', 'checkins', 'form-checks']) {
+    for (const bucket of ['avatars', 'checkins', 'form-checks', 'social']) {
       const paths: string[] = [];
       await collect(bucket, uid, paths);
       await removeAll(bucket, paths);
