@@ -12,9 +12,8 @@ import { TrophyShelf } from '@/components/TrophyShelf';
 import { Avatar, Body, Button, Card, EmptyState, ErrorState, Icon, Label, PressScale, Reveal, Row, Screen, SectionHeader, Sheet, SkeletonList, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, readable, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { useProgress } from '@/lib/progress';
 import { REPORT_REASONS, reportUser, setBlocked, useIsBlocked, type ReportReason } from '@/lib/moderation';
-import { KUDOS, sendKudos, setFollowing, useAthleteStats, usePublicProfile } from '@/lib/social';
+import { setFollowing, useAthleteStats, usePublicProfile } from '@/lib/social';
 import { RELATION_LABEL, relationOf } from '@/lib/friendship';
 import { useProfileCounts } from '@/lib/posts';
 import { compact } from '@/lib/athlete';
@@ -27,7 +26,6 @@ export default function UserProfile() {
   const colors = useColors();
   const { username } = useLocalSearchParams<{ username: string }>();
   const { session } = useAuth();
-  const { bump } = useProgress();
   const { profile, setProfile, error, reload } = usePublicProfile(username);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -115,19 +113,6 @@ export default function UserProfile() {
     if (err) return setNotice(err);
     setBlockedState(next);
     setNotice(next ? 'Engellendi. Sohbette mesajlarını görmeyeceksin.' : 'Engel kaldırıldı.');
-  }
-
-  async function kudos(emoji: (typeof KUDOS)[number]) {
-    if (!me || !profile) return;
-    const err = await sendKudos(me, profile.id, emoji);
-    if (err) {
-      // Bugün zaten tebrik edildiyse düğmeler kapansın (başka cihazdan gönderilmiş olabilir).
-      if (err.includes('zaten')) setProfile({ ...profile, kudos_today: true });
-      return setNotice(err);
-    }
-    bump('kudos');
-    setProfile({ ...profile, kudos_today: true });
-    setNotice(tx('@{0} tebrik edildi {1}', [profile.username, emoji]));
   }
 
   const xp = shownXp(profile.xp, profile.role);
@@ -236,35 +221,6 @@ export default function UserProfile() {
           <TrophyShelf userId={profile.id} bare />
         </Card>
       </Reveal>
-
-      {!self && me && !blocked && (
-        <Reveal index={6}>
-          <Card>
-            <Label>Tebrik et</Label>
-            <Body muted style={{ fontSize: 13 }}>
-              {profile.kudos_today ? 'Bugün tebrik ettin. Yarın yine gönderebilirsin.' : 'Günde bir kez; bildirim olarak gider.'}
-            </Body>
-            <Row gap={spacing.sm}>
-              {KUDOS.map((e) => (
-                <PressScale key={e} flex disabled={profile.kudos_today} onPress={() => kudos(e)}>
-                  <View
-                    style={{
-                      alignItems: 'center',
-                      paddingVertical: spacing.sm,
-                      borderRadius: radius.md,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      backgroundColor: colors.surfaceAlt,
-                      opacity: profile.kudos_today ? 0.4 : 1,
-                    }}>
-                    <Text style={{ fontSize: 28 }}>{e}</Text>
-                  </View>
-                </PressScale>
-              ))}
-            </Row>
-          </Card>
-        </Reveal>
-      )}
 
       {notice && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>{notice}</Text>}
 
