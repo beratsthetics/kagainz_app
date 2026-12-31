@@ -5,16 +5,17 @@ import { Text } from '@/components/T';
 import { LevelBadge, LevelName } from '@/components/Level';
 import { shownXp } from '@/lib/levels';
 
-import { AvatarRing, LevelMedals } from '@/components/BadgeMedal';
+import { AvatarRing, LevelCard } from '@/components/BadgeMedal';
 import { AthleteSections } from '@/components/AthleteSections';
-import { VersusCard } from '@/components/VersusCard';
+import { PostGrid, StoryHalo } from '@/components/Social';
 import { TrophyShelf } from '@/components/TrophyShelf';
 import { Avatar, Body, Button, Card, EmptyState, ErrorState, Icon, Label, PressScale, Reveal, Row, Screen, SectionHeader, Sheet, SkeletonList, Tag, TierBadge } from '@/components/ui';
 import { fonts, radius, readable, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { useProgress } from '@/lib/progress';
 import { REPORT_REASONS, reportUser, setBlocked, useIsBlocked, type ReportReason } from '@/lib/moderation';
-import { KUDOS, sendKudos, setFollowing, useAthleteStats, usePublicProfile } from '@/lib/social';
+import { setFollowing, useAthleteStats, usePublicProfile } from '@/lib/social';
+import { RELATION_LABEL, relationOf } from '@/lib/friendship';
+import { useProfileCounts } from '@/lib/posts';
 import { compact } from '@/lib/athlete';
 import { createDuel, inviteDuel, shareDuel } from '@/lib/competition';
 import { DIVISIONS, DIVISION_COLORS } from '@/lib/league';
@@ -25,7 +26,6 @@ export default function UserProfile() {
   const colors = useColors();
   const { username } = useLocalSearchParams<{ username: string }>();
   const { session } = useAuth();
-  const { bump } = useProgress();
   const { profile, setProfile, error, reload } = usePublicProfile(username);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -35,6 +35,8 @@ export default function UserProfile() {
   const me = session?.user.id;
   const [blocked, setBlockedState] = useIsBlocked(me, profile?.id);
   const { stats, error: statsError } = useAthleteStats(profile?.id);
+  const { data: counts, setData: setCounts } = useProfileCounts(profile?.id);
+  const [unfriendOpen, setUnfriendOpen] = useState(false);
 
   if (profile === undefined) {
     return (
@@ -62,6 +64,9 @@ export default function UserProfile() {
 
   async function toggleFollow() {
     if (!me || !profile) return;
+    // Arkadaşlıktan çıkmak yanlışlıkla olmasın: önce sorulur.
+    if (relationOf(profile.is_following, profile.follows_me) === 'friends' && !unfriendOpen) return setUnfriendOpen(true);
+    setUnfriendOpen(false);
     setBusy(true);
     setNotice(null);
     const next = !profile.is_following;
@@ -69,6 +74,7 @@ export default function UserProfile() {
     setBusy(false);
     if (err) return setNotice(err);
     setProfile({ ...profile, is_following: next, followers: profile.followers + (next ? 1 : -1) });
+    if (counts && profile.follows_me) setCounts({ ...counts, friends: counts.friends + (next ? 1 : -1) });
   }
 
   // Takip ilişkisi varsa davet doğrudan bu kişiye bildirim olarak gider (0040); yoksa kod
@@ -109,23 +115,13 @@ export default function UserProfile() {
     setNotice(next ? 'Engellendi. Sohbette mesajlarını görmeyeceksin.' : 'Engel kaldırıldı.');
   }
 
-  async function kudos(emoji: (typeof KUDOS)[number]) {
-    if (!me || !profile) return;
-    const err = await sendKudos(me, profile.id, emoji);
-    if (err) {
-      // Bugün zaten tebrik edildiyse düğmeler kapansın (başka cihazdan gönderilmiş olabilir).
-      if (err.includes('zaten')) setProfile({ ...profile, kudos_today: true });
-      return setNotice(err);
-    }
-    bump('kudos');
-    setProfile({ ...profile, kudos_today: true });
-    setNotice(tx('@{0} tebrik edildi {1}', [profile.username, emoji]));
-  }
-
   const xp = shownXp(profile.xp, profile.role);
   const shown = stats && stats.visible ? stats : null;
   const division = shown?.division ?? null;
   const lang = locale().startsWith('tr') ? 'tr' : 'en';
+  const relation = relationOf(profile.is_following, profile.follows_me);
+  const story = counts?.has_story ? (counts.story_unseen ? 'unseen' : 'seen') : 'none';
+  const avatarSize = story === 'none' ? 88 : 78;
 
   return (
     <Screen edges={[]}>
@@ -142,9 +138,16 @@ export default function UserProfile() {
       />
       <Reveal index={0}>
         <Row gap={spacing.md} style={{ alignItems: 'center' }}>
-          <AvatarRing tier={profile.tier} xp={xp} size={88}>
-            <Avatar name={profile.username} path={profile.avatar_url} size={88} />
-          </AvatarRing>
+          <PressScale
+            disabled={story === 'none'}
+            accessibilityLabel={story === 'none' ? undefined : tx('@{0} hikayesi', [profile.username])}
+            onPress={() => router.push({ pathname: '/story/[user]', params: { user: profile.id } })}>
+            <StoryHalo state={story} size={88}>
+              <AvatarRing tier={profile.tier} xp={xp} size={avatarSize}>
+                <Avatar name={profile.username} path={profile.avatar_url} size={avatarSize} />
+              </AvatarRing>
+            </StoryHalo>
+          </PressScale>
           <View style={{ flex: 1, gap: 6 }}>
             <Row gap={8}>
               <LevelName username={profile.username} xp={xp} style={{ fontFamily: fonts.display, fontSize: 26, color: colors.text, flexShrink: 1 }} />
@@ -168,7 +171,7 @@ export default function UserProfile() {
                 </Tag>
               )}
             </Row>
-            {profile.follows_me && !self && <Body muted style={{ fontSize: 13 }}>Seni takip ediyor</Body>}
+            {relation === 'incoming' && !self && <Body muted style={{ fontSize: 13 }}>Seni arkadaş olarak eklemek istiyor</Body>}
           </View>
         </Row>
       </Reveal>
@@ -177,7 +180,13 @@ export default function UserProfile() {
         <Reveal index={1}>
           <Row gap={spacing.sm}>
             <View style={{ flex: 1 }}>
-              <Button title={profile.is_following ? 'Takiptesin' : 'Takip et'} variant={profile.is_following ? 'outline' : 'primary'} loading={busy} onPress={toggleFollow} />
+              <Button
+                title={RELATION_LABEL[relation]}
+                variant={relation === 'friends' || relation === 'requested' ? 'outline' : 'primary'}
+                icon={relation === 'friends' ? { ios: 'person.2.fill', android: 'group', web: 'group' } : relation === 'requested' ? { ios: 'clock', android: 'schedule', web: 'schedule' } : { ios: 'person.badge.plus', android: 'person_add', web: 'person_add' }}
+                loading={busy}
+                onPress={toggleFollow}
+              />
             </View>
             <View style={{ flex: 1 }}>
               <Button title="Düello" variant="outline" icon={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }} loading={duelBusy} onPress={duel} />
@@ -189,54 +198,29 @@ export default function UserProfile() {
       <Reveal index={2}>
         <Card style={{ paddingVertical: spacing.md }}>
           <Row>
-            <Stat label="Antrenman" value={shown ? compact(shown.workouts, lang) : '–'} />
+            <Stat label="Gönderi" value={counts ? compact(counts.posts, lang) : '–'} />
+            <Stat label="Arkadaş" value={counts ? compact(counts.friends, lang) : '–'} />
             <Stat label="Takipçi" value={compact(profile.followers, lang)} />
-            <Stat label="Takip" value={compact(profile.following, lang)} />
-            <Stat label="Hafta puanı" value={shown ? compact(shown.week_points, lang) : '–'} />
+            <Stat label="Antrenman" value={shown ? compact(shown.workouts, lang) : '–'} />
           </Row>
         </Card>
       </Reveal>
 
-      {!self && me && !blocked && <VersusCard me={me} username={profile.username} theirs={stats} />}
+      {me && !blocked && (
+        <Reveal index={3}>
+          <PostGrid userId={profile.id} self={self} />
+        </Reveal>
+      )}
 
       <AthleteSections stats={stats} error={statsError} self={self} />
 
       <Reveal index={5} style={{ gap: spacing.sm }}>
         <SectionHeader title="Rozetler" />
         <Card>
-          <LevelMedals xp={xp} size={44} />
+          <LevelCard xp={xp} />
+          <TrophyShelf userId={profile.id} bare />
         </Card>
-        <TrophyShelf userId={profile.id} />
       </Reveal>
-
-      {!self && me && !blocked && (
-        <Reveal index={6}>
-          <Card>
-            <Label>Tebrik et</Label>
-            <Body muted style={{ fontSize: 13 }}>
-              {profile.kudos_today ? 'Bugün tebrik ettin. Yarın yine gönderebilirsin.' : 'Günde bir kez; bildirim olarak gider.'}
-            </Body>
-            <Row gap={spacing.sm}>
-              {KUDOS.map((e) => (
-                <PressScale key={e} flex disabled={profile.kudos_today} onPress={() => kudos(e)}>
-                  <View
-                    style={{
-                      alignItems: 'center',
-                      paddingVertical: spacing.sm,
-                      borderRadius: radius.md,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      backgroundColor: colors.surfaceAlt,
-                      opacity: profile.kudos_today ? 0.4 : 1,
-                    }}>
-                    <Text style={{ fontSize: 28 }}>{e}</Text>
-                  </View>
-                </PressScale>
-              ))}
-            </Row>
-          </Card>
-        </Reveal>
-      )}
 
       {notice && <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted, textAlign: 'center' }}>{notice}</Text>}
 
@@ -251,6 +235,14 @@ export default function UserProfile() {
         </View>
       </Sheet>
 
+      <Sheet visible={unfriendOpen} onClose={() => setUnfriendOpen(false)} title={tx('@{0} arkadaşlıktan çıkarılsın mı?', [profile.username])}>
+        <View style={{ gap: spacing.sm }}>
+          <Body muted style={{ fontSize: 14 }}>Arkadaş listenden çıkar ve hikayelerini şeridinde görmezsin. İstersen sonra yeniden ekleyebilirsin.</Body>
+          <MenuRow label="Arkadaşlıktan çıkar" danger onPress={toggleFollow} />
+          <MenuRow label="Vazgeç" onPress={() => setUnfriendOpen(false)} />
+        </View>
+      </Sheet>
+
       <Sheet visible={reportOpen} onClose={() => setReportOpen(false)} title="Neden şikayet ediyorsun?">
         <View style={{ gap: spacing.sm }}>
           {REPORT_REASONS.map(([key, label]) => (
@@ -260,7 +252,7 @@ export default function UserProfile() {
               </View>
             </PressScale>
           ))}
-          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler koça gider; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
+          <Body muted style={{ fontSize: 12, textAlign: 'center' }}>Şikayetler yönetime iletilir; kime şikayet ettiğin karşı tarafa gösterilmez.</Body>
         </View>
       </Sheet>
 

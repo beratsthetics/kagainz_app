@@ -178,6 +178,41 @@ export function LevelMedals({ xp, size = 46 }: { xp: number | null | undefined; 
   );
 }
 
+// Profilde seviye özeti: şu anki rozet büyük, bir sonrakine kaç seviye kaldığı çubukla; altında beş rozetin hepsi.
+export function LevelCard({ xp }: { xp: number | null | undefined }) {
+  const colors = useColors();
+  const level = levelOf(xp);
+  const band = bandOf(level);
+  const next = LEVEL_BANDS[LEVEL_BANDS.indexOf(band) + 1];
+  const tint = readable(band.color, colors);
+  const progress = next ? (level - band.from) / (next.from - band.from) : 1;
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Medal ring={bandRing(band)} fx={bandFx(band)} size={60}>
+          <Text raw style={{ fontFamily: fonts.display, fontSize: 22, color: tint }}>
+            {band.mark ?? band.from}
+          </Text>
+        </Medal>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text style={{ fontFamily: fonts.display, fontSize: 22, color: tint }}>{tx(band.name)}</Text>
+            <Text raw style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted }}>{`LV ${level}`}</Text>
+          </View>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.round(progress * 100)}%`, height: 6, borderRadius: 3, backgroundColor: next ? readable(next.color, colors) : tint }} />
+          </View>
+          <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textMuted }}>
+            {next ? tx('{0} rozetine {1} seviye kaldı', [tx(next.name), next.from - level]) : tx('En üst rozete ulaştı')}
+          </Text>
+        </View>
+      </View>
+      <View style={{ height: 1, backgroundColor: colors.border }} />
+      <LevelMedals xp={xp} size={40} />
+    </View>
+  );
+}
+
 // Profil fotoğrafı halkası. Pro, Plus ve Max'ta paket renginde döner (Plus dalga, Max kıvılcım da ekler);
 // ücretsizde Lv 10 ve üstü seviye renginde sabit halka. still: uzun listelerde (chat) animasyonsuz.
 export function AvatarRing({ tier, xp, size, still, children }: { tier?: Tier | null; xp?: number | null; size: number; still?: boolean; children: ReactNode }) {

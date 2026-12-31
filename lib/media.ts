@@ -10,7 +10,7 @@ import { scanPhoto } from './moderation';
 import { userError } from '@/lib/userError';
 
 // Özel (private) depolama kovaları: dosyalar sadece imzalı, süreli bağlantıyla görülür.
-export type Bucket = 'chat' | 'form-checks' | 'exercise-media' | 'checkins';
+export type Bucket = 'chat' | 'form-checks' | 'exercise-media' | 'checkins' | 'social';
 
 export async function pickImage(camera: boolean, square = false) {
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: square ? 0.5 : 0.6, base64: true, ...(square && { allowsEditing: true, aspect: [1, 1] }) };

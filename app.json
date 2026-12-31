@@ -52,8 +52,9 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Barkod okutmak ve form check videosu çekmek için kameraya erişim gerekiyor.",
-          "recordAudioAndroid": false
+          "cameraPermission": "Gönderi ve hikaye çekmek, barkod okutmak ve form check videosu çekmek için kameraya erişim gerekiyor.",
+          "microphonePermission": "Video ve hikaye çekerken sesi kaydetmek için mikrofona erişim gerekiyor.",
+          "recordAudioAndroid": true
         }
       ],
       [

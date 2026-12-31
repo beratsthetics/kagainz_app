@@ -1,4 +1,4 @@
-// Sohbet ve profil fotoğrafını yayınlanmadan tarar (OpenAI omni-moderation, ücretsiz).
+// Sohbet, profil, gönderi ve hikaye fotoğrafını yayınlanmadan tarar (OpenAI omni-moderation, ücretsiz).
 // Kurulum: supabase secrets set OPENAI_API_KEY=...  ve  supabase functions deploy moderate  (JWT denetimi açık kalır),
 // sonra SQL Editor'da: update public.moderation_settings set photo_scan = true;
 // Fonksiyon çalışmazsa ya da OpenAI cevap vermezse fotoğraf gizli kalır.
@@ -54,6 +54,22 @@ async function checkMessage(uid: string, id: number) {
   return { result: v.result };
 }
 
+async function checkPost(uid: string, id: number) {
+  const { data: p } = await admin.from('posts').select('user_id, media_path, media_type, scan').eq('id', id).maybeSingle();
+  if (!p || p.user_id !== uid || p.scan !== 'pending' || p.media_type !== 'image') return { result: 'skip' };
+  const v = await scan(await download('social', p.media_path));
+  if (v.result === 'blocked') {
+    await admin.from('posts').delete().eq('id', id).eq('scan', 'pending');
+    await admin.storage.from('social').remove([p.media_path]);
+    await ban(uid, v.score);
+    return { result: v.result };
+  }
+  const patch = v.result === 'ok' ? { scan: 'ok', hidden: false } : { scan: 'review' };
+  const { error } = await admin.from('posts').update(patch).eq('id', id).eq('scan', 'pending');
+  if (error) throw error;
+  return { result: v.result };
+}
+
 async function checkAvatar(uid: string, path: string) {
   if (!path.startsWith(`${uid}/`) || path.includes('..')) return { result: 'skip' };
   const { data: p } = await admin.from('profiles').select('avatar_url, banned_at').eq('id', uid).single();
@@ -84,9 +100,10 @@ Deno.serve(async (req) => {
   const { data: auth } = await admin.auth.getUser(token);
   const uid = auth?.user?.id;
   if (!uid) return json({ error: 'Giriş yapılmamış.' }, 401);
-  const body = (await req.json().catch(() => ({}))) as { message?: number; avatar?: string };
+  const body = (await req.json().catch(() => ({}))) as { message?: number; avatar?: string; post?: number };
   try {
     if (typeof body.message === 'number') return json(await checkMessage(uid, body.message));
+    if (typeof body.post === 'number') return json(await checkPost(uid, body.post));
     if (typeof body.avatar === 'string') return json(await checkAvatar(uid, body.avatar));
     return json({ error: 'Eksik istek.' }, 400);
   } catch (e) {

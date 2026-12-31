@@ -52,7 +52,7 @@ export const SUPPORT_EMAIL = 'destek@kagainz.com';
 // tarama kapalıysa fonksiyona gerek yoktur ve 'skip' döner.
 export type ScanResult = 'ok' | 'review' | 'blocked' | 'skip' | 'error';
 
-export async function scanPhoto(target: { message: number } | { avatar: string }): Promise<ScanResult> {
+export async function scanPhoto(target: { message: number } | { avatar: string } | { post: number }): Promise<ScanResult> {
   const { data, error } = await supabase.functions.invoke<{ result: ScanResult }>('moderate', { body: target });
   return error || !data ? 'error' : data.result;
 }
