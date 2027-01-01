@@ -66,7 +66,7 @@ export function DemoStage() {
   });
 
   // Telefon pencereye sığacak kadar küçültülür (CSS zoom: tarayıcı ekranı bu boyutta keskin çizer);
-// içindeki uygulama yine 390 genişlik görür.
+  // içindeki uygulama yine 390 genişlik görür.
   const scale = Math.min(1, (h - 72 - 44 - 48) / BODY_H, (w * 0.34) / BODY_W);
 
   // Uygulama içindeki her geçiş adres satırına yazılır: sayfa yenilenince aynı ekran açılır.
@@ -102,7 +102,8 @@ export function DemoStage() {
       const done = Math.abs(goal.x - cur.x) < 0.02 && Math.abs(goal.y - cur.y) < 0.02;
       if (done) Object.assign(cur, goal);
       const flat = done && cur.x === 0 && cur.y === 0;
-      if (rig.current) rig.current.style.transform = flat ? 'none' : `rotateX(${cur.x.toFixed(2)}deg) rotateY(${cur.y.toFixed(2)}deg)`;
+      if (rig.current)
+        rig.current.style.transform = flat ? 'none' : `rotateX(${cur.x.toFixed(2)}deg) rotateY(${cur.y.toFixed(2)}deg)`;
       if (glare.current) glare.current.style.opacity = flat ? '0' : '1';
       if (glare.current) glare.current.style.backgroundPosition = `${50 + cur.y * 2.2}% ${50 - cur.x * 2.2}%`;
       raf = done ? 0 : requestAnimationFrame(tick);
@@ -176,7 +177,9 @@ export function DemoStage() {
         <p className="kz-lead">
           {t('Ortadaki telefon gerçek uygulama. Dokun, yemek ekle, antrenmana başla, ligine bak.')}
         </p>
-        <p className="kz-fine">{t('Örnek verilerle çalışır. Hesap açılmaz, yazdıkların yalnız bu tarayıcıda kalır.')}</p>
+        <p className="kz-fine">
+          {t('Örnek verilerle çalışır. Hesap açılmaz, yazdıkların yalnız bu tarayıcıda kalır.')}
+        </p>
         <button type="button" className="kz-cta" onClick={tour}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
             <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
@@ -254,7 +257,11 @@ export function DemoStage() {
         {GUIDE.map((stop) => {
           const on = isActive(stop, at);
           return (
-            <button key={stop.path} type="button" className={on ? 'kz-stop kz-stop-on' : 'kz-stop'} onClick={() => go(stop.path)}>
+            <button
+              key={stop.path}
+              type="button"
+              className={on ? 'kz-stop kz-stop-on' : 'kz-stop'}
+              onClick={() => go(stop.path)}>
               <span className="kz-emoji">
                 <Emoji char={stop.emoji} size={22} />
               </span>
@@ -263,6 +270,18 @@ export function DemoStage() {
           );
         })}
         <p className="kz-note">{active ? t(active.body) : ' '}</p>
+        <button
+          type="button"
+          className={at.startsWith('/feedback') ? 'kz-ask kz-ask-on' : 'kz-ask'}
+          onClick={() => go('/feedback')}>
+          <span className="kz-emoji">
+            <Emoji char="💬" size={20} />
+          </span>
+          <span>
+            <span className="kz-ask-title">{t('Fikrini yaz')}</span>
+            <span className="kz-ask-sub">{t('Neyi değiştirelim, neyi düzeltelim?')}</span>
+          </span>
+        </button>
       </nav>
 
       <footer className="kz-foot">{t('Satın alma, kamera ve bildirimler telefondaki uygulamada çalışır.')}</footer>
@@ -271,7 +290,7 @@ export function DemoStage() {
 }
 
 // Telefonun üst çubuğu: saat, Dynamic Island, sinyal, Wi-Fi ve pil. Saat ziyaretçinin saatidir.
-function StatusBar() {
+export function StatusBar() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 20_000);
@@ -306,7 +325,18 @@ function StatusBar() {
   );
 }
 
+// Telefonun üst çubuğu ve ana ekran çizgisi; telefon tarayıcısındaki açılış sayfası da kullanır.
+export const STATUS_CSS = `
+.kz-status{position:absolute;left:0;right:0;top:0;height:${STATUS_H}px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 44px;color:#fff;font-family:Inter_600SemiBold,sans-serif;font-size:16px;letter-spacing:-.2px}
+.kz-time{width:64px}
+.kz-island{position:absolute;left:50%;top:11px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.04)}
+.kz-lens{position:absolute;right:13px;top:11px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3b4a7a,#0b0f1e 55%,#000)}
+.kz-icons{display:flex;align-items:center;gap:6px}
+.kz-home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#F5F5F6;opacity:.9;pointer-events:none}
+`;
+
 const CSS = `
+${STATUS_CSS}
 .kz-stage{position:fixed;inset:0;overflow:hidden;background:#08090B;color:#F5F5F6;font-family:Inter_400Regular,system-ui,sans-serif;
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:72px 1fr 44px;align-items:center;
   -webkit-font-smoothing:antialiased}
@@ -353,12 +383,6 @@ const CSS = `
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 0 0 3px #9A9EA8,inset 0 0 0 4px #3A3D44,inset 0 0 0 6px #000,0 0 0 1px rgba(0,0,0,.6),0 40px 80px -20px rgba(0,0,0,.8)}
 .kz-screen{position:relative;width:${SCREEN_W}px;height:${SCREEN_H}px;border-radius:52px;overflow:hidden;background:#08090B;transform:translateZ(0)}
 .kz-screen iframe{position:absolute;left:0;top:${STATUS_H}px;border:0;width:100%;height:${SCREEN_H - STATUS_H - HOME_H}px;display:block;background:#08090B}
-.kz-status{position:absolute;left:0;right:0;top:0;height:${STATUS_H}px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 44px;color:#fff;font-family:Inter_600SemiBold,sans-serif;font-size:16px;letter-spacing:-.2px}
-.kz-time{width:64px}
-.kz-island{position:absolute;left:50%;top:11px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.04)}
-.kz-lens{position:absolute;right:13px;top:11px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3b4a7a,#0b0f1e 55%,#000)}
-.kz-icons{display:flex;align-items:center;gap:6px}
-.kz-home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#F5F5F6;opacity:.9;pointer-events:none}
 .kz-boot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#08090B;transition:opacity .5s ease}
 .kz-boot-off{opacity:0;pointer-events:none}
 .kz-glare{position:absolute;inset:0;border-radius:64px;pointer-events:none;mix-blend-mode:screen;transition:opacity .3s ease;
@@ -380,6 +404,11 @@ const CSS = `
 .kz-stop-on::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:#3B82F6}
 .kz-emoji{display:inline-flex;width:22px;height:22px}
 .kz-note{margin:14px 0 0 14px;min-height:42px;font-size:14px;line-height:1.5;color:#8E8F98}
+.kz-ask{display:flex;align-items:center;gap:12px;margin-top:22px;padding:12px 14px;border:1px solid #2A2B31;border-radius:16px;background:rgba(255,255,255,.02);
+  color:#F5F5F6;cursor:pointer;text-align:left;font-family:Inter_400Regular,sans-serif;transition:border-color .15s ease,background .15s ease}
+.kz-ask:hover,.kz-ask-on{border-color:#3B82F6;background:rgba(59,130,246,.10)}
+.kz-ask-title{display:block;font-family:Inter_600SemiBold,sans-serif;font-size:15px}
+.kz-ask-sub{display:block;margin-top:2px;font-size:12.5px;color:#8E8F98}
 
 .kz-foot{grid-column:1 / -1;grid-row:3;text-align:center;font-size:13px;color:#80818B;position:relative;z-index:2}
 

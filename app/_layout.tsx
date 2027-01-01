@@ -4,10 +4,19 @@ import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
 import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments, type Href } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  router,
+  Stack,
+  ThemeProvider,
+  usePathname,
+  useSegments,
+  type Href,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useWindowDimensions } from 'react-native';
 import 'react-native-reanimated';
 
@@ -34,6 +43,7 @@ import { WorkoutProvider } from '@/lib/workouts';
 import { applyLang, translate, useLangPref } from '@/lib/i18n';
 import { DemoBar } from '@/components/demo/DemoShell';
 import { DemoStage } from '@/components/demo/DemoStage';
+import { MobileLanding } from '@/components/demo/MobileLanding';
 import { askTour } from '@/lib/tour';
 import { DEMO_HIDDEN, isEmbedded, isWebDemo, onDemoMessage, postToShell, WIDE_MIN } from '@/lib/demo';
 
@@ -54,8 +64,31 @@ Sentry.init({ dsn: SENTRY_DSN, enabled: !!SENTRY_DSN && !__DEV__, sendDefaultPii
 
 // Hesap gerektiren ekranlar. Misafir buralara hangi butondan gelirse gelsin geri döner ve hesap penceresi açılır.
 const MEMBERS_ONLY = new Set([
-  'badges', 'challenges', 'checkin', 'coach', 'compare', 'duel', 'food', 'form-check', 'friends', 'goals', 'inbox', 'invite',
-  'league', 'meal-plan', 'my-program', 'panel', 'prize', 'program-wizard', 'reminders', 'season', 'settings', 'share', 'u', 'week', 'workout',
+  'badges',
+  'challenges',
+  'checkin',
+  'coach',
+  'compare',
+  'duel',
+  'food',
+  'form-check',
+  'friends',
+  'goals',
+  'inbox',
+  'invite',
+  'league',
+  'meal-plan',
+  'my-program',
+  'panel',
+  'prize',
+  'program-wizard',
+  'reminders',
+  'season',
+  'settings',
+  'share',
+  'u',
+  'week',
+  'workout',
 ]);
 
 function RootLayout() {
@@ -153,73 +186,86 @@ function Navigation() {
   return (
     <ThemeProvider value={navTheme}>
       <DemoFrame>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-      {/* Dil değişince tüm ekranlar yeni dille yeniden kurulur. */}
-      <Stack
-        key={lang}
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
-          headerTitleStyle: { fontFamily: fonts.display, color: colors.text },
-          headerTintColor: colors.text,
-          headerShadowVisible: false,
-          headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: colors.background },
-        }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="auth" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="chat/[room]" options={{ title: translate('CHAT') }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="plans" options={modal} />
-        <Stack.Screen name="goals" options={modal} />
-        <Stack.Screen name="food/search" options={modal} />
-        <Stack.Screen name="food/scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="workout/index" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="workout/summary" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="workout/history" options={{ title: translate('GEÇMİŞ') }} />
-        <Stack.Screen name="workout/edit" options={{ title: translate('ANTRENMANI DÜZENLE') }} />
-        <Stack.Screen name="library" options={{ title: translate('HAREKETLER') }} />
-        <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
-        <Stack.Screen name="settings" options={{ title: translate('AYARLAR') }} />
-        <Stack.Screen name="badges" options={{ title: translate('ROZETLER') }} />
-        <Stack.Screen name="meal-plan" options={{ title: translate('YEMEK PLANI') }} />
-        <Stack.Screen name="challenges" options={{ title: translate('MEYDAN OKUMA') }} />
-        <Stack.Screen name="form-check/index" options={{ title: translate('FORM CHECK') }} />
-        <Stack.Screen name="form-check/[id]" options={{ title: translate('FORM CHECK') }} />
-        <Stack.Screen name="coach/index" options={{ title: translate('KOÇ PANELİ') }} />
-        <Stack.Screen name="coach/member/[id]" options={{ title: translate('ÜYE') }} />
-        <Stack.Screen name="coach/templates" options={{ title: translate('ŞABLONLAR') }} />
-        <Stack.Screen name="coach/exercise-new" options={{ title: translate('YENİ HAREKET') }} />
-        <Stack.Screen name="coach/influencers" options={{ title: translate('INFLUENCER KODLARI') }} />
-        <Stack.Screen name="my-program" options={{ title: translate('PROGRAMIM') }} />
-        <Stack.Screen name="program-wizard" options={{ title: translate('SANA ÖZEL PROGRAM') }} />
-        <Stack.Screen name="week" options={{ title: translate('HAFTALIK ÖZET') }} />
-        <Stack.Screen name="compare" options={{ title: translate('ÖNCE / SONRA') }} />
-        <Stack.Screen name="share" options={{ title: translate('PAYLAŞ'), presentation: 'modal' }} />
-        <Stack.Screen name="leaderboard" options={{ title: translate('REKABET') }} />
-        <Stack.Screen name="league" options={{ title: translate('REKABET') }} />
-        <Stack.Screen name="season" options={{ title: translate('REKABET') }} />
-        <Stack.Screen name="panel" options={{ title: translate('YÖNETİM PANELİ') }} />
-        <Stack.Screen name="prize/[season]" options={{ title: translate('ÖDÜLÜM') }} />
-        <Stack.Screen name="duel/index" options={{ title: translate('REKABET') }} />
-        <Stack.Screen name="duel/[code]" options={{ title: translate('DÜELLO') }} />
-        <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />
-        <Stack.Screen name="checkin/[id]" options={{ title: translate('CHECK-IN') }} />
-        <Stack.Screen name="u/[username]" options={{ title: '' }} />
-        <Stack.Screen name="inbox" options={{ title: translate('BİLDİRİMLER') }} />
-        <Stack.Screen name="friends" options={{ title: translate('ARKADAŞLAR') }} />
-        <Stack.Screen name="post/new" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="post/[id]" options={{ title: translate('GÖNDERİ') }} />
-        <Stack.Screen name="story/[user]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
-        <Stack.Screen name="invite" options={{ title: translate('DAVET ET') }} />
-        <Stack.Screen name="reminders" options={{ title: translate('HATIRLATMALAR') }} />
-        <Stack.Screen name="legal/privacy" options={{ title: translate('GİZLİLİK POLİTİKASI') }} />
-        <Stack.Screen name="legal/terms" options={{ title: translate('KULLANIM ŞARTLARI') }} />
-      </Stack>
-      <RestWatcher />
-      <WelcomeTasks />
-      <AccountPrompt />
-      <BannedScreen />
-      <AppSplash ready={!loading} />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        {/* Dil değişince tüm ekranlar yeni dille yeniden kurulur. */}
+        <Stack
+          key={lang}
+          screenOptions={{
+            headerStyle: { backgroundColor: colors.background },
+            headerTitleStyle: { fontFamily: fonts.display, color: colors.text },
+            headerTintColor: colors.text,
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: 'minimal',
+            contentStyle: { backgroundColor: colors.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="auth" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="chat/[room]" options={{ title: translate('CHAT') }} />
+          <Stack.Screen
+            name="onboarding"
+            options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
+          />
+          <Stack.Screen name="plans" options={modal} />
+          <Stack.Screen name="goals" options={modal} />
+          <Stack.Screen name="food/search" options={modal} />
+          <Stack.Screen name="food/scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen
+            name="workout/index"
+            options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
+          />
+          <Stack.Screen name="workout/summary" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="workout/history" options={{ title: translate('GEÇMİŞ') }} />
+          <Stack.Screen name="workout/edit" options={{ title: translate('ANTRENMANI DÜZENLE') }} />
+          <Stack.Screen name="library" options={{ title: translate('HAREKETLER') }} />
+          <Stack.Screen name="exercise/[id]" options={{ title: '' }} />
+          <Stack.Screen name="settings" options={{ title: translate('AYARLAR') }} />
+          <Stack.Screen name="feedback" options={{ title: translate('GERİ BİLDİRİM') }} />
+          <Stack.Screen name="badges" options={{ title: translate('ROZETLER') }} />
+          <Stack.Screen name="meal-plan" options={{ title: translate('YEMEK PLANI') }} />
+          <Stack.Screen name="challenges" options={{ title: translate('MEYDAN OKUMA') }} />
+          <Stack.Screen name="form-check/index" options={{ title: translate('FORM CHECK') }} />
+          <Stack.Screen name="form-check/[id]" options={{ title: translate('FORM CHECK') }} />
+          <Stack.Screen name="coach/index" options={{ title: translate('KOÇ PANELİ') }} />
+          <Stack.Screen name="coach/member/[id]" options={{ title: translate('ÜYE') }} />
+          <Stack.Screen name="coach/templates" options={{ title: translate('ŞABLONLAR') }} />
+          <Stack.Screen name="coach/exercise-new" options={{ title: translate('YENİ HAREKET') }} />
+          <Stack.Screen name="coach/influencers" options={{ title: translate('INFLUENCER KODLARI') }} />
+          <Stack.Screen name="my-program" options={{ title: translate('PROGRAMIM') }} />
+          <Stack.Screen name="program-wizard" options={{ title: translate('SANA ÖZEL PROGRAM') }} />
+          <Stack.Screen name="week" options={{ title: translate('HAFTALIK ÖZET') }} />
+          <Stack.Screen name="compare" options={{ title: translate('ÖNCE / SONRA') }} />
+          <Stack.Screen name="share" options={{ title: translate('PAYLAŞ'), presentation: 'modal' }} />
+          <Stack.Screen name="leaderboard" options={{ title: translate('REKABET') }} />
+          <Stack.Screen name="league" options={{ title: translate('REKABET') }} />
+          <Stack.Screen name="season" options={{ title: translate('REKABET') }} />
+          <Stack.Screen name="panel" options={{ title: translate('YÖNETİM PANELİ') }} />
+          <Stack.Screen name="prize/[season]" options={{ title: translate('ÖDÜLÜM') }} />
+          <Stack.Screen name="duel/index" options={{ title: translate('REKABET') }} />
+          <Stack.Screen name="duel/[code]" options={{ title: translate('DÜELLO') }} />
+          <Stack.Screen name="checkin/index" options={{ title: translate('CHECK-IN') }} />
+          <Stack.Screen name="checkin/[id]" options={{ title: translate('CHECK-IN') }} />
+          <Stack.Screen name="u/[username]" options={{ title: '' }} />
+          <Stack.Screen name="inbox" options={{ title: translate('BİLDİRİMLER') }} />
+          <Stack.Screen name="friends" options={{ title: translate('ARKADAŞLAR') }} />
+          <Stack.Screen
+            name="post/new"
+            options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
+          />
+          <Stack.Screen name="post/[id]" options={{ title: translate('GÖNDERİ') }} />
+          <Stack.Screen
+            name="story/[user]"
+            options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
+          />
+          <Stack.Screen name="invite" options={{ title: translate('DAVET ET') }} />
+          <Stack.Screen name="reminders" options={{ title: translate('HATIRLATMALAR') }} />
+          <Stack.Screen name="legal/privacy" options={{ title: translate('GİZLİLİK POLİTİKASI') }} />
+          <Stack.Screen name="legal/terms" options={{ title: translate('KULLANIM ŞARTLARI') }} />
+        </Stack>
+        <RestWatcher />
+        <WelcomeTasks />
+        <AccountPrompt />
+        <BannedScreen />
+        <AppSplash ready={!loading} />
       </DemoFrame>
     </ThemeProvider>
   );
@@ -255,9 +301,17 @@ function DemoBridge({ children }: { children: ReactNode }) {
     [],
   );
   if (isEmbedded) return <>{children}</>;
+  return <MobileDemo pathname={pathname}>{children}</MobileDemo>;
+}
+
+// Telefon tarayıcısı: önce açılış sayfası, telefona dokununca uygulama tam ekran açılır.
+function MobileDemo({ pathname, children }: { pathname: string; children: ReactNode }) {
+  const [mode, setMode] = useState<'landing' | 'entering' | 'app'>('landing');
   return (
-    <DemoBar at={pathname} onGo={demoGo} onTour={demoTour}>
-      {children}
-    </DemoBar>
+    <MobileLanding mode={mode} setMode={setMode} onGo={demoGo} onTour={demoTour}>
+      <DemoBar at={pathname} onGo={demoGo} onTour={demoTour} hidden={mode !== 'app'} onHome={() => setMode('landing')}>
+        {children}
+      </DemoBar>
+    </MobileLanding>
   );
 }
