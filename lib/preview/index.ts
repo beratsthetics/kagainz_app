@@ -1,6 +1,7 @@
 // Önizleme modu: EXPO_PUBLIC_PREVIEW=1 ile derlenen web sürümü gerçek ekranları örnek verilerle açar.
 // Ekran görüntüsü almak için kullanılır (bkz. README, `npm run screenshots`). Üretim derlemelerinde kapalıdır.
-export const isPreview = process.env.EXPO_PUBLIC_PREVIEW === '1';
+// Web önizlemesi (EXPO_PUBLIC_DEMO=1, lib/demo.ts) da aynı örnek verileri kullanır.
+export const isPreview = process.env.EXPO_PUBLIC_PREVIEW === '1' || process.env.EXPO_PUBLIC_DEMO === '1';
 
 // Örnek verileri cihaz deposuna (web'de localStorage) bir kez yazar; uygulama açılmadan önce çağrılır.
 export function seedPreviewStorage() {

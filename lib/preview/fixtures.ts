@@ -34,14 +34,18 @@ const emptyTables = new Set((params.get('previewEmpty') ?? '').split(',').filter
 // ?previewWorkout=1: yarısı yapılmış, süren bir antrenman (antrenman kayıt ekranı için).
 const wantActiveWorkout = params.get('previewWorkout') === '1';
 // ?previewRole=coach: koç hesabı (koç paneli ekranları için).
-const myRole = params.get('previewRole') === 'coach' ? 'coach' : 'member';
+// Web önizlemesinde (EXPO_PUBLIC_DEMO=1) ziyaretçi hep üyedir; koç ekranları gösterilmez.
+const isDemo = process.env.EXPO_PUBLIC_DEMO === '1';
+const myRole = !isDemo && params.get('previewRole') === 'coach' ? 'coach' : 'member';
+// Ziyaretçinin örnek kullanıcı adı; ekran görüntülerinde eskisi gibi 'berat'.
+const MY_NAME = isDemo ? 'sporcu' : 'berat';
 
 // ?previewNew=1: kayıt sorularını az önce bitirmiş, henüz hiç kaydı olmayan üye (ilk giriş turu için).
 const isNew = params.get('previewNew') === '1';
 
 // ---- Kişiler ----
 export const people = [
-  { id: ME, username: 'berat', tier: myTier, role: myRole, xp: isNew ? 0 : 4820, avatar_url: null, created_at: isNew ? minsAgo(5) : iso(120) },
+  { id: ME, username: MY_NAME, tier: myTier, role: myRole, xp: isNew ? 0 : 4820, avatar_url: null, created_at: isNew ? minsAgo(5) : iso(120) },
   { id: 'u-2', username: 'mert.lifts', tier: 'plus', store_tier: 'plus', coach_tier: 'pro', role: 'member', xp: 6110, avatar_url: null, created_at: iso(200) },
   { id: 'u-3', username: 'elif_fit', tier: 'pro', role: 'member', xp: 3950, avatar_url: null, created_at: iso(90) },
   { id: 'u-4', username: 'coach.kaan', tier: 'max', role: 'coach', xp: 12400, avatar_url: null, created_at: iso(400) },
@@ -385,7 +389,7 @@ export function previewRpc(name: string, args?: Record<string, unknown>): unknow
       return ['u-2', 'u-3', 'u-5', 'u-4']
         .map((id, i) => ({ id, i, p: people.find((x) => x.id === id)! }))
         .map(({ id, i, p }) => ({ user_id: id, username: p.username, avatar_url: null, tier: p.tier, stories: 2, unseen: i < 2 ? 2 : 0, last_at: minsAgo(30 + i * 40), is_me: false }))
-        .concat(params.get('previewNoStory') === '1' ? [] : [{ user_id: ME, username: 'berat', avatar_url: null, tier: myTier, stories: 1, unseen: 0, last_at: minsAgo(120), is_me: true }])
+        .concat(params.get('previewNoStory') === '1' ? [] : [{ user_id: ME, username: MY_NAME, avatar_url: null, tier: myTier, stories: 1, unseen: 0, last_at: minsAgo(120), is_me: true }])
         .sort((a, b) => Number(b.is_me) - Number(a.is_me));
     case 'user_stories': {
       const u = people.find((p) => p.id === args?.p_user) ?? people[1];

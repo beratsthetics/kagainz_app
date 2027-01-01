@@ -1,6 +1,6 @@
 import { track, useTrack } from '@/lib/analytics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Text } from '@/components/T';
 
 import {
@@ -30,6 +30,8 @@ import { LegalLinks } from '@/components/LegalLinks';
 import { makeStyles, useColors } from '@/lib/theme';
 import { locale, tx } from '@/lib/i18n';
 
+// Tarayıcıda mağaza ödemesi yok (RevenueCat yalnız iOS ve Android'de): paketler gösterilir, satın alma telefona bırakılır.
+const onWeb = Platform.OS === 'web';
 const ALL_PLANS: Tier[] = ['free', 'pro', 'plus', 'max'];
 const POPULAR: Tier = 'pro';
 type Paid = Exclude<Tier, 'free'>;
@@ -163,6 +165,8 @@ export default function PlansScreen() {
           loading={busy === t}
           disabled={!!busy}
         />
+      ) : onWeb ? (
+        <Button title={tx('{0} paketi telefondaki uygulamada', [TIER_INFO[t].name])} disabled />
       ) : (
         <Button title={tx('{0} paketine geç · çok yakında', [TIER_INFO[t].name])} disabled />
       )}
@@ -197,7 +201,9 @@ export default function PlansScreen() {
           ? tx('İlk {0} gün ücretsiz. Deneme bitmeden iptal edersen hiç ödeme yapmazsın.', [anyTrial])
           : purchasesEnabled
             ? 'İstediğin zaman iptal et.'
-            : 'Ödeme sistemi çok yakında aktif olacak.'}
+            : onWeb
+              ? 'Web’de satın alma yok. Paketler telefondaki uygulamadan, App Store ya da Google Play ile alınır.'
+              : 'Ödeme sistemi çok yakında aktif olacak.'}
       </Body>
       <Segmented
         options={[

@@ -4,10 +4,11 @@ import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
 import * as Sentry from '@sentry/react-native';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, useSegments, type Href } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, useSegments, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { useWindowDimensions } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppSplash } from '@/components/AppSplash';
@@ -31,6 +32,9 @@ import { useReminderSync } from '@/lib/reminders';
 import { useWidgetSync } from '@/lib/widget';
 import { WorkoutProvider } from '@/lib/workouts';
 import { applyLang, translate, useLangPref } from '@/lib/i18n';
+import { DemoBar, DemoShell } from '@/components/demo/DemoShell';
+import { askTour } from '@/lib/tour';
+import { DEMO_HIDDEN, isEmbedded, isWebDemo, onDemoMessage, postToShell, WIDE_MIN } from '@/lib/demo';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -68,8 +72,17 @@ function RootLayout() {
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
+  const { width } = useWindowDimensions();
 
   if (!loaded) return null;
+
+  // Web önizlemesi geniş ekranda: solda rehber, sağda iframe içinde telefon boyutunda uygulama.
+  if (isWebDemo && !isEmbedded && width >= WIDE_MIN)
+    return (
+      <ThemeModeProvider>
+        <DemoShell />
+      </ThemeModeProvider>
+    );
 
   return (
     <ThemeModeProvider>
@@ -105,6 +118,10 @@ function Navigation() {
   useReminderSync();
   useNotificationRouting((route) => router.push(route as Href));
   const guestBlocked = !loading && !session && MEMBERS_ONLY.has(segments[0] ?? '');
+  const demoBlocked = isWebDemo && DEMO_HIDDEN.has(segments[0] ?? '');
+  useEffect(() => {
+    if (demoBlocked) router.replace('/');
+  }, [demoBlocked]);
   const userId = session?.user.id ?? null;
   useEffect(() => {
     if (!loading) identify(userId).catch(() => undefined);
@@ -134,6 +151,7 @@ function Navigation() {
   if (!langLoaded) return null;
   return (
     <ThemeProvider value={navTheme}>
+      <DemoFrame>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       {/* Dil değişince tüm ekranlar yeni dille yeniden kurulur. */}
       <Stack
@@ -201,6 +219,44 @@ function Navigation() {
       <AccountPrompt />
       <BannedScreen />
       <AppSplash ready={!loading} />
+      </DemoFrame>
     </ThemeProvider>
+  );
+}
+
+// Web önizlemesi: dış sayfadaki rehberden gelen geçiş ve tur isteklerini uygular, açık ekranı ona bildirir.
+// Dar ekranda (telefon tarayıcısı) uygulamayı üstte önizleme çubuğuyla sarar. Önizleme dışında hiçbir şey yapmaz.
+function DemoFrame({ children }: { children: ReactNode }) {
+  if (!isWebDemo) return <>{children}</>;
+  return <DemoBridge>{children}</DemoBridge>;
+}
+
+function demoGo(path: string) {
+  router.navigate(path as Href);
+}
+
+function demoTour() {
+  router.navigate('/');
+  askTour(true);
+}
+
+function DemoBridge({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (isEmbedded) postToShell({ at: pathname });
+  }, [pathname]);
+  useEffect(
+    () =>
+      onDemoMessage((m) => {
+        if (m.go) demoGo(m.go);
+        if (m.tour) demoTour();
+      }),
+    [],
+  );
+  if (isEmbedded) return <>{children}</>;
+  return (
+    <DemoBar at={pathname} onGo={demoGo} onTour={demoTour}>
+      {children}
+    </DemoBar>
   );
 }
