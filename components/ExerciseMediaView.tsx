@@ -75,7 +75,8 @@ function LoopVideo({
     if (status === 'error') onError('Video oynatılamadı.');
   });
   // Dokununca durdur / oynat.
-  const view = <VideoView player={player} style={{ width: size, height }} contentFit="contain" nativeControls={false} surfaceType="textureView" />;
+  // playsInline: web'de iPhone, kendiliğinden oynayan videoyu bu olmadan tam ekran açıyor.
+  const view = <VideoView player={player} style={{ width: size, height }} contentFit="contain" nativeControls={false} surfaceType="textureView" playsInline />;
   if (!interactive) return <View pointerEvents="none">{view}</View>;
   return <Pressable onPress={() => (player.playing ? player.pause() : player.play())}>{view}</Pressable>;
 }
