@@ -22,8 +22,10 @@ const BODY_W = SCREEN_W + BEZEL * 2;
 const BODY_H = SCREEN_H + BEZEL * 2;
 // Gövdenin kalınlığı: arka arkaya dizilen katmanlar yan yüzeyi oluşturur.
 const DEPTH_LAYERS = 20;
-// Dururken telefonun açısı (derece); fare uzaktayken bu açının etrafında döner.
-const REST = { x: 5, y: -20 };
+// Fare hareket ederken telefon imlece doğru döner; fare durunca bu süre sonra düzleşir.
+// Eğik duran bir ekranı tarayıcı keskin çizemiyor (yazılar bulanıklaşıyor), düz duruş hep keskindir.
+const SETTLE_MS = 900;
+const FLAT = { x: 0, y: 0 };
 
 const t = (s: string) => translate(s);
 
@@ -63,7 +65,8 @@ export function DemoStage() {
     return `${pagePath()}?${q.toString()}`;
   });
 
-  // Telefon pencereye sığacak kadar küçültülür; içindeki uygulama yine 390 x 844 görür.
+  // Telefon pencereye sığacak kadar küçültülür (CSS zoom: tarayıcı ekranı bu boyutta keskin çizer);
+// içindeki uygulama yine 390 genişlik görür.
   const scale = Math.min(1, (h - 72 - 44 - 48) / BODY_H, (w * 0.34) / BODY_W);
 
   // Uygulama içindeki her geçiş adres satırına yazılır: sayfa yenilenince aynı ekran açılır.
@@ -82,12 +85,13 @@ export function DemoStage() {
   );
 
   // Eğim: hedef açıya yumuşakça yaklaşır. Telefonun üstündeyken hedef düz duruştur.
-  const target = useRef({ ...REST });
+  const target = useRef({ ...FLAT });
   const over = useRef(false);
   const kickRef = useRef(() => undefined as void);
   useEffect(() => {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cur = { ...REST };
+    const cur = { ...FLAT };
+    let settle = 0;
     let raf = 0;
     // Açı hedefe varınca döngü durur. Düz duruşa varınca dönüşüm tamamen kaldırılır:
     // tarayıcı ekranı yeniden keskin çizer, kullanırken yazılar bulanık görünmez.
@@ -111,14 +115,19 @@ export function DemoStage() {
       if (still || over.current) return;
       const nx = e.clientX / window.innerWidth - 0.5;
       const ny = e.clientY / window.innerHeight - 0.5;
-      target.current = { x: REST.x - ny * 10, y: REST.y + nx * 26 };
+      target.current = { x: -ny * 8, y: nx * 22 };
       kick();
+      clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        target.current = { ...FLAT };
+        kick();
+      }, SETTLE_MS);
     };
-    if (still && rig.current) rig.current.style.transform = `rotateX(${REST.x}deg) rotateY(${REST.y / 2}deg)`;
-    else tick();
+    if (!still) tick();
     window.addEventListener('mousemove', move);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(settle);
       window.removeEventListener('mousemove', move);
     };
   }, []);
@@ -192,7 +201,7 @@ export function DemoStage() {
       </section>
 
       <div className="kz-center" style={{ width: BODY_W * scale, height: BODY_H * scale }}>
-        <div className="kz-scale" style={{ transform: `scale(${scale})` }}>
+        <div className="kz-scale" style={{ zoom: scale }}>
           <div className="kz-enter">
             <div
               ref={rig}
@@ -333,7 +342,8 @@ const CSS = `
 .kz-seg .kz-seg-on{background:#1F2026;color:#F5F5F6}
 
 .kz-center{grid-column:2;grid-row:2;position:relative;z-index:1;justify-self:center}
-.kz-scale{width:${BODY_W}px;height:${BODY_H}px;transform-origin:0 0;perspective:2200px}
+/* Küçültme zoom ile: transform: scale ekranı önce küçük çizip büyüttüğü için yazılar bulanıklaşıyordu. */
+.kz-scale{width:${BODY_W}px;height:${BODY_H}px;perspective:2200px}
 .kz-enter{width:100%;height:100%;transform-style:preserve-3d;animation:kz-rise 1.4s cubic-bezier(.16,1,.3,1) both}
 .kz-rig{position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .kz-layer{position:absolute;inset:0;border-radius:64px;background:linear-gradient(90deg,#2C2E34,#8A8E98 12%,#4A4D55 30%,#23252B 50%,#4A4D55 70%,#8A8E98 88%,#2C2E34)}
