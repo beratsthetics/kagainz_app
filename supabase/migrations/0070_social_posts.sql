@@ -131,7 +131,7 @@ begin
     end if;
   end if;
   select count(*) into recent from public.posts where user_id = new.user_id and kind = new.kind and created_at > now() - interval '1 day';
-  if recent >= case new.kind when 'story' then 20 else 10 end then
+  if recent >= (case new.kind when 'story' then 20 else 10 end) then
     raise exception 'Bugünlük paylaşım sınırına ulaştın. Yarın tekrar dene.' using errcode = 'P0001';
   end if;
   new.created_at := now();
