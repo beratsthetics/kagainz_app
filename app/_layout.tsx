@@ -32,7 +32,8 @@ import { useReminderSync } from '@/lib/reminders';
 import { useWidgetSync } from '@/lib/widget';
 import { WorkoutProvider } from '@/lib/workouts';
 import { applyLang, translate, useLangPref } from '@/lib/i18n';
-import { DemoBar, DemoShell } from '@/components/demo/DemoShell';
+import { DemoBar } from '@/components/demo/DemoShell';
+import { DemoStage } from '@/components/demo/DemoStage';
 import { askTour } from '@/lib/tour';
 import { DEMO_HIDDEN, isEmbedded, isWebDemo, onDemoMessage, postToShell, WIDE_MIN } from '@/lib/demo';
 
@@ -76,11 +77,11 @@ function RootLayout() {
 
   if (!loaded) return null;
 
-  // Web önizlemesi geniş ekranda: solda rehber, sağda iframe içinde telefon boyutunda uygulama.
+  // Web önizlemesi geniş ekranda: ortada içinde uygulamanın çalıştığı 3D telefon (iframe), solda tur, sağda ekranlar.
   if (isWebDemo && !isEmbedded && width >= WIDE_MIN)
     return (
       <ThemeModeProvider>
-        <DemoShell />
+        <DemoStage />
       </ThemeModeProvider>
     );
 
