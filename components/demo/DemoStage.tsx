@@ -14,7 +14,10 @@ import { TIER_INFO, type Tier } from '@/lib/tiers';
 // Telefonun içindeki uygulamanın mantıksal boyutu (iPhone 15 ekranı) ve çerçeve kalınlığı.
 const SCREEN_W = 390;
 const SCREEN_H = 844;
-const BEZEL = 13;
+const BEZEL = 12;
+// Üstte saat ve Dynamic Island, altta ana ekran çizgisi: uygulama aradaki alanı görür.
+const STATUS_H = 50;
+const HOME_H = 22;
 const BODY_W = SCREEN_W + BEZEL * 2;
 const BODY_H = SCREEN_H + BEZEL * 2;
 // Gövdenin kalınlığı: arka arkaya dizilen katmanlar yan yüzeyi oluşturur.
@@ -27,6 +30,12 @@ const t = (s: string) => translate(s);
 function isActive(stop: GuideStop, at: string) {
   if (stop.path === '/') return at === '/';
   return at === stop.path || at.startsWith(stop.path + '/');
+}
+
+// İframe'e verilecek sayfa adresi. Sayfa başka bir klasöre konduysa (önizleme bağlantısı) açılış adresi
+// sayfanın başında saklanır; yönlendirici adres satırını değiştirse de aynı dosya yüklenir.
+function pagePath() {
+  return (globalThis as { __KZSRC?: string }).__KZSRC ?? location.pathname;
 }
 
 function useViewport() {
@@ -51,7 +60,7 @@ export function DemoStage() {
   const [src] = useState(() => {
     const q = new URLSearchParams(location.search);
     q.set('embed', '1');
-    return `${location.pathname}?${q.toString()}`;
+    return `${pagePath()}?${q.toString()}`;
   });
 
   // Telefon pencereye sığacak kadar küçültülür; içindeki uygulama yine 390 x 844 görür.
@@ -129,7 +138,7 @@ export function DemoStage() {
     q.set('previewTier', next);
     history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
     q.set('embed', '1');
-    if (frame.current) frame.current.src = `${location.pathname}?${q.toString()}`;
+    if (frame.current) frame.current.src = `${pagePath()}?${q.toString()}`;
   };
   const active = GUIDE.find((s) => isActive(s, at));
 
@@ -148,7 +157,7 @@ export function DemoStage() {
           <polygon points={LOGO_LEG} fill="#F5F5F6" />
           <polygon points={LOGO_SLASH} fill={LOGO_BLUE} />
         </svg>
-        <span className="kz-word">Kagainz</span>
+        <span className="kz-word">KAGAINZ</span>
         <span className="kz-tag">{t('Önizleme')}</span>
         <span className="kz-soon">{t('Yakında App Store ve Google Play’de')}</span>
       </header>
@@ -205,12 +214,14 @@ export function DemoStage() {
               <div className="kz-btn kz-btn-c" />
               <div className="kz-front">
                 <div className="kz-screen">
+                  <StatusBar />
                   <iframe
                     ref={frame}
                     src={src}
                     title={t('Kagainz önizleme')}
                     onLoad={() => setTimeout(() => setReady(true), 700)}
                   />
+                  <div className="kz-home" aria-hidden />
                   <div className={ready ? 'kz-boot kz-boot-off' : 'kz-boot'}>
                     <svg viewBox="0 0 358 423" width="56" aria-hidden>
                       <polygon points={LOGO_STEM} fill="#F5F5F6" />
@@ -250,6 +261,42 @@ export function DemoStage() {
   );
 }
 
+// Telefonun üst çubuğu: saat, Dynamic Island, sinyal, Wi-Fi ve pil. Saat ziyaretçinin saatidir.
+function StatusBar() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 20_000);
+    return () => clearInterval(id);
+  }, []);
+  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return (
+    <div className="kz-status" aria-hidden>
+      <span className="kz-time">{time}</span>
+      <span className="kz-island">
+        <span className="kz-lens" />
+      </span>
+      <span className="kz-icons">
+        <svg viewBox="0 0 18 12" width="18" height="12">
+          <rect x="0" y="8" width="3" height="4" rx="1" fill="#fff" />
+          <rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#fff" />
+          <rect x="10" y="3" width="3" height="9" rx="1" fill="#fff" />
+          <rect x="15" y="0" width="3" height="12" rx="1" fill="#fff" />
+        </svg>
+        <svg viewBox="0 0 16 12" width="16" height="12">
+          <path d="M8 11.5 5.6 9.1a3.4 3.4 0 0 1 4.8 0z" fill="#fff" />
+          <path d="M3.5 7a6.4 6.4 0 0 1 9 0l-1.4 1.4a4.4 4.4 0 0 0-6.2 0z" fill="#fff" />
+          <path d="M1.4 4.9a9.4 9.4 0 0 1 13.2 0L13.2 6.3a7.4 7.4 0 0 0-10.4 0z" fill="#fff" />
+        </svg>
+        <svg viewBox="0 0 27 13" width="27" height="13">
+          <rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="rgba(255,255,255,.45)" />
+          <rect x="2.5" y="2.5" width="17" height="8" rx="2" fill="#fff" />
+          <path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="rgba(255,255,255,.45)" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
 const CSS = `
 .kz-stage{position:fixed;inset:0;overflow:hidden;background:#08090B;color:#F5F5F6;font-family:Inter_400Regular,system-ui,sans-serif;
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:72px 1fr 44px;align-items:center;
@@ -263,7 +310,7 @@ const CSS = `
 
 .kz-top{grid-column:1 / -1;grid-row:1;display:flex;align-items:center;gap:12px;padding:0 40px;position:relative;z-index:2}
 .kz-logo{height:26px;width:auto}
-.kz-word{font-family:Oswald_700Bold,sans-serif;font-size:22px;letter-spacing:.5px;text-transform:uppercase}
+.kz-word{font-family:Oswald_700Bold,sans-serif;font-size:22px;letter-spacing:.5px}
 .kz-tag{font-family:Inter_600SemiBold,sans-serif;font-size:12px;color:#60A5FA;background:rgba(59,130,246,.16);padding:4px 10px;border-radius:999px}
 .kz-soon{margin-left:auto;font-size:14px;color:#A9AAB2}
 
@@ -289,13 +336,19 @@ const CSS = `
 .kz-scale{width:${BODY_W}px;height:${BODY_H}px;transform-origin:0 0;perspective:2200px}
 .kz-enter{width:100%;height:100%;transform-style:preserve-3d;animation:kz-rise 1.4s cubic-bezier(.16,1,.3,1) both}
 .kz-rig{position:relative;width:100%;height:100%;transform-style:preserve-3d}
-.kz-layer{position:absolute;inset:0;border-radius:64px;background:linear-gradient(90deg,#3A3D45,#6B6F79 18%,#2B2E35 50%,#5E626C 82%,#34373F)}
+.kz-layer{position:absolute;inset:0;border-radius:64px;background:linear-gradient(90deg,#2C2E34,#8A8E98 12%,#4A4D55 30%,#23252B 50%,#4A4D55 70%,#8A8E98 88%,#2C2E34)}
 .kz-btn{position:absolute;width:4px;border-radius:3px;background:linear-gradient(90deg,#2A2C33,#6B6F79);transform:translateZ(-9px)}
 .kz-btn-a{left:-3px;top:170px;height:34px}.kz-btn-b{left:-3px;top:230px;height:64px}.kz-btn-c{right:-3px;top:250px;height:96px}
-.kz-front{position:absolute;inset:0;border-radius:64px;background:#050506;padding:${BEZEL}px;
-  box-shadow:inset 0 0 0 2px #4A4D56,inset 0 0 0 4px #050506,0 0 0 1px rgba(255,255,255,.06)}
-.kz-screen{position:relative;width:${SCREEN_W}px;height:${SCREEN_H}px;border-radius:51px;overflow:hidden;background:#08090B;transform:translateZ(0)}
-.kz-screen iframe{border:0;width:100%;height:100%;display:block;background:#08090B}
+.kz-front{position:absolute;inset:0;border-radius:64px;background:#000;padding:${BEZEL}px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 0 0 3px #9A9EA8,inset 0 0 0 4px #3A3D44,inset 0 0 0 6px #000,0 0 0 1px rgba(0,0,0,.6),0 40px 80px -20px rgba(0,0,0,.8)}
+.kz-screen{position:relative;width:${SCREEN_W}px;height:${SCREEN_H}px;border-radius:52px;overflow:hidden;background:#08090B;transform:translateZ(0)}
+.kz-screen iframe{position:absolute;left:0;top:${STATUS_H}px;border:0;width:100%;height:${SCREEN_H - STATUS_H - HOME_H}px;display:block;background:#08090B}
+.kz-status{position:absolute;left:0;right:0;top:0;height:${STATUS_H}px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 44px;color:#fff;font-family:Inter_600SemiBold,sans-serif;font-size:16px;letter-spacing:-.2px}
+.kz-time{width:64px}
+.kz-island{position:absolute;left:50%;top:11px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.04)}
+.kz-lens{position:absolute;right:13px;top:11px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3b4a7a,#0b0f1e 55%,#000)}
+.kz-icons{display:flex;align-items:center;gap:6px}
+.kz-home{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#F5F5F6;opacity:.9;pointer-events:none}
 .kz-boot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#08090B;transition:opacity .5s ease}
 .kz-boot-off{opacity:0;pointer-events:none}
 .kz-glare{position:absolute;inset:0;border-radius:64px;pointer-events:none;mix-blend-mode:screen;transition:opacity .3s ease;

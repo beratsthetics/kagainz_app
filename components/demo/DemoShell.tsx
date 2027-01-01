@@ -3,7 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type PressableStateCallbackType } from 'react-native';
 
+import Svg, { Polygon } from 'react-native-svg';
+
 import { Emoji } from '@/components/Emoji';
+import { LOGO_BLUE, LOGO_LEG, LOGO_SLASH, LOGO_STEM } from '@/components/Logo';
 import { Text } from '@/components/T';
 import { Icon } from '@/components/ui';
 import { fonts, radius, spacing, textSize } from '@/constants/theme';
@@ -17,6 +20,8 @@ const hovered = (s: PressableStateCallbackType) => !!(s as { hovered?: boolean }
 const NOTE = 'Gerçek ekranlar, örnek verilerle. Hesap açılmaz, yazdıkların yalnız bu tarayıcıda kalır.';
 const PHONE_ONLY = 'Satın alma, kamera ve bildirimler telefondaki uygulamada çalışır.';
 const SOON = 'Kagainz yakında App Store ve Google Play’de.';
+const WELCOME = 'Bu, uygulamanın kendisi. Örnek verilerle dokun ve dene. Hesap açılmaz, yazdıkların yalnız bu tarayıcıda kalır.';
+const WELCOME_STOPS = GUIDE.filter((g) => ['/macros', '/training', '/league', '/community'].includes(g.path));
 
 function isActive(stop: GuideStop, at: string) {
   if (stop.path === '/') return at === '/';
@@ -112,31 +117,103 @@ function PreviewTag() {
   );
 }
 
-// Dar ekran: uygulamanın üstünde ince çubuk. "Rehber" aynı içeriği alttan açılan pencerede gösterir.
+// Dar ekran: uygulamanın üstünde ince marka çubuğu. "Nasıl çalışır?" rehberi alttan açılan pencerede gösterir.
+// İlk açılışta bir kez karşılama penceresi çıkar: kısa tur ya da kendi başına gezme.
+const WELCOMED = 'kagainz:demo:welcomed';
+
+function seenWelcome() {
+  try {
+    return localStorage.getItem(WELCOMED) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function DemoBar({ at, onGo, onTour, children }: { at: string; onGo: (path: string) => void; onTour: () => void; children: ReactNode }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
+  const [welcome, setWelcome] = useState(() => !seenWelcome());
   const tier = demoTier();
   const pickTier = (t: Tier) => {
     const q = new URLSearchParams(location.search);
     q.set('previewTier', t);
     location.search = q.toString();
   };
+  const closeWelcome = (tour: boolean) => {
+    setWelcome(false);
+    try {
+      localStorage.setItem(WELCOMED, '1');
+    } catch {
+      // Depo kapalıysa karşılama bir dahaki açılışta yine görünür.
+    }
+    if (tour) onTour();
+  };
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.bar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+      <View style={[styles.bar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+        <Svg width={20} height={24} viewBox="0 0 358 423">
+          <Polygon points={LOGO_STEM} fill={colors.text} />
+          <Polygon points={LOGO_LEG} fill={colors.text} />
+          <Polygon points={LOGO_SLASH} fill={LOGO_BLUE} />
+        </Svg>
+        <Text style={[styles.brand, { color: colors.text }]}>KAGAINZ</Text>
         <PreviewTag />
-        <Text numberOfLines={1} style={[styles.barText, { color: colors.textMuted }]}>
-          Örnek verilerle, hesap açılmaz
-        </Text>
+        <View style={{ flex: 1 }} />
         <Pressable
           accessibilityRole="button"
           onPress={() => setOpen(true)}
-          style={[styles.barButton, { borderColor: colors.borderStrong }]}>
-          <Text style={[styles.barButtonText, { color: colors.text }]}>Rehber</Text>
+          style={[styles.barButton, { backgroundColor: colors.surfaceAlt }]}>
+          <Text style={[styles.barButtonText, { color: colors.text }]}>Nasıl çalışır?</Text>
         </Pressable>
       </View>
       <View style={{ flex: 1 }}>{children}</View>
+      {welcome && !open && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.7)' }]} />
+          <ScrollView
+            style={[styles.sheet, { backgroundColor: colors.background, borderColor: colors.border, padding: 0 }]}
+            contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
+            <View style={[styles.hrow, { gap: spacing.sm }]}>
+              <Svg width={28} height={33} viewBox="0 0 358 423">
+                <Polygon points={LOGO_STEM} fill={colors.text} />
+                <Polygon points={LOGO_LEG} fill={colors.text} />
+                <Polygon points={LOGO_SLASH} fill={LOGO_BLUE} />
+              </Svg>
+              <PreviewTag />
+            </View>
+            <Text style={[styles.welcomeTitle, { color: colors.text }]}>İNDİRMEDEN DENE</Text>
+            <Text style={[styles.body, { color: colors.textMuted }]}>{WELCOME}</Text>
+            {/* Ne yapılabildiği tek bakışta: dört ana ekran, birer satır. */}
+            <View style={[styles.list, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              {WELCOME_STOPS.map((stop, i) => (
+                <View
+                  key={stop.path}
+                  style={[styles.stop, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+                  <Emoji char={stop.emoji} size={24} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.stopTitle, { color: colors.text }]}>{stop.title}</Text>
+                    <Text style={[styles.stopBody, { color: colors.textMuted }]}>{stop.body}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => closeWelcome(true)}
+              style={[styles.primary, { backgroundColor: colors.primary }]}>
+              <Icon name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} size={18} color={colors.primaryText} />
+              <Text style={[styles.primaryText, { color: colors.primaryText }]}>Kısa turu başlat</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => closeWelcome(false)}
+              style={[styles.primary, { borderWidth: 1, borderColor: colors.borderStrong }]}>
+              <Text style={[styles.primaryText, { color: colors.text }]}>Kendim gezeceğim</Text>
+            </Pressable>
+            <Text style={[styles.small, { color: colors.textMuted, textAlign: 'center' }]}>{SOON}</Text>
+          </ScrollView>
+        </View>
+      )}
       {open && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
           <Pressable accessibilityLabel="Kapat" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} onPress={() => setOpen(false)} />
@@ -192,16 +269,17 @@ const styles = StyleSheet.create({
   segText: { fontFamily: fonts.bodyBold, fontSize: textSize.bodySm },
   tag: { paddingHorizontal: 10, height: 24, borderRadius: 999, justifyContent: 'center' },
   tagText: { fontFamily: fonts.bodyBold, fontSize: textSize.small },
+  brand: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 0.5 },
+  welcomeTitle: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, letterSpacing: 0.5 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    height: 48,
+    height: 52,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  barText: { flex: 1, fontFamily: fonts.body, fontSize: textSize.small },
-  barButton: { height: 32, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
+  barButton: { height: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' },
   barButtonText: { fontFamily: fonts.bodyBold, fontSize: textSize.label },
   sheet: {
     position: 'absolute',
