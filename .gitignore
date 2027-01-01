@@ -42,4 +42,6 @@ yarn-error.*
 
 # Önizleme modu ekran görüntüleri (npm run screenshots)
 /dist-preview/
+# Web önizlemesi derlemesi (npm run web:app)
+/dist-app/
 /screenshots/

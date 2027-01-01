@@ -16,6 +16,7 @@ import { dayKey, useStored } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { hasFeature, LIMITS } from '@/lib/tiers';
 import { tx } from '@/lib/i18n';
+import { isWebDemo } from '@/lib/demo';
 
 export default function ScanScreen() {
   const colors = useColors();
@@ -74,7 +75,9 @@ export default function ScanScreen() {
             <Icon name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} color="#fff" />
           </PressScale>
           <View style={styles.counter}>
-            <Text style={styles.counterText}>{unlimited ? 'Sınırsız tarama' : tx('Bugün {0} tarama kaldı', [left])}</Text>
+            <Text style={styles.counterText}>
+              {unlimited ? 'Sınırsız tarama' : tx('Bugün {0} tarama kaldı', [left])}
+            </Text>
           </View>
         </Row>
 
@@ -103,10 +106,12 @@ export default function ScanScreen() {
                 <Text style={[styles.panelTitle, { color: colors.text }]}>Günlük tarama hakkın bitti</Text>
                 <TierBadge tier="pro" />
               </Row>
-              <Body muted style={{ fontSize: 14 }}>{tx('Ücretsiz pakette günde {0} tarama var. Pro ile sınırsız tara.', [LIMITS.freeScansPerDay])}</Body>
+              <Body muted style={{ fontSize: 14 }}>
+                {tx('Ücretsiz pakette günde {0} tarama var. Pro ile sınırsız tara.', [LIMITS.freeScansPerDay])}
+              </Body>
               <Button title="Pro'ya geç" arrow onPress={() => router.push('/plans')} />
             </>
-          ) : !permission?.granted ? (
+          ) : !permission?.granted && !isWebDemo ? (
             <>
               <Text style={[styles.panelTitle, { color: colors.text }]}>Kamera izni</Text>
               <Body muted style={{ fontSize: 14 }}>
@@ -115,16 +120,37 @@ export default function ScanScreen() {
               <Button title="Kamerayı aç" arrow onPress={requestPermission} />
             </>
           ) : (
-            <Row gap={spacing.sm}>
-              <View style={{ flex: 1 }}>
-                <Input value={manual} onChangeText={setManual} keyboardType="number-pad" placeholder="Barkodu elle yaz" />
-              </View>
-              <PressScale accessibilityLabel="Devam"
-                onPress={() => manual.trim().length >= 8 && handle(manual.trim(), false)}
-                style={[styles.go, { backgroundColor: colors.primary }]}>
-                <Icon name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} size={18} color={colors.primaryText} />
-              </PressScale>
-            </Row>
+            <>
+              {/* Web önizlemesinde kamera istenmez: okutmanın telefonda olduğu söylenir, barkod elle yazılabilir. */}
+              {!permission?.granted && (
+                <>
+                  <Text style={[styles.panelTitle, { color: colors.text }]}>Barkod okutma telefonda</Text>
+                  <Body muted style={{ fontSize: 14 }}>
+                    Uygulamada kamerayı barkoda tutman yeter. Burada barkod numarasını elle yazıp deneyebilirsin.
+                  </Body>
+                </>
+              )}
+              <Row gap={spacing.sm}>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    value={manual}
+                    onChangeText={setManual}
+                    keyboardType="number-pad"
+                    placeholder="Barkodu elle yaz"
+                  />
+                </View>
+                <PressScale
+                  accessibilityLabel="Devam"
+                  onPress={() => manual.trim().length >= 8 && handle(manual.trim(), false)}
+                  style={[styles.go, { backgroundColor: colors.primary }]}>
+                  <Icon
+                    name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
+                    size={18}
+                    color={colors.primaryText}
+                  />
+                </PressScale>
+              </Row>
+            </>
           )}
           {status === 'missing' && (
             <Button

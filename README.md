@@ -66,5 +66,15 @@ npm run screenshots -- --out ./ekranlar               # başka klasöre
 
 Ekran listesi `scripts/screenshots/screens.json` dosyasındadır (`click` ile bir öğeye basılıp açılan pencere de çekilebilir). Adrese `?previewTier=max` eklenirse örnek kullanıcının paketi değişir, `?previewEmpty=checkins,form_checks` ile o tablolar boş gelir (boş durum ekranları için), `?previewWorkout=1` ile süren bir antrenman açılır. Tarayıcı olarak önce Playwright denenir (`npm i -D playwright && npx playwright install chromium`); yoksa Qt WebEngine kullanılır (Ubuntu: `apt install python3-pyqt6.qtwebengine python3-pyqt6.sip xvfb`).
 
+## Web önizlemesi (kagainz.com/app)
+
+Uygulama çıkmadan bekleyenlerin tarayıcıdan gezebildiği sürüm. Önizleme modunun örnek verilerini kullanır: hesap açılmaz, Supabase'e bağlanılmaz, yazılanlar yalnız o tarayıcıda kalır. Geniş ekranda solda rehber (ekran listesi, kısa tur, paket seçici), sağda telefon boyutunda uygulama açılır; telefonda uygulama tam ekrandır, üstte "Önizleme" çubuğu ve Rehber düğmesi vardır. Satın alma web'de yoktur (paketler ekranı bunu yazar), barkod ekranı kamera istemez, yönetim ve koç ekranları açılmaz.
+
+```bash
+npm run web:app     # EXPO_PUBLIC_DEMO=1 ile derler, dist-app/ klasörüne yazar (adresler /app ile başlar)
+```
+
+`dist-app/` içeriği sunucuda `/app` klasörüne konur. Tek sayfalık uygulama olduğu için sunucu `/app` altındaki bilinmeyen adresleri (`/app/macros` gibi) `/app/index.html`'e göndermelidir. Başka bir yol için `KAGAINZ_WEB_BASE=/yol npm run web:app`. Kod: `lib/demo.ts`, `components/demo/DemoShell.tsx`, `app.config.js`.
+
 ## Sıradaki adımlar
 - Ana ekran widget'ı (geliştirme derlemesi ve native kod gerektirir)

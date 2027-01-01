@@ -7,6 +7,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AnalyticsAdmin } from '@/components/panel/AnalyticsAdmin';
 import { BroadcastAdmin } from '@/components/panel/BroadcastAdmin';
+import { FeedbackAdmin } from '@/components/panel/FeedbackAdmin';
 import { MembersAdmin } from '@/components/panel/MembersAdmin';
 import { ModerationAdmin } from '@/components/panel/ModerationAdmin';
 import { RevenueAdmin } from '@/components/panel/RevenueAdmin';
@@ -27,20 +28,99 @@ import InfluencersScreen from './coach/influencers';
 import TemplatesScreen from './coach/templates';
 import LibraryScreen from './library';
 
-type Section = 'analytics' | 'revenue' | 'members' | 'moderation' | 'push' | 'inbox' | 'season' | 'templates' | 'exercises' | 'influencers' | 'chat' | 'setup';
+type Section =
+  | 'analytics'
+  | 'revenue'
+  | 'members'
+  | 'feedback'
+  | 'moderation'
+  | 'push'
+  | 'inbox'
+  | 'season'
+  | 'templates'
+  | 'exercises'
+  | 'influencers'
+  | 'chat'
+  | 'setup';
 const SECTIONS: { id: Section; label: string; sub: string; icon: IconName }[] = [
-  { id: 'analytics', label: 'Analiz', sub: 'Kaç kişi, ne kadar düzenli, en çok ne kullanılıyor', icon: { ios: 'chart.bar.xaxis', android: 'insights', web: 'insights' } },
-  { id: 'revenue', label: 'Gelir ve dönüşüm', sub: 'Satışlar, abonelikler, kayıttan satın almaya huni', icon: { ios: 'chart.line.uptrend.xyaxis', android: 'payments', web: 'payments' } },
-  { id: 'members', label: 'Üyeler', sub: 'Üye bul, aktifliği, kullanımı, ödemeleri', icon: { ios: 'person.2.fill', android: 'group', web: 'group' } },
-  { id: 'moderation', label: 'Şikayetler', sub: 'Şikayet edilen gönderi ve hikayeler, kaldır ya da yayında tut', icon: { ios: 'exclamationmark.shield.fill', android: 'report', web: 'report' } },
-  { id: 'push', label: 'Bildirim gönder', sub: 'Herkese ya da bir gruba duyuru, planlı gönderim', icon: { ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' } },
-  { id: 'inbox', label: 'Bekleyenler ve üyeler', sub: 'Form check, check-in, mesaj, şikayet, üye paketi', icon: { ios: 'tray.full.fill', android: 'inbox', web: 'inbox' } },
-  { id: 'season', label: 'Sezon ve ödüller', sub: 'Aylık ödüller, kazananlar, kargo, sıralama kuralları', icon: { ios: 'gift.fill', android: 'redeem', web: 'redeem' } },
-  { id: 'templates', label: 'Program şablonları', sub: '3-6 günlük hazır programlar', icon: { ios: 'list.bullet.rectangle', android: 'list_alt', web: 'list_alt' } },
-  { id: 'exercises', label: 'Hareketler', sub: 'Yeni hareket, gizle/göster, video', icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' } },
-  { id: 'influencers', label: 'Influencer kodları', sub: 'Kayıt kodları ve getirdiği üyeler', icon: { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' } },
-  { id: 'setup', label: 'Yayın kontrolü', sub: 'Veritabanı, zamanlanmış görevler, bildirim ve ödeme kurulumu', icon: { ios: 'checklist', android: 'fact_check', web: 'fact_check' } },
-  { id: 'chat', label: 'Sohbet ayarları', sub: 'Özelliklerin açıldığı seviyeler', icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' } },
+  {
+    id: 'analytics',
+    label: 'Analiz',
+    sub: 'Kaç kişi, ne kadar düzenli, en çok ne kullanılıyor',
+    icon: { ios: 'chart.bar.xaxis', android: 'insights', web: 'insights' },
+  },
+  {
+    id: 'revenue',
+    label: 'Gelir ve dönüşüm',
+    sub: 'Satışlar, abonelikler, kayıttan satın almaya huni',
+    icon: { ios: 'chart.line.uptrend.xyaxis', android: 'payments', web: 'payments' },
+  },
+  {
+    id: 'members',
+    label: 'Üyeler',
+    sub: 'Üye bul, aktifliği, kullanımı, ödemeleri',
+    icon: { ios: 'person.2.fill', android: 'group', web: 'group' },
+  },
+  {
+    id: 'feedback',
+    label: 'Geri bildirimler',
+    sub: 'Kullanıcıların önerileri, bildirdiği hatalar ve şikayetleri',
+    icon: { ios: 'bubble.left.and.exclamationmark.bubble.right.fill', android: 'rate_review', web: 'rate_review' },
+  },
+  {
+    id: 'moderation',
+    label: 'Gönderi şikayetleri',
+    sub: 'Şikayet edilen gönderi ve hikayeler, kaldır ya da yayında tut',
+    icon: { ios: 'exclamationmark.shield.fill', android: 'report', web: 'report' },
+  },
+  {
+    id: 'push',
+    label: 'Bildirim gönder',
+    sub: 'Herkese ya da bir gruba duyuru, planlı gönderim',
+    icon: { ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' },
+  },
+  {
+    id: 'inbox',
+    label: 'Bekleyenler ve üyeler',
+    sub: 'Form check, check-in, mesaj, şikayet, üye paketi',
+    icon: { ios: 'tray.full.fill', android: 'inbox', web: 'inbox' },
+  },
+  {
+    id: 'season',
+    label: 'Sezon ve ödüller',
+    sub: 'Aylık ödüller, kazananlar, kargo, sıralama kuralları',
+    icon: { ios: 'gift.fill', android: 'redeem', web: 'redeem' },
+  },
+  {
+    id: 'templates',
+    label: 'Program şablonları',
+    sub: '3-6 günlük hazır programlar',
+    icon: { ios: 'list.bullet.rectangle', android: 'list_alt', web: 'list_alt' },
+  },
+  {
+    id: 'exercises',
+    label: 'Hareketler',
+    sub: 'Yeni hareket, gizle/göster, video',
+    icon: { ios: 'dumbbell.fill', android: 'fitness_center', web: 'fitness_center' },
+  },
+  {
+    id: 'influencers',
+    label: 'Influencer kodları',
+    sub: 'Kayıt kodları ve getirdiği üyeler',
+    icon: { ios: 'megaphone.fill', android: 'campaign', web: 'campaign' },
+  },
+  {
+    id: 'setup',
+    label: 'Yayın kontrolü',
+    sub: 'Veritabanı, zamanlanmış görevler, bildirim ve ödeme kurulumu',
+    icon: { ios: 'checklist', android: 'fact_check', web: 'fact_check' },
+  },
+  {
+    id: 'chat',
+    label: 'Sohbet ayarları',
+    sub: 'Özelliklerin açıldığı seviyeler',
+    icon: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum', web: 'forum' },
+  },
 ];
 
 export default function PanelScreen() {
@@ -64,7 +144,11 @@ export default function PanelScreen() {
   if (!isCoach) {
     return (
       <Screen edges={[]}>
-        <EmptyState icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }} title="Sadece koç" body="Bu panel koç hesabına açık. Koç hesabınla giriş yap." />
+        <EmptyState
+          icon={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+          title="Sadece koç"
+          body="Bu panel koç hesabına açık. Koç hesabınla giriş yap."
+        />
       </Screen>
     );
   }
@@ -87,7 +171,9 @@ export default function PanelScreen() {
           }}>
           <Icon name={x.icon} size={18} color={on ? colors.accentBright : colors.textMuted} />
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: on ? colors.text : colors.textMuted }}>{x.label}</Text>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: on ? colors.text : colors.textMuted }}>
+              {x.label}
+            </Text>
             {wide && <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.textDim }}>{x.sub}</Text>}
           </View>
         </View>
@@ -103,7 +189,11 @@ export default function PanelScreen() {
     ) : section === 'exercises' ? (
       <View style={{ flex: 1 }}>
         <View style={{ padding: spacing.md, paddingBottom: 0, alignItems: 'flex-start' }}>
-          <Button title="Yeni hareket ekle" icon={{ ios: 'plus', android: 'add', web: 'add' }} onPress={() => router.push('/coach/exercise-new')} />
+          <Button
+            title="Yeni hareket ekle"
+            icon={{ ios: 'plus', android: 'add', web: 'add' }}
+            onPress={() => router.push('/coach/exercise-new')}
+          />
         </View>
         <LibraryScreen />
       </View>
@@ -111,13 +201,28 @@ export default function PanelScreen() {
       <InfluencersScreen />
     ) : (
       <Screen edges={[]} wide={wide}>
-        <View style={{ width: '100%', maxWidth: section === 'analytics' || section === 'revenue' || section === 'members' || section === 'push' ? 1680 : 1200, alignSelf: 'center', gap: spacing.md }}>
+        <View
+          style={{
+            width: '100%',
+            maxWidth:
+              section === 'analytics' ||
+              section === 'revenue' ||
+              section === 'members' ||
+              section === 'push' ||
+              section === 'feedback'
+                ? 1680
+                : 1200,
+            alignSelf: 'center',
+            gap: spacing.md,
+          }}>
           {section === 'analytics' ? (
             <AnalyticsAdmin wide={wide} />
           ) : section === 'revenue' ? (
             <RevenueAdmin wide={wide} />
           ) : section === 'members' ? (
             <MembersAdmin wide={wide} />
+          ) : section === 'feedback' ? (
+            <FeedbackAdmin wide={wide} />
           ) : section === 'moderation' ? (
             <ModerationAdmin wide={wide} />
           ) : section === 'push' ? (
@@ -149,12 +254,26 @@ export default function PanelScreen() {
       {/* Bilgisayarda üst başlık (ve geri oku) yok: menü solda. */}
       <Stack.Screen options={{ headerShown: !wide }} />
       {wide ? (
-        <View style={{ width: 280, borderRightWidth: 1, borderRightColor: colors.border, padding: spacing.md, paddingTop: spacing.lg, gap: 4 }}>
-          <Text style={{ fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.sm }}>KAGAINZ PANEL</Text>
+        <View
+          style={{
+            width: 280,
+            borderRightWidth: 1,
+            borderRightColor: colors.border,
+            padding: spacing.md,
+            paddingTop: spacing.lg,
+            gap: 4,
+          }}>
+          <Text style={{ fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: spacing.sm }}>
+            KAGAINZ PANEL
+          </Text>
           {nav}
         </View>
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.sm }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{ gap: spacing.sm, padding: spacing.md, paddingBottom: spacing.sm }}>
           {nav}
         </ScrollView>
       )}

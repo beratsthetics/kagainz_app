@@ -25,7 +25,12 @@ export default function SettingsScreen() {
       {isCoach && (
         <Reveal index={0}>
           <Card style={{ gap: 0, paddingVertical: spacing.xs }}>
-            <LinkRow icon={{ ios: 'person.badge.key.fill', android: 'shield_person', web: 'shield_person' }} label="Yönetim paneli" href="/panel?s=inbox" last />
+            <LinkRow
+              icon={{ ios: 'person.badge.key.fill', android: 'shield_person', web: 'shield_person' }}
+              label="Yönetim paneli"
+              href="/panel?s=inbox"
+              last
+            />
           </Card>
         </Reveal>
       )}
@@ -39,7 +44,12 @@ export default function SettingsScreen() {
             href="/goals"
           />
           <HealthRow />
-          <LinkRow icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }} label="Hatırlatmalar" href="/reminders" last />
+          <LinkRow
+            icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }}
+            label="Hatırlatmalar"
+            href="/reminders"
+            last
+          />
         </Group>
       </Reveal>
 
@@ -56,6 +66,16 @@ export default function SettingsScreen() {
             label="Uygulama turunu göster"
             sub={tx('Tuşların ne işe yaradığını 15 saniyede gör')}
             onPress={showTour}
+          />
+          <LinkRow
+            icon={{
+              ios: 'bubble.left.and.exclamationmark.bubble.right.fill',
+              android: 'rate_review',
+              web: 'rate_review',
+            }}
+            label="Geri bildirim gönder"
+            sub={tx('Öneri, hata ya da şikayetini bize yaz')}
+            href="/feedback"
             last
           />
         </Group>
